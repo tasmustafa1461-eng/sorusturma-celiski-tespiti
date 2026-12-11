@@ -1,0 +1,46 @@
+A) ÇELİŞKİ KURALI (şimdiki / olması gereken)
+   yok     (bekl. yok   ) ok       Geçen hafta Ankara'ya gittim. / Bu hafta Ankara'ya gitmedim.
+   yok     (bekl. yok   ) ok       Dün Ali'yi gördüm. / Dün akşam Ali'yi görmedim.
+   yok     (bekl. yok   ) ok       Saat sekizde Ali'yi gördüm. / Saat dokuzda Ali'yi görmedim.
+   yok     (bekl. yok   ) ok       Ali'yi gördün mü? / Ali'yi görmedim.
+   yok     (bekl. yok   ) ok       Dün neredeydin? / Dün evdeydim.
+   yok     (bekl. yok   ) ok       Ali'yi gördüm. / Ali'yi görmeyeceğim.
+   yok     (bekl. yok   ) ok       Sanırım Ali'yi gördüm. / Ali'yi görmedim.
+   yok     (bekl. yok   ) ok       Ali 'geldim' dedi. / Ali gelmedi.
+   yok     (bekl. yok   ) ok       O dün geldi. / O dün gelmedi.
+   yok     (bekl. yok   ) ok       Ali'yi görmedim. / Ali'nin kardeşini gördüm.
+
+B) KORUNMASI GEREKENLER
+   yüksek  (bekl. yüksek) ok       Dün Ali'yi gördüm. / Dün Ali'yi hiç görmedim.
+   yok     (bekl. yok   ) ok       Dün sabah işteydim. / Dün akşam evdeydim.
+   yüksek  (bekl. var   ) ok       Saat 8'de Ali'yi gördüm. / Saat 8'de Ali'yi görmedim.
+   yok     (bekl. yok   ) ok       Saat 8'de Ali'yi gördüm. / Saat 9'da Ali'yi görmedim.
+
+C) KONUŞMACI ADI, SATIR İÇİ, KISALTMA, GÖVDE
+   var     (bekl. var   ) ok       Tanık / tanık (aynı kişi)
+   1       (bekl. 1     ) ok       'Dr. Ali geldi.' cümle sayısı
+   ankara  (bekl. ankara) ok       govde('ankara')
+   kafe    (bekl. kafe  ) ok       govde('kafede')
+
+D) RİSK KURALI (puan / olması gereken)
+   0 puan (bekl. 0  ) ok       Defteri unuttum.                         [-]
+   0 puan (bekl. 0  ) ok       Bu bir inanç meselesi.                   [-]
+   0 puan (bekl. 0  ) ok       İcraat çok iyiydi.                       [-]
+   0 puan (bekl. 0  ) ok       Şimdilik bekleyelim.                     [-]
+   0 puan (bekl. 0  ) ok       Bu bir facia değil, acil değil.          [-]
+   0 puan (bekl. 0  ) ok       Hemen eve geldim, şimdi yemek yiyorum.   [-]
+   1 puan (bekl. >0 ) ok       Kodu kimseyle paylaşma.                  [Para/şifre/kod (koruyucu uyarı olabilir)]
+   3 puan (bekl. >0 ) ok       Bana güvenin, acele edin.                [Acele ettirme, Güven telkini]
+   5 puan (bekl. 5  ) ok       Kimseye söylemeyin, yoksa bloke olur.    [Gizlilik isteme, Korkutma]
+   3 puan (bekl. 3  ) ok       Doğrulama kodunu söyler misiniz?         [Para/şifre/kod]
+   3 puan (bekl. 3  ) ok       IBAN numaranı ver.                       [Para/şifre/kod]
+
+E) ZAMANI YAN CÜMLE DÜZEYİNDE ATAMAK
+   iddia: gör olumlu | zaman: dün
+   iddia: gör olumsuz | zaman: bugün
+   yok     (bekl. yok   ) ok       Dün Ali'yi gördüm ama bugün Ali'yi görmedim.
+
+F) UTF-8 OLMAYAN DOSYA (Windows ANSI)
+   0       (bekl. 0     ) ok       çıkış kodu | Uyarı: dosya UTF-8 değil; Türkçe Windows kodlamasıyla (cp1254) okundu.
+
+-> 0 satır beklenenden farklı

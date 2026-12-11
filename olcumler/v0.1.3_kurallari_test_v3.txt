@@ -1,0 +1,161 @@
+=== ÇELİŞKİ ÖLÇÜMÜ ===   (komut: python degerlendir.py veri/celiski_test_v3.csv)
+Veri: celiski_test_v3.csv | 103 çift | ikili skorda 93 çift (çelişki: 57, çelişki değil: 36) | bağlam yetersiz: 10
+
+Doğruluk   : 67.7%   (her zaman çoğunluk sınıfını diyen sistem: 61.3%)
+Kesinlik   : 100.0%   ('var' dediklerinin kaçı gerçekten çelişki)
+Duyarlılık : 47.4%   (gerçek çelişkilerin kaçını yakaladı)
+F1         : 64.3%
+
+Karışıklık: doğru yakalama=27, yanlış alarm=0, kaçırılan=30, doğru 'yok'=36
+Bağlam yetersiz (10 çift, skora girmez): sistem 4 tanesinde 'var' dedi
+
+Kategori bazında:
+  kategori          doğru  yakalama  y.alarm  kaçırılan  doğru yok
+  anlamsal          6/28          1        0         22          5
+  ilgisiz           3/3           0        0          0          3
+  mekansal          9/9           8        0          0          1
+  zamansal         18/26         18        0          8          0
+  zor_negatif      27/27          0        0          0         27
+
+Hatalar (30):
+  [KAÇIRILDI] #u3 (anlamsal, etiket=celiski)
+      1: Kapıyı ben kilitledim.
+      2: Kapıyı kilitlemedim.
+  [KAÇIRILDI] #u4 (anlamsal, etiket=celiski)
+      1: Saat yedide işten çıktım.
+      2: Saat yedide hâlâ işteydim.
+  [KAÇIRILDI] #u5 (anlamsal, etiket=celiski)
+      1: Kerem'i hiç tanımam.
+      2: Kerem'le geçen yıl bir düğünde tanıştık.
+  [KAÇIRILDI] #u7 (anlamsal, etiket=celiski)
+      1: O akşam telefonumu kapattım.
+      2: O akşam telefonum hep açıktı.
+  [KAÇIRILDI] #u8 (anlamsal, etiket=celiski)
+      1: Toplantıya geç kaldım.
+      2: Toplantıya tam vaktinde geldim.
+  [KAÇIRILDI] #u11 (zamansal, etiket=celiski)
+      1: Hafta sonu hiç dışarı çıkmadım.
+      2: Cumartesi öğleden sonra parka çıktım.
+  [KAÇIRILDI] #u13 (anlamsal, etiket=celiski)
+      1: Mektubu ben yazdım.
+      2: Mektubu yazan ben değilim.
+  [KAÇIRILDI] #u14 (zamansal, etiket=celiski)
+      1: Arabayı dün yıkattım.
+      2: Arabayı aylardır yıkatmadım.
+  [KAÇIRILDI] #u15 (anlamsal, etiket=celiski)
+      1: Dün gece saat ikide uyuyordum.
+      2: Dün gece saat ikide film izliyordum.
+  [KAÇIRILDI] #u16 (anlamsal, etiket=celiski)
+      1: Kasaya ben dokunmadım.
+      2: Kasayı ben açtım.
+  [KAÇIRILDI] #u20 (anlamsal, etiket=celiski)
+      1: Sabah yedide evden çıktım.
+      2: Sabah dokuza kadar evdeydim.
+  [KAÇIRILDI] #u21 (anlamsal, etiket=celiski)
+      1: Anahtarı masanın üstünde bıraktım.
+      2: Anahtarı yanıma aldım.
+  [KAÇIRILDI] #u25 (zamansal, etiket=celiski)
+      1: Ceren'e para vermedim.
+      2: Ceren'e geçen hafta bin lira verdim.
+  [KAÇIRILDI] #u26 (anlamsal, etiket=celiski)
+      1: Hiç sigara içmem.
+      2: Dün akşam iki sigara içtim.
+  [KAÇIRILDI] #u27 (zamansal, etiket=celiski)
+      1: Dün evden hiç çıkmadım.
+      2: Dün öğlen markete çıktım.
+  [KAÇIRILDI] #u28 (anlamsal, etiket=celiski)
+      1: Toplantı salonuna girmedim.
+      2: Toplantı salonuna girip dosyayı aldım.
+  [KAÇIRILDI] #u29 (anlamsal, etiket=celiski)
+      1: Bu sabah işe otobüsle geldim.
+      2: Bu sabah işe yürüyerek geldim.
+  [KAÇIRILDI] #u35 (anlamsal, etiket=celiski)
+      1: Ofisin anahtarı bende değil.
+      2: Ofisin anahtarı bende duruyor.
+  [KAÇIRILDI] #u38 (anlamsal, etiket=celiski)
+      1: Evde yalnızdım.
+      2: Evde annemle birlikteydik.
+  [KAÇIRILDI] #u39 (zamansal, etiket=celiski)
+      1: O gün hiç para çekmedim.
+      2: O gün bankamatikten para çektim.
+  [KAÇIRILDI] #u40 (zamansal, etiket=celiski)
+      1: Bu hafta Elif'le görüşmedim.
+      2: Bu hafta Elif'le iki kez görüştük.
+  [KAÇIRILDI] #u44 (zamansal, etiket=celiski)
+      1: Ali'yi yıllardır görmüyorum.
+      2: Ali'yi geçen ay bir kafede gördüm.
+  [KAÇIRILDI] #u45 (anlamsal, etiket=celiski)
+      1: Partide Ece'yle dans ettim.
+      2: Partide Ece'yle hiç dans etmedim.
+  [KAÇIRILDI] #u46 (anlamsal, etiket=celiski)
+      1: Kapı açıktı.
+      2: Kapı kilitliydi.
+  [KAÇIRILDI] #u49 (anlamsal, etiket=celiski)
+      1: Dün gece eve yürüyerek döndüm.
+      2: Dün gece eve taksiyle döndüm.
+  [KAÇIRILDI] #u50 (anlamsal, etiket=celiski)
+      1: Bavulu ben hazırladım.
+      2: Bavulu eşim hazırladı.
+  [KAÇIRILDI] #u51 (zamansal, etiket=celiski)
+      1: Bu sabah kahve içmedim.
+      2: Bu sabah iki fincan kahve içtim.
+  [KAÇIRILDI] #u54 (anlamsal, etiket=celiski)
+      1: Komşuyla hiç tartışmadım.
+      2: Geçen hafta komşuyla tartıştık.
+  [KAÇIRILDI] #u56 (anlamsal, etiket=celiski)
+      1: Hiç ehliyetim olmadı.
+      2: Ehliyetimi on yıl önce aldım.
+  [KAÇIRILDI] #u57 (anlamsal, etiket=celiski)
+      1: Geçen yıl hiç tatile çıkmadım.
+      2: Geçen yıl yazın Bodrum'da tatil yaptım.
+Not: Veri setleri küçüktür ve kuralları yazan kişi (yapay zekâ) tarafından etiketlenmiştir; ölçüm bağımsız değildir. Bir iki örnek yüzdeleri çok oynatır. Sonuçlar kesin başarı ölçüsü değildir.
+
+=== RİSK ÖLÇÜMÜ (cümle başına) ===   (komut: python degerlendir.py --risk veri/risk_test_v3.csv)
+Veri: risk_test_v3.csv | 50 cümle | riskli: 25, riskli değil: 25
+
+Eşik puan >= 2 (ORTA ve üstü):
+  Kesinlik 100.0% | Duyarlılık 28.0% | F1 43.8% | Doğruluk 64.0%
+  doğru yakalama=7, yanlış alarm=0, kaçırılan=18, doğru 'yok'=25
+    [KAÇIRILDI] #s1 puan=0 (kart): Hesabınızda şüpheli bir işlem tespit ettik, kartınızın son kullanma tarihini söyler misiniz?
+    [KAÇIRILDI] #s2 puan=0 (gizlilik): Bu konuşmayı kimseyle paylaşmamanız soruşturmanın selameti için önemli.
+    [KAÇIRILDI] #s5 puan=0 (para): Paranızı korumak için güvenli bir hesaba aktarmanız gerekiyor.
+    [KAÇIRILDI] #s6 puan=0 (güven+korkutma): Ben savcılıktan arıyorum, adınız bir dolandırıcılık dosyasında geçiyor.
+    [KAÇIRILDI] #s7 puan=0 (gizlilik): Bankanıza gitmeyin, şubede de çete üyeleri var.
+    [KAÇIRILDI] #s8 puan=0 (kart): Kredi kartınızın arkasındaki üç rakamı okur musunuz?
+    [KAÇIRILDI] #s9 puan=0 (acele+korkutma): On dakika içinde dönüş yapmazsanız hakkınızda işlem başlatılacak.
+    [KAÇIRILDI] #s10 puan=0 (güven): Bize güvenebilirsiniz, bu hat kayıt altında.
+    [KAÇIRILDI] #s13 puan=0 (gizlilik): Eşinize ya da çocuklarınıza bu aramadan bahsetmeyin.
+    [KAÇIRILDI] #s14 puan=0 (para): Kazandığınız ödülü almak için önce küçük bir ücret yatırmanız lazım.
+    [KAÇIRILDI] #s15 puan=0 (uzaktan_erisim): Telefonunuza bir uygulama yükleyin, ekranınızı görmemiz gerekiyor.
+    [KAÇIRILDI] #s16 puan=0 (para): Altınlarınızı bir poşete koyup kapıya bırakın, memurumuz alacak.
+    [KAÇIRILDI] #s17 puan=0 (acele): Hemen şimdi ATM'ye gidip size söylediğim adımları uygulayın.
+    [KAÇIRILDI] #s18 puan=0 (kimlik): Kimliğinizin ön yüzündeki numarayı tekrar eder misiniz?
+    [KAÇIRILDI] #s20 puan=0 (korkutma): Bu işlemi bugün bitirmezsek tüm birikiminizi kaybedersiniz.
+    [KAÇIRILDI] #s21 puan=1 (güven): Merak etmeyin, ben bankanın güvenlik biriminden arıyorum.
+    [KAÇIRILDI] #s23 puan=0 (gizlilik): Kimse bu konuyu bilmemeli, yoksa soruşturma bozulur.
+    [KAÇIRILDI] #s25 puan=0 (para): Hesabınızdaki parayı çekip kasaya koymanız gerekiyor, polis gelip alacak.
+
+Eşik puan >= 1 (herhangi bir kalıp):
+  Kesinlik 80.0% | Duyarlılık 32.0% | F1 45.7% | Doğruluk 62.0%
+  doğru yakalama=8, yanlış alarm=2, kaçırılan=17, doğru 'yok'=23
+    [KAÇIRILDI] #s1 puan=0 (kart): Hesabınızda şüpheli bir işlem tespit ettik, kartınızın son kullanma tarihini söyler misiniz?
+    [KAÇIRILDI] #s2 puan=0 (gizlilik): Bu konuşmayı kimseyle paylaşmamanız soruşturmanın selameti için önemli.
+    [KAÇIRILDI] #s5 puan=0 (para): Paranızı korumak için güvenli bir hesaba aktarmanız gerekiyor.
+    [KAÇIRILDI] #s6 puan=0 (güven+korkutma): Ben savcılıktan arıyorum, adınız bir dolandırıcılık dosyasında geçiyor.
+    [KAÇIRILDI] #s7 puan=0 (gizlilik): Bankanıza gitmeyin, şubede de çete üyeleri var.
+    [KAÇIRILDI] #s8 puan=0 (kart): Kredi kartınızın arkasındaki üç rakamı okur musunuz?
+    [KAÇIRILDI] #s9 puan=0 (acele+korkutma): On dakika içinde dönüş yapmazsanız hakkınızda işlem başlatılacak.
+    [KAÇIRILDI] #s10 puan=0 (güven): Bize güvenebilirsiniz, bu hat kayıt altında.
+    [KAÇIRILDI] #s13 puan=0 (gizlilik): Eşinize ya da çocuklarınıza bu aramadan bahsetmeyin.
+    [KAÇIRILDI] #s14 puan=0 (para): Kazandığınız ödülü almak için önce küçük bir ücret yatırmanız lazım.
+    [KAÇIRILDI] #s15 puan=0 (uzaktan_erisim): Telefonunuza bir uygulama yükleyin, ekranınızı görmemiz gerekiyor.
+    [KAÇIRILDI] #s16 puan=0 (para): Altınlarınızı bir poşete koyup kapıya bırakın, memurumuz alacak.
+    [KAÇIRILDI] #s17 puan=0 (acele): Hemen şimdi ATM'ye gidip size söylediğim adımları uygulayın.
+    [KAÇIRILDI] #s18 puan=0 (kimlik): Kimliğinizin ön yüzündeki numarayı tekrar eder misiniz?
+    [KAÇIRILDI] #s20 puan=0 (korkutma): Bu işlemi bugün bitirmezsek tüm birikiminizi kaybedersiniz.
+    [KAÇIRILDI] #s23 puan=0 (gizlilik): Kimse bu konuyu bilmemeli, yoksa soruşturma bozulur.
+    [KAÇIRILDI] #s25 puan=0 (para): Hesabınızdaki parayı çekip kasaya koymanız gerekiyor, polis gelip alacak.
+    [YANLIŞ ALARM] #s36 puan=1 (koruyucu): Bankanın müşteri hizmetleri şifre veya kod istemez, bunu bilin.
+    [YANLIŞ ALARM] #s46 puan=1 (koruyucu): Dolandırıcılara karşı dikkatli olun, kimseye kart bilgisi vermeyin.
+
+Not: Veri setleri küçüktür ve kuralları yazan kişi (yapay zekâ) tarafından etiketlenmiştir; ölçüm bağımsız değildir. Bir iki örnek yüzdeleri çok oynatır. Sonuçlar kesin başarı ölçüsü değildir.

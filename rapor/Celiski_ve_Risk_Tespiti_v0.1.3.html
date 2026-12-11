@@ -1,0 +1,137 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<title>Çelişki ve Risk Tespiti v0.1.3</title>
+<style>
+@page { size: A4; margin: 16mm 15mm 18mm; }
+:root { --mürekkep:#1d2433; --soluk:#5b6475; --cizgi:#d9dde5; --vurgu:#2f5d8a; --zemin:#f4f6f9; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--mürekkep); font-size: 10.5pt;
+       line-height: 1.5; max-width: 820px; margin: 24px auto; padding: 0 16px; }
+header { border-bottom: 2px solid var(--vurgu); margin-bottom: 14px; padding-bottom: 8px; }
+h1 { font-size: 22pt; margin: 0; letter-spacing: -0.01em; }
+.alt { font-size: 12pt; margin: 2px 0 0; color: var(--vurgu); }
+.meta { color: var(--soluk); font-size: 9pt; margin: 4px 0 0; }
+h2 { font-size: 14pt; margin: 22px 0 8px; color: var(--vurgu); break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 14px 0 6px; break-after: avoid; }
+.kutu { background: var(--zemin); border-left: 4px solid var(--vurgu); padding: 10px 14px; margin: 10px 0; }
+.tanim { font-size: 10pt; color: var(--soluk); }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.5pt; break-inside: avoid; }
+th, td { border: 1px solid var(--cizgi); padding: 4px 7px; text-align: left; vertical-align: top; }
+th { background: var(--zemin); font-weight: 600; }
+table.sayi td:not(:first-child), table.sayi th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; width: 22%; }
+pre { background: #fafbfc; border: 1px solid var(--cizgi); padding: 8px 10px; font-size: 8pt; line-height: 1.35;
+      white-space: pre-wrap; word-break: break-word; font-family: Consolas, "Cascadia Mono", monospace; }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9pt; background: var(--zemin); padding: 0 3px; border-radius: 3px; }
+ul { padding-left: 20px; } li { margin: 3px 0; }
+.kucuk { font-size: 9pt; color: var(--soluk); }
+</style></head><body>
+<header>
+  <h1>Çelişki ve Risk Tespiti</h1>
+  <p class="alt">v0.1.3: v3'ün gösterdiği küçük kural hatalarının düzeltilmesi ve yeni görülmemiş test seti v4</p>
+  <p class="meta">Sürüm 0.1.3 · 27.11.2026 · Önceki belge: v0.1.2</p>
+</header>
+
+<div class="kutu">
+<b>Özet.</b> Kural değişikliğinden <b>önce</b> yeni bir test seti (v4) yazılıp kaydedildi. Sonra v3'ün
+gösterdiği genel hatalar düzeltildi: hafta → gün kapsaması, geniş zarflı şimdiki olumsuz, “henüz”,
+“size” / “hesabınıza” alıcı eşleşmesi; riskte tuş adları ve koruyucu uyarılar. Görülmemiş v4'te çelişki
+duyarlılığı %25,0 → %42,3, F1 %40,0 → %59,5, doğruluk
+%57,1 → %67,0 (çoğunluk tabanı %57,1). Yanlış alarm 0.
+Dört sette toplam 0 yeni hata. Risk yanlış alarmı v4'te 1 → 0, v3'te
+3 → 0; duyarlılık değişmedi (%40,0 v4'te).
+<b>Kısıt:</b> v4'ü yazan (yapay zekâ) planlanan düzeltmeleri biliyordu; v4 kazancı iyimser okunmalı. Daha temkinli
+sayı v3'tür: duyarlılık %43,9 → %47,4.
+</div>
+
+<p class="tanim"><b>Ürün tanımı:</b> Türkçe konuşma dökümlerinde olası tutarsızlıkları ve riskli ifade
+kalıplarını gerekçeleriyle işaretleyen, insan incelemesine yardımcı kural tabanlı prototip. Yalan veya
+dolandırıcılık tespit etmez; çıktı delil değildir, karar insana aittir.</p>
+
+<h2>1. Ne değişti</h2>
+<table class=""><thead><tr><th>Değişiklik</th><th>Örnek</th></tr></thead><tbody><tr><td>Hafta → gün kapsaması: “hafta sonu” ⊇ cumartesi/pazar, “hafta içi” ⊇ pazartesi–cuma, “geçen hafta” ⊇ “geçen hafta salı”. Yalnız olumsuz geniş olduğunda.</td><td>“Hafta sonu kimseyi görmedim” / “Cumartesi Tolga'yı gördüm” → orta; “Hafta sonu aramadım” / “Perşembe aradım” → yok</td></tr><tr><td>Geniş zarflı şimdiki olumsuz geçmiş olumluyu kapsar; “gündür, aydır, yıldır” da tanınır. Kısa süre (“üç gündür”) yalnız dün ve bugünü kapsar.</td><td>“Selin'i aylardır görmüyorum” / “geçen ay gördüm” → var; “Üç gündür aramıyorum” / “Geçen yıl aradım” → yok</td></tr><tr><td>“henüz” geniş zarf gibi okunur, bağlam sayılmaz.</td><td>“Dosyayı henüz göndermedim” / “Dosyayı dün gönderdim” → var</td></tr><tr><td>Alıcı: “size” = “hesabınıza”, “bana” = “hesabıma”.</td><td>“Size para göndermedik” / “Hesabınıza para gönderdik” → var (#72 gerilemesi düzeldi)</td></tr><tr><td>Risk: istek fiilinden sonra “tuş, düğme, buton” geliyorsa fiil tuşun adıdır.</td><td>“Kod gelmedi, tekrar gönder tuşuna bastım” → 0</td></tr><tr><td>Risk: koruyucu uyarı “asla” olmadan da tanınır (“şifre istemez”); kart ve CVV kimlik bilgisi sayılır.</td><td>“Kimseye kart bilgilerinizi vermeyin” → 1 (koruyucu uyarı olabilir)</td></tr></tbody></table>
+<p class="kucuk">Bilerek yapılmayan: kök listesini büyütmek (v4'ü yazan bu fiilleri bildiği için v4 sayısını şişirirdi;
+plan morfolojik çözümleyicidir).</p>
+<p>Kabul testleri: <code>testler_v013.py</code>, 24 test, v0.1.2 kodunda 15'i kırmızıydı. Belge 7. bölüm
+deneme tablosu (<code>python kabul_denemesi.py</code>): 0 satır beklenenden farklı.</p>
+
+<h2>2. Ölçümün sırası</h2>
+<p>Git geçmişinde görülebilir: (1) test seti v4 yazılıp kaydedildi ve v0.1.2 kurallarıyla yalnız özet
+sayılar okundu; (2) v0.1.3 kabul testleri yazıldı; (3) kurallar değişti; (4) dört sette ölçüldü. Bu
+ölçümden sonra kurallar değiştirilmedi. v2 ve v3 “görülmüş” setlerdir; v3 düzeltmelerin kaynağıdır.</p>
+
+<h2>3. Ölçüm</h2>
+<h3>3.1 Görülmemiş test seti v4</h3>
+<p>Çelişki: <code>python degerlendir.py veri/celiski_test_v4.csv</code>. 100 çift, ikili skorda
+91 (52 çelişki), 9 bağlam yetersiz.</p>
+<table class="sayi"><thead><tr><th>Çelişki, v4</th><th>v0.1.2</th><th>v0.1.3</th></tr></thead><tbody><tr><td>Doğruluk (çoğunluk tabanı %57,1)</td><td>%57,1</td><td>%67,0</td></tr><tr><td>Kesinlik</td><td>%100,0</td><td>%100,0</td></tr><tr><td>Duyarlılık</td><td>%25,0</td><td>%42,3</td></tr><tr><td>F1</td><td>%40,0</td><td>%59,5</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>0 / 39</td><td>0 / 30</td></tr><tr><td>Bağlam yetersiz çiftte “var” deme</td><td>3 / 9</td><td>2 / 9</td></tr></tbody></table>
+<p>Risk: <code>python degerlendir.py --risk veri/risk_test_v4.csv</code>. 50 cümle, 25 riskli, eşik puan ≥ 2.</p>
+<table class="sayi"><thead><tr><th>Risk, v4</th><th>v0.1.2</th><th>v0.1.3</th></tr></thead><tbody><tr><td>Kesinlik</td><td>%90,9</td><td>%100,0</td></tr><tr><td>Duyarlılık</td><td>%40,0</td><td>%40,0</td></tr><tr><td>F1</td><td>%55,6</td><td>%57,1</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>1 / 15</td><td>0 / 15</td></tr></tbody></table>
+
+<h3>3.2 Test seti v3 (görülmüş; düzeltmelerin kaynağı)</h3>
+<table class="sayi"><thead><tr><th>Çelişki, v3</th><th>v0.1.2</th><th>v0.1.3</th></tr></thead><tbody><tr><td>Doğruluk (çoğunluk tabanı %61,3)</td><td>%65,6</td><td>%67,7</td></tr><tr><td>Kesinlik</td><td>%100,0</td><td>%100,0</td></tr><tr><td>Duyarlılık</td><td>%43,9</td><td>%47,4</td></tr><tr><td>F1</td><td>%61,0</td><td>%64,3</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>0 / 32</td><td>0 / 30</td></tr><tr><td>Bağlam yetersiz çiftte “var” deme</td><td>5 / 10</td><td>4 / 10</td></tr></tbody></table>
+<table class="sayi"><thead><tr><th>Risk, v3</th><th>v0.1.2</th><th>v0.1.3</th></tr></thead><tbody><tr><td>Kesinlik</td><td>%70,0</td><td>%100,0</td></tr><tr><td>Duyarlılık</td><td>%28,0</td><td>%28,0</td></tr><tr><td>F1</td><td>%40,0</td><td>%43,8</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>3 / 18</td><td>0 / 18</td></tr></tbody></table>
+
+<h3>3.3 Test seti v2 (görülmüş)</h3>
+<table class="sayi"><thead><tr><th>Çelişki, v2</th><th>v0.1.2</th><th>v0.1.3</th></tr></thead><tbody><tr><td>Doğruluk (çoğunluk tabanı %62,6)</td><td>%63,7</td><td>%63,7</td></tr><tr><td>Kesinlik</td><td>%100,0</td><td>%100,0</td></tr><tr><td>Duyarlılık</td><td>%42,1</td><td>%42,1</td></tr><tr><td>F1</td><td>%59,3</td><td>%59,3</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>0 / 33</td><td>0 / 33</td></tr><tr><td>Bağlam yetersiz çiftte “var” deme</td><td>1 / 9</td><td>1 / 9</td></tr></tbody></table>
+<table class="sayi"><thead><tr><th>Risk, v2</th><th>v0.1.2</th><th>v0.1.3</th></tr></thead><tbody><tr><td>Kesinlik</td><td>%54,5</td><td>%54,5</td></tr><tr><td>Duyarlılık</td><td>%24,0</td><td>%24,0</td></tr><tr><td>F1</td><td>%33,3</td><td>%33,3</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>5 / 19</td><td>5 / 19</td></tr></tbody></table>
+
+<h3>3.4 Geliştirme seti v1</h3>
+<table class="sayi"><thead><tr><th>Çelişki, v1</th><th>v0.1.2</th><th>v0.1.3</th></tr></thead><tbody><tr><td>Doğruluk (çoğunluk tabanı %54,2)</td><td>%71,9</td><td>%72,9</td></tr><tr><td>Kesinlik</td><td>%100,0</td><td>%100,0</td></tr><tr><td>Duyarlılık</td><td>%48,1</td><td>%50,0</td></tr><tr><td>F1</td><td>%64,9</td><td>%66,7</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>0 / 27</td><td>0 / 26</td></tr><tr><td>Bağlam yetersiz çiftte “var” deme</td><td>3 / 16</td><td>3 / 16</td></tr></tbody></table>
+<table class="sayi"><thead><tr><th>Risk, v1</th><th>v0.1.2</th><th>v0.1.3</th></tr></thead><tbody><tr><td>Kesinlik</td><td>%87,5</td><td>%87,5</td></tr><tr><td>Duyarlılık</td><td>%84,0</td><td>%84,0</td></tr><tr><td>F1</td><td>%85,7</td><td>%85,7</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>3 / 4</td><td>3 / 4</td></tr></tbody></table>
+
+<h3>3.5 Yeni hata kontrolü</h3>
+<p>v0.1.2'nin kayıtlı hata listesi ile bugünkü hata listesi karşılaştırıldı. “ç:” çelişki çifti, “r:” risk cümlesi.
+Risk için iki eşiğin (≥ 2 ve ≥ 1) hataları birlikte sayılır: koruyucu uyarılar 1 puan aldığı için eşik ≥ 2'de
+düzelen yanlış alarmlar (ör. v3'te s36, s46) eşik ≥ 1'de hâlâ listededir ve burada “düzelen” görünmez.</p>
+<table class=""><thead><tr><th>Set</th><th>Düzelen</th><th>Yeni hata</th></tr></thead><tbody><tr><td>v4</td><td>ç:w14, ç:w18, ç:w19, ç:w20, ç:w25, ç:w4, ç:w6, ç:w60, ç:w8</td><td>yok</td></tr><tr><td>v3</td><td>r:s29, ç:u33, ç:u42</td><td>yok</td></tr><tr><td>v2</td><td>-</td><td>yok</td></tr><tr><td>v1</td><td>ç:72</td><td>yok</td></tr></tbody></table>
+
+<h3>3.6 Sonuçlar nasıl okunmalı</h3>
+<ul>
+<li><b>v4 kazancı büyük görünüyor ama iyimser.</b> v4'te 9 kaçırma daha yakalandı.
+v4'ü yazan düzeltmeleri biliyordu ve v4'te bu türden çiftler var. Düzeltmeler planlanmadan yazılmış v3'te kazanç
+2 çifttir.</li>
+<li><b>Kesinlik %100 sürüyor</b>, ama kuralları yazan kişi cümleleri de yazdı; gerçek dökümlerde düşmesi beklenir.</li>
+<li><b>Kalan zaman hatalarının hepsi fiil sözlüğünden:</b> v4'te kaçırılan 8 zamansal çiftin 8'inde fiil
+(“attım, ödedim, sattım, kaybettim, bitirdim, katıldım, teslim ettim, yedim”) tanınmıyor.</li>
+<li><b>Risk duyarlılığı düşük</b> (%40,0 v4'te). Kurallar yalnız yanlış alarmı azalttı.</li>
+<li><b>Bağımsızlık yok.</b> Bir sonraki güvenilir sayı başka bir kişinin etiketlediği veriden gelecek.</li>
+</ul>
+
+<h2>4. v4'te kalan hatalar (düzeltilmedi)</h2>
+<table class=""><thead><tr><th>Neden</th><th>Örnek</th></tr></thead><tbody><tr><td>Sözlükte olmayan fiil</td><td>“attım”, “ödedim”, “sattım”, “kaybettim”, “bitirdim”, “katıldım”, “teslim ettim”, “yedim”</td></tr><tr><td>Yer ↔ eylem</td><td>“evden hiç çıkmadım” / “eczaneye gittim”</td></tr><tr><td>Anlam</td><td>anlamsal kategoride 27 çiftin 22'si (NLI, v0.4)</td></tr><tr><td>Risk, kaçırma</td><td>başka kelimelerle istek (“teyit eder misiniz”, “teslim edin”); koşul kipinde istek (“kodu söylerseniz”)</td></tr></tbody></table>
+<p class="kucuk">Ayrıntı: <code>olcumler/BULGULAR_v0.1.3.md</code>. Bu liste okunduğu için v4 de bir sonraki sürüm için “görülmüş” sayılır.</p>
+
+<h2>5. Örnek çıktı ve testler (bugünkü kod)</h2>
+<p><code>python calistir.py</code></p>
+<pre>Dosya: ornek_ifade.txt | 10 cümle
+
+=== OLASI TUTARSIZLIKLAR (2) ===
+
+1) OLASI TUTARSIZLIK | eşleşme gücü: ORTA  [Tanık]
+   #1: &quot;Dün akşam Ali&#x27;yi kafede gördüm.&quot;
+   #7: &quot;Hayır, Ali&#x27;yi hiç görmedim zaten.&quot;
+   Gerekçe: &quot;gör&quot; eylemi bir ifadede olumlu, ötekinde olumsuz; ortak bağlam: ali; zaman belirtilmemiş olabilir
+
+2) OLASI DÜZELTME | eşleşme gücü: ORTA  [Tanık]
+   #5: &quot;Dün akşam evdeydim, dışarı çıkmadım.&quot;
+   #9: &quot;Dün akşam işteydim aslında.&quot;
+   Gerekçe: aynı zaman diliminde iki farklı yer: &quot;ev&quot; ve &quot;iş&quot;; sonraki cümlede düzeltme işareti: &quot;aslında&quot;
+
+(Eşleşme gücü kalibre edilmiş bir olasılık değildir.)
+
+=== RİSKLİ KALIPLAR (0 cümle) ===
+Riskli kalıp bulunamadı.
+
+Not: Bu çıktı delil değildir. Olası tutarsızlık, yalan anlamına gelmez; dürüst insanlar da çelişebilir ve kendi sözünü düzeltebilir. &#x27;Eşleşme gücü&#x27; kalibre edilmiş bir olasılık değildir; yalnızca kuralın ne kadar çok koşulunun tuttuğunu gösterir. Karar insana aittir.</pre>
+<p>Testler: <code>python -m unittest testler testler_ekler testler_kabul testler_v012 testler_kit testler_v013</code></p>
+<pre>Ran 122 tests in 0.555s
+OK</pre>
+
+<h2>6. Sonraki adımlar</h2>
+<table class=""><thead><tr><th>Sıra</th><th>İş</th><th>Neden</th></tr></thead><tbody><tr><td>1</td><td>İkinci kişi 212 çifti bağımsız etiketlesin: <code>python etiketleme_kiti.py paket</code>, sonra <code>karsilastir</code></td><td>Ölçümün en büyük zayıflığı bağımsızlık</td></tr><tr><td>2</td><td>Başka kişilerden yeni cümle çiftleri ve risk cümleleri (hedef 150–300 çift)</td><td>v2, v3 ve v4 artık görülmüş</td></tr><tr><td>3</td><td>Morfolojik çözümleme</td><td>Kalan zaman hatalarının hepsi sözlükte olmayan fiillerden</td></tr><tr><td>4</td><td>v0.3: NumPy ile kelime sayılarına dayalı sınıflandırıcı (önce risk)</td><td>Risk duyarlılığı görülmemiş veride %28–%40</td></tr><tr><td>5</td><td>v0.4: NLI-TR ile ön eğitim, kendi verisiyle ince ayar</td><td>Kaçırılan çiftlerin çoğu anlam gerektiriyor</td></tr></tbody></table>
+
+<h2>7. Dosyalar ve izlenebilirlik</h2>
+<p>Kayıtlı ölçüm çıktıları <code>olcumler/</code> klasöründedir (<code>v0.1.1_kurallari_*.txt</code>,
+<code>v0.1.2_kurallari_*.txt</code>, <code>v0.1.3_kurallari_*.txt</code>). Bu belge
+<code>python rapor_olustur.py --pdf</code> ile yeniden üretilir.</p>
+<p class="kucuk">Bütün örnekler kurgusaldır; gerçek kişi, kurum, ad, IBAN veya telefon yoktur.</p>
+</body></html>

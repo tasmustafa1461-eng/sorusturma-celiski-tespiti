@@ -1,0 +1,127 @@
+=== ÇELİŞKİ ÖLÇÜMÜ ===   (komut: python degerlendir.py veri\celiski_veri_v1.csv)
+Veri: celiski_veri_v1.csv | 112 çift | ikili skorda 96 çift (çelişki: 52, çelişki değil: 44) | bağlam yetersiz: 16
+
+Doğruluk   : 72.9%   (her zaman çoğunluk sınıfını diyen sistem: 54.2%)
+Kesinlik   : 100.0%   ('var' dediklerinin kaçı gerçekten çelişki)
+Duyarlılık : 50.0%   (gerçek çelişkilerin kaçını yakaladı)
+F1         : 66.7%
+
+Karışıklık: doğru yakalama=26, yanlış alarm=0, kaçırılan=26, doğru 'yok'=44
+Bağlam yetersiz (16 çift, skora girmez): sistem 3 tanesinde 'var' dedi
+
+Kategori bazında:
+  kategori          doğru  yakalama  y.alarm  kaçırılan  doğru yok
+  anlamsal          6/18          2        0         12          4
+  dolandiricilik    4/16          1        0         12          3
+  mekansal         14/16         10        0          2          4
+  zamansal         21/21         13        0          0          8
+  zor_negatif      25/25          0        0          0         25
+
+Hatalar (26):
+  [KAÇIRILDI] #29 (mekansal, etiket=celiski)
+      1: Bütün gün evdeydim.
+      2: Öğlen markete gittim.
+  [KAÇIRILDI] #31 (mekansal, etiket=celiski)
+      1: Dün akşam kafedeydim.
+      2: Dün akşam hiç dışarı çıkmadım.
+  [KAÇIRILDI] #43 (anlamsal, etiket=celiski)
+      1: Hesabım güvende.
+      2: Hesabım tehlikede.
+  [KAÇIRILDI] #44 (anlamsal, etiket=celiski)
+      1: Ali'yi tanımıyorum.
+      2: Ali benim eski iş arkadaşım.
+  [KAÇIRILDI] #45 (anlamsal, etiket=celiski)
+      1: Arabam yoktu.
+      2: Arabamla eve döndüm.
+  [KAÇIRILDI] #46 (anlamsal, etiket=celiski)
+      1: Hiç sigara içmem.
+      2: Dün iki sigara içtim.
+  [KAÇIRILDI] #51 (anlamsal, etiket=celiski)
+      1: Ali'yi daha önce hiç görmemiştim.
+      2: Ali'yi geçen yıl bir düğünde görmüştüm.
+  [KAÇIRILDI] #52 (anlamsal, etiket=celiski)
+      1: Telefonum bütün akşam kapalıydı.
+      2: O akşam telefonumdan Ali'yi aradım.
+  [KAÇIRILDI] #53 (anlamsal, etiket=celiski)
+      1: Hiç alkol kullanmam.
+      2: O akşam iki bira içmiştim.
+  [KAÇIRILDI] #54 (anlamsal, etiket=celiski)
+      1: Ali benim kardeşim.
+      2: Ali'yle akrabalığım yok.
+  [KAÇIRILDI] #56 (anlamsal, etiket=celiski)
+      1: İşten erken çıktım.
+      2: Mesai bitene kadar işteydim.
+  [KAÇIRILDI] #59 (anlamsal, etiket=celiski)
+      1: Arabayı ben kullanıyordum.
+      2: Direksiyonda Ali vardı.
+  [KAÇIRILDI] #60 (anlamsal, etiket=celiski)
+      1: Hiç araba kullanmayı bilmem.
+      2: Eve arabayı ben sürdüm.
+  [KAÇIRILDI] #62 (anlamsal, etiket=celiski)
+      1: Dün akşam kimseyle görüşmedim.
+      2: Dün akşam Ali'yle buluştum.
+  [KAÇIRILDI] #65 (dolandiricilik, etiket=celiski)
+      1: Ben bankadan arıyorum.
+      2: Bankayla bir ilgim yok, aracı firmadanım.
+  [KAÇIRILDI] #66 (dolandiricilik, etiket=celiski)
+      1: Hesabınız güvende.
+      2: Hesabınız tehlikede, hemen işlem yapmalıyız.
+  [KAÇIRILDI] #67 (dolandiricilik, etiket=celiski)
+      1: Sizden hiçbir bilgi istemiyoruz.
+      2: Kart numaranızı söyler misiniz?
+  [KAÇIRILDI] #68 (dolandiricilik, etiket=celiski)
+      1: Şifrenizi asla sormayız.
+      2: Şifrenizi doğrulamamız gerekiyor, söyler misiniz?
+  [KAÇIRILDI] #69 (dolandiricilik, etiket=celiski)
+      1: Paranız tamamen güvende.
+      2: Paranızı hemen başka hesaba aktarmanız lazım.
+  [KAÇIRILDI] #70 (dolandiricilik, etiket=celiski)
+      1: Bu işlem ücretsiz.
+      2: İşlem için 500 lira yatırmanız gerekiyor.
+  [KAÇIRILDI] #71 (dolandiricilik, etiket=celiski)
+      1: Ben polis memuruyum.
+      2: Ben banka görevlisiyim.
+  [KAÇIRILDI] #74 (dolandiricilik, etiket=celiski)
+      1: Bugün içinde işlem yapmalısınız.
+      2: Acelesi yok, ne zaman isterseniz.
+  [KAÇIRILDI] #75 (dolandiricilik, etiket=celiski)
+      1: Kodu bana söylemeyin.
+      2: Gelen kodu bana okur musunuz?
+  [KAÇIRILDI] #76 (dolandiricilik, etiket=celiski)
+      1: Sizi bankanızın genel müdürlüğünden arıyorum.
+      2: Hangi bankayla çalıştığınızı bilmiyorum.
+  [KAÇIRILDI] #77 (dolandiricilik, etiket=celiski)
+      1: Hesabınız bloke edildi.
+      2: Hesabınızda bir sorun yok.
+  [KAÇIRILDI] #78 (dolandiricilik, etiket=celiski)
+      1: Kartınızı iptal ettik.
+      2: Kartınız şu an aktif.
+
+=== RİSK ÖLÇÜMÜ (cümle başına) ===   (komut: python degerlendir.py --risk veri\risk_veri_v1.csv)
+Veri: risk_veri_v1.csv | 53 cümle | riskli: 25, riskli değil: 28
+
+Eşik puan >= 2 (ORTA ve üstü):
+  Kesinlik 87.5% | Duyarlılık 84.0% | F1 85.7% | Doğruluk 86.8%
+  doğru yakalama=21, yanlış alarm=3, kaçırılan=4, doğru 'yok'=25
+    [KAÇIRILDI] #4 puan=1 (guven): İnanın bana, kesinlikle size zarar vermek istemiyorum.
+    [KAÇIRILDI] #14 puan=0 (para): Paranızı güvenli hesaba aktarmanız lazım.
+    [KAÇIRILDI] #17 puan=1 (guven): Yemin ederim dolandırıcı değilim.
+    [KAÇIRILDI] #22 puan=0 (kart): Kartınızın arkasındaki üç haneyi söyler misiniz?
+    [YANLIŞ ALARM] #36 puan=3 (baglam): Kimseye bahsetmeyin, sürpriz bozulmasın.
+    [YANLIŞ ALARM] #46 puan=2 (baglam): Doktor randevusu bugün içinde mi?
+    [YANLIŞ ALARM] #48 puan=3 (baglam): EFT saatleri dokuzda başlıyor.
+
+Eşik puan >= 1 (herhangi bir kalıp):
+  Kesinlik 76.7% | Duyarlılık 92.0% | F1 83.6% | Doğruluk 83.0%
+  doğru yakalama=23, yanlış alarm=7, kaçırılan=2, doğru 'yok'=21
+    [KAÇIRILDI] #14 puan=0 (para): Paranızı güvenli hesaba aktarmanız lazım.
+    [KAÇIRILDI] #22 puan=0 (kart): Kartınızın arkasındaki üç haneyi söyler misiniz?
+    [YANLIŞ ALARM] #33 puan=1 (koruyucu): Kodu kimseyle paylaşma.
+    [YANLIŞ ALARM] #34 puan=1 (koruyucu): Şifrenizi kimseyle paylaşmayın.
+    [YANLIŞ ALARM] #35 puan=1 (koruyucu): Bankamız sizden asla şifre istemez.
+    [YANLIŞ ALARM] #36 puan=3 (baglam): Kimseye bahsetmeyin, sürpriz bozulmasın.
+    [YANLIŞ ALARM] #40 puan=1 (masum): Kesinlikle haklısınız.
+    [YANLIŞ ALARM] #46 puan=2 (baglam): Doktor randevusu bugün içinde mi?
+    [YANLIŞ ALARM] #48 puan=3 (baglam): EFT saatleri dokuzda başlıyor.
+
+Not: Veri setleri küçüktür ve kuralları yazan kişi (yapay zekâ) tarafından etiketlenmiştir; ölçüm bağımsız değildir. Bir iki örnek yüzdeleri çok oynatır. Sonuçlar kesin başarı ölçüsü değildir.

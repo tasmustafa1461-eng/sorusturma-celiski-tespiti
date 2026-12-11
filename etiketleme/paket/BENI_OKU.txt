@@ -1,0 +1,81 @@
+ÇELİŞKİ VE RİSK TESPİTİ: YARDIM PAKETİ
+=====================================
+
+Bu paket, Türkçe konuşmalarda olası tutarsızlıkları işaretleyen deneysel bir yazılım için
+hazırlandı. Yazılımın ne kadar iyi çalıştığını dürüstçe ölçebilmek için BAŞKA bir kişinin
+gözüne ihtiyaç var. Sizden iki iş isteniyor. İkisi birbirinden bağımsızdır; yalnız birini de
+yapabilirsiniz.
+
+  Görev 1: Hazır 212 cümle çiftini etiketlemek      (yaklaşık 1-2 saat)
+  Görev 2: Yeni cümle çiftleri ve cümleler yazmak    (istediğiniz kadar, hedef 100+)
+
+Hiçbir şey internete gönderilmez. Dosyaları doldurup size bu paketi veren kişiye geri verin.
+
+
+ÖNEMLİ KURALLAR
+---------------
+1. Bütün cümleler UYDURMA olmalıdır. Gerçek bir konuşmadan cümle almayın.
+2. Gerçek ad-soyad, IBAN, telefon, TC kimlik no, kart numarası, e-posta YAZMAYIN.
+   "Ali", "Ayşe", "Mehmet Bey" gibi sıradan adlar serbesttir.
+3. Kimseye danışmadan, kendi yargınızla doldurun. Yazılımın ne dediğine bakmayın.
+4. Dosyaları Excel'de açabilirsiniz. Kaydederken "CSV UTF-8" seçin. Excel başka biçimde
+   sorarsa (ör. noktalı virgüllü CSV) o da olur; düz .xlsx olarak kaydetmeyin.
+
+
+GÖREV 1: ETİKETLEME
+-------------------
+Dosya: etiketleme_sayfasi.csv
+Önce okuyun: ETIKETLEME_KILAVUZU.md (Not Defteri ile açılır; yalnız 1. bölüm yeterli)
+
+Her satırda AYNI KİŞİNİN söylediği iki cümle var. Kendinize şunu sorun:
+
+    "Bu kişi ikisini de doğru söylüyor olabilir mi?"
+
+'etiket' sütununa şu dört kelimeden BİRİNİ, Türkçe karakter kullanmadan yazın:
+
+    celiski           İkisi birlikte doğru olamaz.
+    tutarli           Konu aynı ama ikisi de doğru olabilir.
+    ilgisiz           İki cümle aynı konudan bahsetmiyor.
+    baglam_yetersiz   Bir okunuşta çelişir, başka makul bir okunuşta çelişmez.
+
+Kararsız kaldığınız satıra 'not' sütununa kısa bir açıklama yazabilirsiniz.
+'id', 'cumle_1', 'cumle_2' sütunlarını DEĞİŞTİRMEYİN. Satırların sırası önemli değil.
+Bütün satırları doldurmak zorunda değilsiniz, ama ne kadar çok o kadar iyi.
+
+
+GÖREV 2: YENİ VERİ YAZMAK
+-------------------------
+Dosyalar: yeni_celiski_ciftleri.csv ve yeni_risk_cumleleri.csv
+Her dosyanın yalnız başlık satırı var; altına kendi satırlarınızı ekleyin.
+
+Görev 1'i yaptıysanız oradaki cümleleri kopyalamayın ya da az değiştirip yazmayın.
+Kendi aklınıza gelen, günlük hayattan, çeşitli cümleler yazın.
+
+A) yeni_celiski_ciftleri.csv
+   Sütunlar: cumle_1, cumle_2, etiket, not
+   - Aynı kişinin bir konuşmada söyleyebileceği iki cümle yazın.
+   - 'etiket' Görev 1'deki dört kelimeden biridir.
+   - Karışık yazın: yaklaşık yarısı 'celiski', geri kalanı 'tutarli', 'baglam_yetersiz' ve
+     biraz 'ilgisiz' olsun. Kelimeleri benzeyen ama çelişmeyen çiftler çok değerlidir.
+   - Farklı kelimelerle söylenmiş çelişkiler de yazın, yalnız "gittim / gitmedim" değil.
+   Örnek (bunları kopyalamayın):
+     Cumartesi bütün gün evden çıkmadım. | Cumartesi öğlen markette karşılaştık. | celiski
+     Dün akşam yemeği dışarıda yedim.    | Dün öğlen evde yemek yaptım.          | tutarli
+
+B) yeni_risk_cumleleri.csv
+   Sütunlar: cumle, riskli, not
+   - riskli = 1: Dolandırıcıların telefonda kullanabileceği bir baskı ya da istek.
+     Acele ettirme, "kimseye söylemeyin", para / şifre / SMS kodu isteme, korkutma,
+     "güvende olmanız için" gibi güven telkini.
+   - riskli = 0: Masum cümleler. Özellikle aynı kelimeleri masum biçimde kullanan cümleler
+     ("Hemen eve geldim", "Kodu yazılımcı arkadaşım yazdı") ve bankaların koruyucu uyarıları
+     ("Şifrenizi kimseyle paylaşmayın").
+   - Yaklaşık yarı yarıya 1 ve 0 yazın.
+   - Uydurma IBAN, telefon gibi numaralar yazmayın; "IBAN'ı mesaj atıyorum" demek yeterli.
+
+
+BİTİNCE
+-------
+Doldurduğunuz dosyaları (adlarını değiştirmeden) geri gönderin. İsterseniz kendinize
+bir takma ad koyup dosya adının sonuna ekleyin (ör. etiketleme_sayfasi_K2.csv).
+Teşekkürler!

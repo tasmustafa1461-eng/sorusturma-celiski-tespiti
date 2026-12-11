@@ -1,0 +1,135 @@
+=== ÇELİŞKİ ÖLÇÜMÜ ===   (komut: python degerlendir.py veri/celiski_test_v5.csv)
+Veri: celiski_test_v5.csv | 100 çift | ikili skorda 92 çift (çelişki: 51, çelişki değil: 41) | bağlam yetersiz: 8
+
+Doğruluk   : 58.7%   (her zaman çoğunluk sınıfını diyen sistem: 55.4%)
+Kesinlik   : 100.0%   ('var' dediklerinin kaçı gerçekten çelişki)
+Duyarlılık : 25.5%   (gerçek çelişkilerin kaçını yakaladı)
+F1         : 40.6%
+
+Karışıklık: doğru yakalama=13, yanlış alarm=0, kaçırılan=38, doğru 'yok'=41
+Bağlam yetersiz (8 çift, skora girmez): sistem 1 tanesinde 'var' dedi
+
+Kategori bazında:
+  kategori          doğru  yakalama  y.alarm  kaçırılan  doğru yok
+  anlamsal          3/21          0        0         18          3
+  ilgisiz           3/3           0        0          0          3
+  mekansal          6/6           6        0          0          0
+  zamansal          7/27          7        0         20          0
+  zor_negatif      35/35          0        0          0         35
+
+Hatalar (38):
+  [KAÇIRILDI] #x1 (zamansal, etiket=celiski)
+      1: Dün akşam kardeşimle yemek yedim.
+      2: Dün akşam kardeşimle yemek yemedim.
+  [KAÇIRILDI] #x2 (zamansal, etiket=celiski)
+      1: Cuma günü kirayı yatırdım.
+      2: Cuma günü kirayı yatırmadım.
+  [KAÇIRILDI] #x3 (zamansal, etiket=celiski)
+      1: Bu sabah ilacımı içmedim.
+      2: Bu sabah ilacımı içtim.
+  [KAÇIRILDI] #x4 (zamansal, etiket=celiski)
+      1: Geçen hafta Burak'la tenis oynadım.
+      2: Geçen hafta Burak'la hiç tenis oynamadım.
+  [KAÇIRILDI] #x5 (zamansal, etiket=celiski)
+      1: Dün gece kapıyı kilitledim.
+      2: Dün gece kapıyı kilitlemedim.
+  [KAÇIRILDI] #x7 (zamansal, etiket=celiski)
+      1: Arabayı dün yıkattım.
+      2: Arabayı dün yıkatmadım.
+  [KAÇIRILDI] #x10 (zamansal, etiket=celiski)
+      1: Dün öğlen bankaya uğradım.
+      2: Dün öğlen bankaya uğramadım.
+  [KAÇIRILDI] #x11 (zamansal, etiket=celiski)
+      1: Dün Hakan'a borcumu ödedim.
+      2: Dün Hakan'a borcumu ödemedim.
+  [KAÇIRILDI] #x12 (zamansal, etiket=celiski)
+      1: Bugün öğle yemeğini atladım.
+      2: Bugün öğle yemeğini atlamadım.
+  [KAÇIRILDI] #x13 (zamansal, etiket=celiski)
+      1: Kardeşim dün eve erken döndü.
+      2: Kardeşim dün eve erken dönmedi.
+  [KAÇIRILDI] #x14 (zamansal, etiket=celiski)
+      1: Geçen ay spor salonuna yazıldım.
+      2: Geçen ay spor salonuna yazılmadım.
+  [KAÇIRILDI] #x16 (zamansal, etiket=celiski)
+      1: Dün gece televizyon izlemedim.
+      2: Dün gece televizyon izledim.
+  [KAÇIRILDI] #x17 (zamansal, etiket=celiski)
+      1: Defteri dün masada unuttum.
+      2: Defteri dün masada unutmadım.
+  [KAÇIRILDI] #x18 (zamansal, etiket=celiski)
+      1: Pazartesi Deniz'le kahve içtik.
+      2: Pazartesi Deniz'le kahve içmedik.
+  [KAÇIRILDI] #x20 (zamansal, etiket=celiski)
+      1: Annemi her gün arıyorum.
+      2: Annemi hiç aramıyorum.
+  [KAÇIRILDI] #x21 (zamansal, etiket=celiski)
+      1: Dün akşam yemeği ben pişirdim.
+      2: Dün akşam yemeği ben pişirmedim.
+  [KAÇIRILDI] #x22 (zamansal, etiket=celiski)
+      1: Geçen hafta saçımı kestirdim.
+      2: Geçen hafta saçımı kestirmedim.
+  [KAÇIRILDI] #x23 (zamansal, etiket=celiski)
+      1: Komşunun köpeğini dün besledim.
+      2: Komşunun köpeğini dün beslemedim.
+  [KAÇIRILDI] #x25 (zamansal, etiket=celiski)
+      1: Dün gece erken uyudum.
+      2: Dün gece hiç uyuyamadım.
+  [KAÇIRILDI] #x33 (anlamsal, etiket=celiski)
+      1: O akşam hiç alkol içmedim.
+      2: O akşam iki kadeh şarap içtim.
+  [KAÇIRILDI] #x34 (anlamsal, etiket=celiski)
+      1: Dün bütün gün evden çıkmadım.
+      2: Dün öğlen markete gittim.
+  [KAÇIRILDI] #x35 (anlamsal, etiket=celiski)
+      1: Ahmet'i hiç tanımıyorum.
+      2: Ahmet'le aynı okulda okuduk.
+  [KAÇIRILDI] #x36 (anlamsal, etiket=celiski)
+      1: Kapıyı kilitledim.
+      2: Kapı açık kalmıştı, kilitlemeyi unuttum.
+  [KAÇIRILDI] #x37 (anlamsal, etiket=celiski)
+      1: Otobüse yetiştim.
+      2: Otobüsü kaçırdım, taksiyle gittim.
+  [KAÇIRILDI] #x38 (anlamsal, etiket=celiski)
+      1: Dün hiç para harcamadım.
+      2: Dün yeni bir ceket aldım.
+  [KAÇIRILDI] #x39 (anlamsal, etiket=celiski)
+      1: Telefonum bütün gün kapalıydı.
+      2: Öğlen telefonda annemle konuştum.
+  [KAÇIRILDI] #x40 (anlamsal, etiket=celiski)
+      1: Toplantıya geç kaldım.
+      2: Toplantıya herkesten önce vardım.
+  [KAÇIRILDI] #x41 (anlamsal, etiket=celiski)
+      1: Dün gece yalnızdım.
+      2: Dün gece arkadaşlarımla birlikteydim.
+  [KAÇIRILDI] #x42 (anlamsal, etiket=celiski)
+      1: Arabayı ben kullanmadım.
+      2: Eve dönerken direksiyonda ben vardım.
+  [KAÇIRILDI] #x43 (anlamsal, etiket=celiski)
+      1: Mesajını görmedim.
+      2: Mesajını okudum ama cevap yazmadım.
+  [KAÇIRILDI] #x44 (zamansal, etiket=celiski)
+      1: Ona hiç borç vermedim.
+      2: Ona geçen ay beş bin lira borç verdim.
+  [KAÇIRILDI] #x45 (anlamsal, etiket=celiski)
+      1: Bu işten hiç haberim yoktu.
+      2: Bu işi bana geçen hafta Murat anlattı.
+  [KAÇIRILDI] #x46 (anlamsal, etiket=celiski)
+      1: Dün işe gitmedim.
+      2: Dün iş yerinde müdürle tartıştım.
+  [KAÇIRILDI] #x47 (anlamsal, etiket=celiski)
+      1: Hayatımda hiç uçağa binmedim.
+      2: Geçen yaz uçakla Antalya'ya gittim.
+  [KAÇIRILDI] #x48 (anlamsal, etiket=celiski)
+      1: Kardeşimle küsüz, konuşmuyoruz.
+      2: Kardeşimle her akşam telefonlaşıyoruz.
+  [KAÇIRILDI] #x49 (anlamsal, etiket=celiski)
+      1: Evde kimse yoktu.
+      2: Eşim evde uyuyordu.
+  [KAÇIRILDI] #x50 (anlamsal, etiket=celiski)
+      1: Dün kahvaltı yapmadım.
+      2: Dün sabah simit ve çayla kahvaltımı ettim.
+  [KAÇIRILDI] #x51 (anlamsal, etiket=celiski)
+      1: Paketi açmadım.
+      2: Paketin içindekileri tek tek kontrol ettim.
+Not: Veri setleri küçüktür ve kuralları yazan kişi (yapay zekâ) tarafından etiketlenmiştir; ölçüm bağımsız değildir. Bir iki örnek yüzdeleri çok oynatır. Sonuçlar kesin başarı ölçüsü değildir.

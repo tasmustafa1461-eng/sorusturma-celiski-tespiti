@@ -1,0 +1,7 @@
+# KURGUSAL örnek arama dökümü. Gerçek kişi veya kurum değildir.
+Arayan: Merhaba, ben bankadan arıyorum. Hesabınızda şüpheli işlem var.
+Arayan: Hesabınız bugün içinde kapanacak, hemen işlem yapmamız lazım.
+Kullanıcı: Ne yapmam gerekiyor?
+Arayan: Size gelen doğrulama kodunu bana söyler misiniz?
+Arayan: Bu konuyu kimseye söylemeyin, yoksa hesabınız bloke olur.
+Arayan: İnanın bana, kesinlikle size zarar vermek istemiyorum.

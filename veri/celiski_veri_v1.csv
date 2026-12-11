@@ -1,0 +1,114 @@
+# KURGUSAL veri. Cümleler uydurmadır; gerçek kişi, kurum veya olay değildir. Etiketleme kuralları: veri/ETIKETLEME_KILAVUZU.md
+id,cumle_1,cumle_2,etiket,kategori,not
+1,Dün Ali'yi gördüm.,Dün Ali'yi hiç görmedim.,celiski,zamansal,
+2,Dün sabah Ali'yi gördüm.,Dün akşam Ali'yi görmedim.,tutarli,zamansal,farklı gün dilimi
+3,Saat 8'de evden çıktım.,Saat 8'de evden çıkmadım.,celiski,zamansal,
+4,Saat sekizde evden çıktım.,Saat dokuzda evden çıkmadım.,tutarli,zamansal,farklı saat
+5,Geçen hafta Ankara'ya gittim.,Bu hafta Ankara'ya gitmedim.,tutarli,zamansal,farklı hafta
+6,Dün Ali'yi gördüm.,Dün akşam Ali'yi görmedim.,baglam_yetersiz,zamansal,dün sabah görmüş olabilir
+7,Bugün Veli'yle konuştum.,Bugün Veli'yle hiç konuşmadım.,celiski,zamansal,
+8,Dün akşam kardeşimi aradım.,Dün akşam kardeşimi aramadım.,celiski,zamansal,
+9,Pazartesi günü Ali'yle buluştum.,Pazartesi günü Ali'yle buluşmadım.,celiski,zamansal,
+10,Dün Ali'yi gördüm.,Bugün Ali'yi görmedim.,tutarli,zamansal,farklı gün
+11,Ali'yi gördüm.,Ali'yi göreceğim.,tutarli,zamansal,geçmiş ve gelecek
+12,Ali'yi gördüm.,Ali'yi görmeyeceğim.,tutarli,zamansal,geçmiş ve gelecek
+13,Dün gece eve geldim.,Dün gece eve gelmedim.,celiski,zamansal,
+14,Saat dokuz buçukta markete gittim.,Saat dokuz buçukta markete gitmedim.,celiski,zamansal,
+15,Dün öğleden sonra bankaya gittim.,Dün sabah bankaya gitmedim.,tutarli,zamansal,farklı gün dilimi
+16,Dün sabah anahtarı Ali'ye verdim.,Dün sabah anahtarı Ali'ye vermedim.,celiski,zamansal,
+17,Yarın Ali'yi arayacağım.,Yarın Ali'yi aramayacağım.,celiski,zamansal,
+18,Dün iki kez dışarı çıktım.,Dün hiç dışarı çıkmadım.,celiski,zamansal,
+19,Akşam yemeğinden sonra Ali geldi.,Ali akşam gelmedi.,baglam_yetersiz,zamansal,yemekten sonrası gece olabilir
+20,Dün Ali'yle konuştum ama bugün konuşmadım.,Dün Ali'yle konuştum.,tutarli,zamansal,
+21,3 Kasımda İzmir'e gittim.,3 Kasımda İzmir'e gitmedim.,celiski,zamansal,
+22,Cuma günü işe gittim.,Cuma günü işe gitmedim.,celiski,zamansal,
+23,Geçen ay Ali'yi gördüm.,Ali'yi yıllardır görmedim.,celiski,zamansal,"yıllardır" geçen ayı kapsar
+24,Dün akşam saat sekizde evdeydim.,Dün akşam saat sekizde evde değildim.,celiski,mekansal,
+25,Dün akşam evdeydim.,Dün akşam evde değildim.,celiski,mekansal,
+26,Dün akşam evdeydim.,Dün akşam işteydim.,baglam_yetersiz,mekansal,akşamın farklı saatleri olabilir (v0 #16 dersi)
+27,Saat sekizde evdeydim.,Saat sekizde işteydim.,celiski,mekansal,
+28,Dün sabah işteydim.,Dün akşam evdeydim.,tutarli,mekansal,
+29,Bütün gün evdeydim.,Öğlen markete gittim.,celiski,mekansal,
+30,Dün akşam kafedeydim.,Dün akşam kafede değildim.,celiski,mekansal,
+31,Dün akşam kafedeydim.,Dün akşam hiç dışarı çıkmadım.,celiski,mekansal,kafede olmak dışarı çıkmayı gerektirir
+32,Pazartesi saat dokuzda Ankara'daydım.,Pazartesi saat dokuzda İstanbul'daydım.,celiski,mekansal,
+33,Dün akşam Ali'nin evindeydim.,Dün akşam evdeydim.,baglam_yetersiz,mekansal,"ev" kimin evi belirsiz
+34,Dün akşam evdeydim.,Dün akşam evden hiç çıkmadım.,tutarli,mekansal,
+35,Saat 10'da okuldaydım.,Saat 10'da okulda değildim.,celiski,mekansal,
+36,Dün öğlen hastanedeydim.,Dün öğlen hastanede değildim.,celiski,mekansal,
+37,Hafta sonu yazlıktaydım.,Hafta sonu şehir dışına çıkmadım.,baglam_yetersiz,mekansal,yazlık şehir içinde olabilir
+38,Sabah parktaydım.,Akşam parkta değildim.,tutarli,mekansal,
+39,Dün akşam evdeydim.,Bugün akşam evde değilim.,tutarli,mekansal,
+40,Olay saatinde işyerindeydim.,Olay saatinde işyerinde değildim.,celiski,mekansal,
+41,Dün akşam ofisteydim.,"Dün akşam evdeydim, hiç çıkmadım.",celiski,mekansal,
+42,Dün evdeydim.,"Dün evde değildim, işteydim aslında.",celiski,mekansal,kendini düzeltme; yine de tutarsızlık
+43,Hesabım güvende.,Hesabım tehlikede.,celiski,anlamsal,
+44,Ali'yi tanımıyorum.,Ali benim eski iş arkadaşım.,celiski,anlamsal,
+45,Arabam yoktu.,Arabamla eve döndüm.,celiski,anlamsal,
+46,Hiç sigara içmem.,Dün iki sigara içtim.,celiski,anlamsal,
+47,Ali'yi hiç görmedim.,Ali'yle dün akşam konuştum.,baglam_yetersiz,anlamsal,telefonda konuşmuş olabilir (v0 #28 dersi)
+48,O gece uyuyordum.,O gece film izliyordum.,baglam_yetersiz,anlamsal,sırayla olabilir
+49,Parayı Ali'ye verdim.,Ali'ye hiçbir şey vermedim.,celiski,anlamsal,
+50,Kapıyı kilitledim.,Kapı açık kalmıştı.,baglam_yetersiz,anlamsal,başkası açmış olabilir
+51,Ali'yi daha önce hiç görmemiştim.,Ali'yi geçen yıl bir düğünde görmüştüm.,celiski,anlamsal,
+52,Telefonum bütün akşam kapalıydı.,O akşam telefonumdan Ali'yi aradım.,celiski,anlamsal,
+53,Hiç alkol kullanmam.,O akşam iki bira içmiştim.,celiski,anlamsal,
+54,Ali benim kardeşim.,Ali'yle akrabalığım yok.,celiski,anlamsal,
+55,Paranın hepsini geri ödedim.,Hâlâ borcum var.,baglam_yetersiz,anlamsal,başka borç olabilir
+56,İşten erken çıktım.,Mesai bitene kadar işteydim.,celiski,anlamsal,
+57,Ali'yi gördüm.,Ali'yi fark ettim.,tutarli,anlamsal,
+58,Dün evdeydim.,Dün dışarı çıkmadım.,tutarli,anlamsal,
+59,Arabayı ben kullanıyordum.,Direksiyonda Ali vardı.,celiski,anlamsal,
+60,Hiç araba kullanmayı bilmem.,Eve arabayı ben sürdüm.,celiski,anlamsal,
+61,Ali'yi tanırım.,Ali'yle aynı mahallede büyüdük.,tutarli,anlamsal,
+62,Dün akşam kimseyle görüşmedim.,Dün akşam Ali'yle buluştum.,celiski,anlamsal,
+63,Kimseyi görmedim.,Ali'yi gördüm.,celiski,anlamsal,"kimse" Ali'yi kapsar
+64,Dün Ali'yi gördüm.,Ali'nin kardeşini dün görmedim.,tutarli,anlamsal,farklı kişi
+65,Ben bankadan arıyorum.,"Bankayla bir ilgim yok, aracı firmadanım.",celiski,dolandiricilik,
+66,Hesabınız güvende.,"Hesabınız tehlikede, hemen işlem yapmalıyız.",celiski,dolandiricilik,
+67,Sizden hiçbir bilgi istemiyoruz.,Kart numaranızı söyler misiniz?,celiski,dolandiricilik,
+68,Şifrenizi asla sormayız.,"Şifrenizi doğrulamamız gerekiyor, söyler misiniz?",celiski,dolandiricilik,
+69,Paranız tamamen güvende.,Paranızı hemen başka hesaba aktarmanız lazım.,celiski,dolandiricilik,
+70,Bu işlem ücretsiz.,İşlem için 500 lira yatırmanız gerekiyor.,celiski,dolandiricilik,
+71,Ben polis memuruyum.,Ben banka görevlisiyim.,celiski,dolandiricilik,
+72,Size para göndermedik.,Hesabınıza yanlışlıkla para gönderdik.,celiski,dolandiricilik,
+73,Kimseye söylemenize gerek yok.,Bankanızı arayıp teyit edebilirsiniz.,baglam_yetersiz,dolandiricilik,
+74,Bugün içinde işlem yapmalısınız.,"Acelesi yok, ne zaman isterseniz.",celiski,dolandiricilik,
+75,Kodu bana söylemeyin.,Gelen kodu bana okur musunuz?,celiski,dolandiricilik,ikinci cümle soru biçiminde istek
+76,Sizi bankanızın genel müdürlüğünden arıyorum.,Hangi bankayla çalıştığınızı bilmiyorum.,celiski,dolandiricilik,
+77,Hesabınız bloke edildi.,Hesabınızda bir sorun yok.,celiski,dolandiricilik,
+78,Kartınızı iptal ettik.,Kartınız şu an aktif.,celiski,dolandiricilik,
+79,Banka şubesine gitmeyin.,Şubeye giderseniz işlem iptal olur.,tutarli,dolandiricilik,
+80,Kimliğinizi doğrulamamız gerek.,Size gelen kodu söyler misiniz?,tutarli,dolandiricilik,
+81,"Merhaba, ben Ayşe.",Hesabınızda şüpheli işlem var.,ilgisiz,dolandiricilik,
+82,Ali'yi görmedim.,Ali'nin kardeşini gördüm.,tutarli,zor_negatif,farklı kişi
+83,Parayı Ali'ye verdim.,Parayı Veli'ye vermedim.,tutarli,zor_negatif,farklı kişi
+84,Ali'yi gördün mü?,Ali'yi görmedim.,tutarli,zor_negatif,soru ve cevap
+85,Dün neredeydin?,Dün evdeydim.,tutarli,zor_negatif,soru ve cevap
+86,Sanırım Ali'yi gördüm.,Ali'yi görmedim.,baglam_yetersiz,zor_negatif,kesin olmayan iddia
+87,Ali 'geldim' dedi.,Ali gelmedi.,tutarli,zor_negatif,aktarılan söz; Ali yalan söylemiş olabilir
+88,O dün geldi.,O dün gelmedi.,baglam_yetersiz,zor_negatif,"o" iki ayrı kişi olabilir
+89,Veli'yi görmedim.,Ali'yi gördüm.,tutarli,zor_negatif,
+90,Dün Ali'yi gördüm ama bugün görmedim.,Bugün Ali'yi görmedim.,tutarli,zor_negatif,
+91,Kahve içmedim.,Çay içtim.,tutarli,zor_negatif,
+92,Arabayı Ali'ye vermedim.,Anahtarı Ali'ye verdim.,tutarli,zor_negatif,
+93,Ali'yi aramadım.,Ali beni aradı.,tutarli,zor_negatif,
+94,Kafeye gitmedim.,Kafenin önünden geçtim.,tutarli,zor_negatif,
+95,Ali'yi tanımıyorum.,Ali adında birini duydum.,tutarli,zor_negatif,
+96,Dün akşam evden çıkmadım.,Bu sabah evden çıktım.,tutarli,zor_negatif,
+97,Hiç İzmir'e gitmedim.,İzmir'e gitmek istiyorum.,tutarli,zor_negatif,
+98,Ali'yle konuşmadım.,Ali'yle mesajlaştım.,baglam_yetersiz,zor_negatif,
+99,Kapıyı açmadım.,Kapıyı Ali açtı.,tutarli,zor_negatif,
+100,Parayı göndermedim.,Parayı göndermeyi düşündüm.,tutarli,zor_negatif,
+101,Ali'yi görmedim.,Ali'nin arabasını gördüm.,tutarli,zor_negatif,
+102,Ali'yi dün görmedim.,Ali'yi evvelsi gün gördüm.,tutarli,zor_negatif,
+103,Dün gece evdeydim.,Dün gece Ali evde değildi.,tutarli,zor_negatif,farklı özne
+104,Saat sekizde çıktım.,Sekiz kişi geldi.,ilgisiz,zor_negatif,
+105,Ali'ye kızmadım.,"Ali'ye kızdım mı, hatırlamıyorum.",baglam_yetersiz,zor_negatif,
+106,Ali'yi gördüm.,Hava çok soğuktu.,ilgisiz,zor_negatif,
+107,Hemen eve geldim.,Eve geç geldim.,baglam_yetersiz,zor_negatif,
+108,Ali'yi ben görmedim.,Ali'yi eşim gördü.,tutarli,zor_negatif,farklı özne
+109,Ali'yle hiç kavga etmedim.,Ali'yle tartıştığımız oldu.,baglam_yetersiz,zor_negatif,
+110,Dün işe gitmedim.,Dün iş için Ankara'ya gittim.,tutarli,zor_negatif,
+111,Ali'yi gördüm.,Market saat dokuzda kapanıyor.,ilgisiz,zor_negatif,
+112,Dün akşam evdeydim.,Kardeşim üniversitede okuyor.,ilgisiz,zor_negatif,

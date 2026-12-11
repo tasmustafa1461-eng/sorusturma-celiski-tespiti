@@ -1,0 +1,102 @@
+# KURGUSAL veri. Cümleler uydurmadır; gerçek kişi, kurum veya olay değildir. TEST SETİ: v0.1.1 kuralları dondurulduktan SONRA yazıldı; kurallar bu dosyaya bakılarak değiştirilmemelidir.
+id,cumle_1,cumle_2,etiket,kategori,not
+t1,"Cumartesi akşamı arkadaşlarla sinemaya gittim, film dokuzda başladı.",Cumartesi akşamı hiç evden çıkmadım.,celiski,mekansal,
+t2,Geçen salı Mehmet'i işyerinde gördüm.,Mehmet'i geçen salı görmedim.,celiski,zamansal,
+t3,Dün öğlen annemi aradım.,"Dün annemi aramadım, telefonum bozuktu.",celiski,zamansal,
+t4,Sabah dokuzda ofisteydim.,Sabah dokuzda ofiste değildim.,celiski,mekansal,
+t5,Bu sabah eşimle kahvaltı yaptım.,Bu sabah kahvaltı yapmadım.,celiski,zamansal,
+t6,Akşam sekiz gibi markete uğradım.,Akşam marketten alışveriş yaptım.,tutarli,mekansal,
+t7,Dün gece saat on bir buçukta eve döndüm.,Dün gece saat on birde evdeydim.,baglam_yetersiz,zamansal,dönüş saati ile bulunma saati yakın
+t8,Ayşe'yi tanırım ama uzun zamandır görmedim.,Ayşe'yi geçen hafta pazarda gördüm.,celiski,zamansal,
+t9,Ayşe'yi hiç tanımıyorum.,Ayşe ile aynı okulda okuduk.,celiski,anlamsal,
+t10,O gün işe arabayla gittim.,O gün işe otobüsle gittim.,celiski,anlamsal,
+t11,Olay günü İzmir'deydim.,Olay günü İzmir'de değildim.,celiski,mekansal,
+t12,Olay günü İzmir'deydim.,Olay günü Ankara'daydım.,celiski,mekansal,
+t13,Saat ikide toplantıdaydım.,Saat üçte toplantıda değildim.,tutarli,zamansal,
+t14,Pazartesi Ali'yle buluştuk.,Salı Ali'yle buluşmadık.,tutarli,zamansal,
+t15,Dün akşam kardeşime para gönderdim.,Bu ay kimseye para göndermedim.,celiski,zamansal,dün bu ayın içinde (ay başı değilse)
+t16,Ali bana kitabı geri verdi.,Ali kitabı geri vermedi.,celiski,anlamsal,
+t17,Kapıyı ben açtım.,Kapıyı ben açmadım.,celiski,anlamsal,
+t18,Kapıyı ben açtım.,Kapıyı komşu açtı.,celiski,anlamsal,
+t19,O akşam hiç içki içmedim.,O akşam iki kadeh şarap içtim.,celiski,anlamsal,
+t20,Cüzdanımı evde unuttum.,Cüzdanım yanımdaydı.,celiski,anlamsal,
+t21,Toplantıya geç kaldım.,Toplantıya zamanında geldim.,celiski,anlamsal,
+t22,Ali'yi o gece aradım.,Ali beni o gece aradı.,tutarli,zor_negatif,
+t23,Ali'ye mesaj atmadım.,Ali'yi aradım.,tutarli,zor_negatif,
+t24,Evden çıkmadım.,Bahçeye çıktım.,baglam_yetersiz,zor_negatif,bahçe evin parçası olabilir
+t25,Ali'nin evine gitmedim.,Ali'yle kafede buluştum.,tutarli,zor_negatif,
+t26,Mehmet'i görmedim.,Mehmet'in sesini duydum.,tutarli,zor_negatif,
+t27,Dün işe gitmedim.,Dün işten erken çıktım.,celiski,anlamsal,
+t28,Dün işe gittim.,Bugün işe gitmedim.,tutarli,zor_negatif,
+t29,Dün akşam evdeydim.,Dün sabah evde değildim.,tutarli,zor_negatif,
+t30,Ali gelmedi.,Ali'nin kardeşi geldi.,tutarli,zor_negatif,
+t31,Ali'yi gördün mü dediler.,Ali'yi görmedim dedim.,tutarli,zor_negatif,
+t32,Ben oraya hiç gitmem.,Geçen yıl oraya bir kez gittim.,baglam_yetersiz,zor_negatif,alışkanlık ile tek olay
+t33,Parayı Ali'ye vermedim.,Parayı bankaya yatırdım.,tutarli,zor_negatif,
+t34,Hiç Ankara'ya gitmedim.,Ankara'ya gittiğimi hatırlamıyorum.,tutarli,zor_negatif,
+t35,Galiba dün Ali'yi gördüm.,Dün Ali'yi görmedim.,baglam_yetersiz,zor_negatif,tahmin
+t36,Belki saat dokuzda evdeydim.,Saat dokuzda evde değildim.,baglam_yetersiz,zor_negatif,tahmin
+t37,"Ali ""ben gelmedim"" dedi.",Ali geldi.,tutarli,zor_negatif,aktarılan söz
+t38,Dün nereye gittin?,Dün hiçbir yere gitmedim.,tutarli,zor_negatif,soru ve cevap
+t39,Arabayı kim kullandı?,Arabayı ben kullanmadım.,tutarli,zor_negatif,soru ve cevap
+t40,Onlar dün geldi.,Onlar dün gelmedi.,baglam_yetersiz,zor_negatif,"onlar" belirsiz
+t41,Ali dün eve geldi.,Ali dün eve gelmedi.,celiski,zamansal,
+t42,Ali ile Veli dün buradaydı.,Veli dün burada değildi.,celiski,mekansal,
+t43,Yarın İstanbul'a gideceğim.,Yarın hiçbir yere gitmeyeceğim.,celiski,zamansal,
+t44,Yarın İstanbul'a gideceğim.,Dün İstanbul'a gitmedim.,tutarli,zamansal,
+t45,Ali'yi aradım.,Ali'yi arayacağım.,tutarli,zamansal,
+t46,Mesai saatinde hep masamdaydım.,Mesai saatinde bir saat dışarı çıktım.,celiski,anlamsal,
+t47,Gece yarısı uyuyordum.,Gece yarısı Ali'yle telefonda konuşuyordum.,celiski,anlamsal,
+t48,Hayatımda hiç kumar oynamadım.,Geçen ay iddaa oynadım.,celiski,anlamsal,iddaa bir kumar türü
+t49,Telefonumu kimseye vermedim.,Telefonumu Ali'ye verdim.,celiski,anlamsal,"kimse" Ali'yi kapsar
+t50,Kimseyle konuşmadım.,Ali'yle konuştum.,celiski,anlamsal,
+t51,Biz bankanın güvenlik biriminden arıyoruz.,Biz bir kargo şirketiyiz.,celiski,dolandiricilik,
+t52,Hesabınızdan para çekilmedi.,Hesabınızdan iki bin lira çekildi.,celiski,dolandiricilik,
+t53,Bu arama kayıt altında değil.,Bu görüşme kayıt altına alınıyor.,celiski,dolandiricilik,
+t54,Sizden şifre istemiyoruz.,Şifrenizi tuşlamanız gerekiyor.,celiski,dolandiricilik,
+t55,İşlem iptal edildi.,İşlem hâlâ devam ediyor.,celiski,dolandiricilik,
+t56,Size hiçbir ücret yansımayacak.,Küçük bir hizmet bedeli ödemeniz gerekecek.,celiski,dolandiricilik,
+t57,Kargonuz yolda.,Kargonuz depoda bekliyor.,celiski,dolandiricilik,
+t58,Hemen işlem yapmanız gerekmiyor.,Bugün işlem yapmazsanız hesabınız kapanacak.,celiski,dolandiricilik,
+t59,Sizi Ankara şubesinden arıyorum.,Ben İstanbul'dan arıyorum.,celiski,dolandiricilik,
+t60,Adım Murat.,Ben Kemal.,celiski,dolandiricilik,
+t61,Polis merkezinden arıyorum.,Hesabınızda şüpheli işlem görünüyor.,ilgisiz,dolandiricilik,
+t62,Kimliğinizi doğrulayacağız.,Size bir kod gelecek.,tutarli,dolandiricilik,
+t63,Bankamızın müşterisi misiniz?,Hesabınızı kontrol ediyorum.,ilgisiz,dolandiricilik,
+t64,Hesabınız şu an güvende değil.,Hesabınızı korumaya alacağız.,tutarli,dolandiricilik,
+t65,Kartınız kopyalanmış olabilir.,Kartınızı iptal etmemiz gerekiyor.,tutarli,dolandiricilik,
+t66,Dün akşam kafedeydim.,Dün akşam kafeye gittim.,tutarli,mekansal,
+t67,Dün akşam kafedeydim.,Dün akşam kafeye gitmedim.,celiski,mekansal,
+t68,Saat yedide evdeydim.,"Saat yedide yoldaydım, eve gidiyordum.",celiski,mekansal,
+t69,Bütün hafta sonu şehir dışındaydım.,Cumartesi günü şehirdeki bir düğüne katıldım.,celiski,mekansal,
+t70,Öğle arasında yemekhanedeydim.,Öğle arasında dışarıda yemek yedim.,celiski,mekansal,
+t71,Dün öğleden sonra hastanedeydim.,Dün öğleden sonra okuldaydım.,celiski,mekansal,
+t72,Dün öğleden sonra hastanedeydim.,Dün akşam okuldaydım.,tutarli,mekansal,
+t73,Akşam evdeydim.,Akşam Ali'nin evindeydim.,celiski,mekansal,
+t74,Ali dün akşam evdeydi.,Ali dün akşam evde değildi.,celiski,mekansal,
+t75,Ali dün akşam evdeydi.,Veli dün akşam evde değildi.,tutarli,zor_negatif,farklı özne
+t76,Dün akşam ben evdeydim.,Dün akşam Ali evde değildi.,tutarli,zor_negatif,farklı özne
+t77,Dün akşam ev sahibim evdeydi.,Dün akşam evde değildim.,tutarli,zor_negatif,farklı özne
+t78,Geçen hafta İzmir'deydim.,Bu hafta İzmir'de değilim.,tutarli,zor_negatif,
+t79,Ankara'da büyüdüm.,Ankara'da hiç yaşamadım.,celiski,anlamsal,
+t80,Ali'yle tanışmadım.,Ali'yle geçen yıl tanıştım.,celiski,zamansal,
+t81,Ali'yle hiç tanışmadım.,Ali'nin eşiyle tanıştım.,tutarli,zor_negatif,
+t82,Bu sabah kimseyi aramadım.,Bu sabah işyerini aradım.,celiski,anlamsal,"kimse" bir kurum için de kullanılır
+t83,Bu sabah kahve içtim.,Öğlen kahve içmedim.,tutarli,zor_negatif,
+t84,Sekizde yola çıktım.,Dokuzda yola çıkmadım.,tutarli,zor_negatif,
+t85,Dün saat sekizde yola çıktım.,Dün saat sekizde yola çıkmadım.,celiski,zamansal,
+t86,hafta sonu ali ile buluştuk,hafta sonu ali ile buluşmadık,celiski,zamansal,noktalamasız küçük harfli döküm
+t87,dün akşam evdeydim,dün akşam evde değildim,celiski,mekansal,noktalamasız küçük harfli döküm
+t88,"ya ben dün ali'yi gördüm valla",dün ali'yi görmedim,celiski,zamansal,konuşma dili
+t89,Ali'yi gördüm.,Ali'yi gördüğümü sanmıyorum.,celiski,anlamsal,
+t90,Ali'ye parayı ben vermedim.,Parayı Ali'ye eşim verdi.,tutarli,zor_negatif,farklı özne
+t91,Ali'yi gördüğümü söyledim.,Ali'yi görmedim.,baglam_yetersiz,zor_negatif,daha önce yanlış söylemiş olabilir
+t92,Ali'yi hiç görmedim.,Ali'yi fotoğrafta gördüm.,baglam_yetersiz,zor_negatif,
+t93,Kardeşim dün buradaydı.,Kardeşim dün burada değildi.,celiski,mekansal,
+t94,Gece boyunca uyumadım.,Gece iki saat kadar uyudum.,celiski,anlamsal,
+t95,Ali'yle hiç kavga etmedik.,Geçen ay Ali'yle kavga ettik.,celiski,zamansal,
+t96,Dün Ali bana geldi.,Dün Ali'ye ben gittim.,baglam_yetersiz,zor_negatif,ikisi de olmuş olabilir
+t97,Ali'yi bulamadım.,Ali'yi buldum.,celiski,anlamsal,
+t98,Ali'yi aradım ama bulamadım.,Ali'yi aradım.,tutarli,zor_negatif,
+t99,Hiç şikâyette bulunmadım.,Geçen ay bir şikâyet dilekçesi verdim.,celiski,anlamsal,
+t100,Dün Ali'ye kızdım.,Ali'ye dün kızmadım.,celiski,zamansal,

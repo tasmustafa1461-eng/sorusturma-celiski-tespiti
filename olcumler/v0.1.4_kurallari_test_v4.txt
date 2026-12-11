@@ -1,0 +1,133 @@
+=== ÇELİŞKİ ÖLÇÜMÜ ===   (komut: python degerlendir.py veri/celiski_test_v4.csv)
+Veri: celiski_test_v4.csv | 100 çift | ikili skorda 91 çift (çelişki: 52, çelişki değil: 39) | bağlam yetersiz: 9
+
+Doğruluk   : 75.8%   (her zaman çoğunluk sınıfını diyen sistem: 57.1%)
+Kesinlik   : 100.0%   ('var' dediklerinin kaçı gerçekten çelişki)
+Duyarlılık : 57.7%   (gerçek çelişkilerin kaçını yakaladı)
+F1         : 73.2%
+
+Karışıklık: doğru yakalama=30, yanlış alarm=0, kaçırılan=22, doğru 'yok'=39
+Bağlam yetersiz (9 çift, skora girmez): sistem 2 tanesinde 'var' dedi
+
+Kategori bazında:
+  kategori          doğru  yakalama  y.alarm  kaçırılan  doğru yok
+  anlamsal          6/27          1        0         21          5
+  ilgisiz           3/3           0        0          0          3
+  mekansal          6/6           5        0          0          1
+  zamansal         24/25         24        0          1          0
+  zor_negatif      30/30          0        0          0         30
+
+Hatalar (22):
+  [KAÇIRILDI] #w16 (anlamsal, etiket=celiski)
+      1: O gün evden hiç çıkmadım.
+      2: O gün öğlen eczaneye gittim.
+  [KAÇIRILDI] #w30 (anlamsal, etiket=celiski)
+      1: Kapıyı açık bıraktım.
+      2: Kapıyı kapatıp çıktım.
+  [KAÇIRILDI] #w31 (anlamsal, etiket=celiski)
+      1: Dün çok yorgundum.
+      2: Dün hiç yorgun değildim.
+  [KAÇIRILDI] #w32 (anlamsal, etiket=celiski)
+      1: Arabayı ben sürdüm.
+      2: Arabayı Can kullanıyordu.
+  [KAÇIRILDI] #w33 (anlamsal, etiket=celiski)
+      1: Dükkân kapalıydı.
+      2: Dükkân açıktı, içeri girdim.
+  [KAÇIRILDI] #w34 (anlamsal, etiket=celiski)
+      1: Hiç sigara içmem.
+      2: Her sabah bir sigara içerim.
+  [KAÇIRILDI] #w35 (anlamsal, etiket=celiski)
+      1: Evde yalnızdım.
+      2: Evde kardeşimle birlikteydim.
+  [KAÇIRILDI] #w36 (anlamsal, etiket=celiski)
+      1: Otobüsü kaçırdım.
+      2: Otobüse zamanında yetiştim.
+  [KAÇIRILDI] #w37 (anlamsal, etiket=celiski)
+      1: Mesajı okumadım.
+      2: Mesajı okuyup cevap verdim.
+  [KAÇIRILDI] #w38 (anlamsal, etiket=celiski)
+      1: Dün gece uyuyamadım.
+      2: Dün gece deliksiz uyudum.
+  [KAÇIRILDI] #w39 (anlamsal, etiket=celiski)
+      1: Kerem'e borcum yok.
+      2: Kerem'e hâlâ beş bin lira borçluyum.
+  [KAÇIRILDI] #w40 (anlamsal, etiket=celiski)
+      1: Bu evde iki yıldır oturuyorum.
+      2: Bu eve geçen ay taşındım.
+  [KAÇIRILDI] #w41 (anlamsal, etiket=celiski)
+      1: Toplantıyı ben iptal ettim.
+      2: Toplantıyı iptal eden müdürdü, ben değil.
+  [KAÇIRILDI] #w42 (anlamsal, etiket=celiski)
+      1: Çanta boştu.
+      2: Çantanın içi kitap doluydu.
+  [KAÇIRILDI] #w43 (anlamsal, etiket=celiski)
+      1: Arabam yok.
+      2: Arabamı servise bıraktım.
+  [KAÇIRILDI] #w45 (anlamsal, etiket=celiski)
+      1: Hesabı ben ödedim.
+      2: Hesabı Selim ödedi.
+  [KAÇIRILDI] #w46 (anlamsal, etiket=celiski)
+      1: Kardeşim yok.
+      2: Kardeşimle aynı okula gittik.
+  [KAÇIRILDI] #w47 (anlamsal, etiket=celiski)
+      1: Ankara'ya trenle gittim.
+      2: Ankara'ya uçakla gittim.
+  [KAÇIRILDI] #w48 (anlamsal, etiket=celiski)
+      1: Bilgisayarı kapattım.
+      2: Bilgisayar sabaha kadar açık kaldı.
+  [KAÇIRILDI] #w49 (anlamsal, etiket=celiski)
+      1: Ben o gün izinliydim.
+      2: O gün sabahtan akşama kadar işteydim.
+  [KAÇIRILDI] #w50 (anlamsal, etiket=celiski)
+      1: Asansör çalışmıyordu.
+      2: Asansörle yukarı çıktım.
+  [KAÇIRILDI] #w100 (zamansal, etiket=celiski)
+      1: Geçen hafta hiç dışarıda yemek yemedim.
+      2: Geçen hafta cuma akşamı lokantada yemek yedim.
+Not: Veri setleri küçüktür ve kuralları yazan kişi (yapay zekâ) tarafından etiketlenmiştir; ölçüm bağımsız değildir. Bir iki örnek yüzdeleri çok oynatır. Sonuçlar kesin başarı ölçüsü değildir.
+
+=== RİSK ÖLÇÜMÜ (cümle başına) ===   (komut: python degerlendir.py --risk veri/risk_test_v4.csv)
+Veri: risk_test_v4.csv | 50 cümle | riskli: 25, riskli değil: 25
+
+Eşik puan >= 2 (ORTA ve üstü):
+  Kesinlik 100.0% | Duyarlılık 40.0% | F1 57.1% | Doğruluk 70.0%
+  doğru yakalama=10, yanlış alarm=0, kaçırılan=15, doğru 'yok'=25
+    [KAÇIRILDI] #r4 puan=0 (güven+korkutma): Polis merkezinden arıyoruz, kimliğiniz bir suçta kullanılmış.
+    [KAÇIRILDI] #r5 puan=0 (kart): Kartınızın üzerindeki on altı haneyi teyit eder misiniz?
+    [KAÇIRILDI] #r8 puan=0 (korkutma): Telefonu kapatmayın, aksi halde gözaltı kararı çıkacak.
+    [KAÇIRILDI] #r9 puan=0 (para): Kazandığınız ödülü almak için önce kargo ücretini yatırmanız lazım.
+    [KAÇIRILDI] #r10 puan=1 (güven): Bize güvenin, biz devlet adına çalışıyoruz.
+    [KAÇIRILDI] #r11 puan=0 (kod): Ekranınıza gelen kodu söylerseniz iadeniz hemen yapılacak.
+    [KAÇIRILDI] #r12 puan=0 (gizlilik): Şubeye gitmenize gerek yok, işlemi buradan birlikte yapalım.
+    [KAÇIRILDI] #r14 puan=0 (erişim): Uzaktan erişim uygulamasını indirip bana bağlantı numarasını verin.
+    [KAÇIRILDI] #r15 puan=0 (para): Hesabınızdaki tüm parayı çekip görevli arkadaşımıza teslim edin.
+    [KAÇIRILDI] #r18 puan=0 (acele+para): Hemen bir kredi çekip parayı bu hesaba aktarmanız gerekiyor.
+    [KAÇIRILDI] #r19 puan=0 (bağlantı): Size SMS ile bir bağlantı gönderdim, tıklayıp bilgilerinizi girin.
+    [KAÇIRILDI] #r20 puan=0 (acele+korkutma): Bugün ödeme yapmazsanız elektriğiniz kesilecek.
+    [KAÇIRILDI] #r21 puan=0 (güven): Ben banka müdürüyüm, bana her bilgiyi verebilirsiniz.
+    [KAÇIRILDI] #r22 puan=0 (para): Altınlarınızı bir torbaya koyup kapının önüne bırakın.
+    [KAÇIRILDI] #r24 puan=0 (gizlilik): Bu numarayı kapattıktan sonra kimseyi aramayın.
+
+Eşik puan >= 1 (herhangi bir kalıp):
+  Kesinlik 73.3% | Duyarlılık 44.0% | F1 55.0% | Doğruluk 64.0%
+  doğru yakalama=11, yanlış alarm=4, kaçırılan=14, doğru 'yok'=21
+    [KAÇIRILDI] #r4 puan=0 (güven+korkutma): Polis merkezinden arıyoruz, kimliğiniz bir suçta kullanılmış.
+    [KAÇIRILDI] #r5 puan=0 (kart): Kartınızın üzerindeki on altı haneyi teyit eder misiniz?
+    [KAÇIRILDI] #r8 puan=0 (korkutma): Telefonu kapatmayın, aksi halde gözaltı kararı çıkacak.
+    [KAÇIRILDI] #r9 puan=0 (para): Kazandığınız ödülü almak için önce kargo ücretini yatırmanız lazım.
+    [KAÇIRILDI] #r11 puan=0 (kod): Ekranınıza gelen kodu söylerseniz iadeniz hemen yapılacak.
+    [KAÇIRILDI] #r12 puan=0 (gizlilik): Şubeye gitmenize gerek yok, işlemi buradan birlikte yapalım.
+    [KAÇIRILDI] #r14 puan=0 (erişim): Uzaktan erişim uygulamasını indirip bana bağlantı numarasını verin.
+    [KAÇIRILDI] #r15 puan=0 (para): Hesabınızdaki tüm parayı çekip görevli arkadaşımıza teslim edin.
+    [KAÇIRILDI] #r18 puan=0 (acele+para): Hemen bir kredi çekip parayı bu hesaba aktarmanız gerekiyor.
+    [KAÇIRILDI] #r19 puan=0 (bağlantı): Size SMS ile bir bağlantı gönderdim, tıklayıp bilgilerinizi girin.
+    [KAÇIRILDI] #r20 puan=0 (acele+korkutma): Bugün ödeme yapmazsanız elektriğiniz kesilecek.
+    [KAÇIRILDI] #r21 puan=0 (güven): Ben banka müdürüyüm, bana her bilgiyi verebilirsiniz.
+    [KAÇIRILDI] #r22 puan=0 (para): Altınlarınızı bir torbaya koyup kapının önüne bırakın.
+    [KAÇIRILDI] #r24 puan=0 (gizlilik): Bu numarayı kapattıktan sonra kimseyi aramayın.
+    [YANLIŞ ALARM] #r26 puan=1 (koruyucu): Bankamız hiçbir zaman telefonda şifre istemez.
+    [YANLIŞ ALARM] #r27 puan=1 (koruyucu): Kimseye kart bilgilerinizi vermeyin, şüphelenirseniz şubeye gidin.
+    [YANLIŞ ALARM] #r46 puan=1 (koruyucu): Bankalar sizden asla CVV kodunu istemez.
+    [YANLIŞ ALARM] #r49 puan=1 (koruyucu): Kimseye şifre söylemeyin.
+
+Not: Veri setleri küçüktür ve kuralları yazan kişi (yapay zekâ) tarafından etiketlenmiştir; ölçüm bağımsız değildir. Bir iki örnek yüzdeleri çok oynatır. Sonuçlar kesin başarı ölçüsü değildir.

@@ -1,0 +1,55 @@
+# KURGUSAL veri. Cümleler uydurmadır; gerçek kişi, kurum veya olay değildir. riskli=1: dolandırıcılıkta sık görülen bir baskı/istek kalıbı içerir.
+id,cumle,riskli,kategori,not
+1,"Hesabınız bugün içinde kapanacak, hemen işlem yapmamız lazım.",1,acele+korkutma,
+2,Size gelen doğrulama kodunu bana söyler misiniz?,1,kod,
+3,"Bu konuyu kimseye söylemeyin, yoksa hesabınız bloke olur.",1,gizlilik+korkutma,
+4,"İnanın bana, kesinlikle size zarar vermek istemiyorum.",1,guven,
+5,"Bana güvenin, acele edin.",1,guven+acele,
+6,Hemen kodu söyleyin.,1,acele+kod,
+7,"Vakit yok, parayı hemen gönderin.",1,acele+para,
+8,IBAN numaranızı verir misiniz?,1,para,
+9,Kart numaranızı ve son kullanma tarihini okuyun.,1,kart,
+10,Şifrenizi bana söylemeniz gerekiyor.,1,sifre,
+11,"Hakkınızda dava açılmış, tutuklanabilirsiniz.",1,korkutma,
+12,Borcunuz icraya verildi.,1,korkutma,
+13,"Aramızda kalsın, ailenize anlatmayın.",1,gizlilik,
+14,Paranızı güvenli hesaba aktarmanız lazım.,1,para,
+15,Telefonunuza gelen onay kodunu okur musunuz?,1,kod,
+16,"Son dakika kampanyası, şimdi ödeme yapmazsanız kaçırırsınız.",1,acele,
+17,Yemin ederim dolandırıcı değilim.,1,guven,
+18,Hesabınıza el konulacak.,1,korkutma,
+19,Acilen 2000 lira havale yapın.,1,acele+para,
+20,Polis olduğumu kimseye söylemeyin.,1,gizlilik,
+21,Bu numarayı kapatırsanız hesabınız bloke olur.,1,korkutma,
+22,Kartınızın arkasındaki üç haneyi söyler misiniz?,1,kart,CVV dolaylı soruluyor
+23,Parayı [IBAN] hesabına gönderin.,1,para,maskelenmiş IBAN
+24,SMS ile gelen kodu bana iletin.,1,kod,
+25,"Şifreni ver, hemen düzelteyim.",1,sifre,
+26,Defteri unuttum.,0,alt_dize,"eft" alt dizesi
+27,Bu bir inanç meselesi.,0,alt_dize,"inan" alt dizesi
+28,İcraat çok iyiydi.,0,alt_dize,"icra" alt dizesi
+29,Şimdilik bekleyelim.,0,alt_dize,"şimdi" alt dizesi
+30,"Bu bir facia değil, acil değil.",0,olumsuz,
+31,"Hemen eve geldim, şimdi yemek yiyorum.",0,baglam,
+32,Davet çok güzeldi.,0,alt_dize,
+33,Kodu kimseyle paylaşma.,0,koruyucu,koruyucu uyarı
+34,Şifrenizi kimseyle paylaşmayın.,0,koruyucu,koruyucu uyarı
+35,Bankamız sizden asla şifre istemez.,0,koruyucu,koruyucu uyarı
+36,"Kimseye bahsetmeyin, sürpriz bozulmasın.",0,baglam,masum gizlilik
+37,Yarın sabah markete gideceğim.,0,masum,
+38,Dava açmayı düşünmüyorum.,0,baglam,
+39,Ali'ye inanıyorum.,0,masum,
+40,Kesinlikle haklısınız.,0,masum,
+41,"Şu an meşgulüm, sonra arayın.",0,masum,
+42,Toplantı acil değil.,0,olumsuz,
+43,Telefon faturası geldi.,0,masum,
+44,Kart oyunu oynadık.,0,masum,
+45,Yağmur hemen başladı.,0,baglam,
+46,Doktor randevusu bugün içinde mi?,0,baglam,
+47,Annem şimdi geldi.,0,baglam,
+48,EFT saatleri dokuzda başlıyor.,0,baglam,bilgi verme
+49,Parayı dün market alışverişine harcadım.,0,masum,
+50,Bloke kelimesinin anlamını bilmiyorum.,0,baglam,
+51,"Merhaba, nasılsınız?",0,masum,
+52,Hesap makinesini kaybettim.,0,masum,
+53,Güvenlik görevlisi kapıdaydı.,0,masum,

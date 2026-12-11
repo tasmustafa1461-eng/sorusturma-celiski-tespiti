@@ -1,0 +1,210 @@
+=== ÇELİŞKİ ÖLÇÜMÜ ===   (komut: python degerlendir.py veri/celiski_test_v2.csv)
+Veri: celiski_test_v2.csv | 100 çift | ikili skorda 91 çift (çelişki: 57, çelişki değil: 34) | bağlam yetersiz: 9
+
+Doğruluk   : 57.1%   (her zaman çoğunluk sınıfını diyen sistem: 62.6%)
+Kesinlik   : 100.0%   ('var' dediklerinin kaçı gerçekten çelişki)
+Duyarlılık : 31.6%   (gerçek çelişkilerin kaçını yakaladı)
+F1         : 48.0%
+
+Karışıklık: doğru yakalama=18, yanlış alarm=0, kaçırılan=39, doğru 'yok'=34
+Bağlam yetersiz (9 çift, skora girmez): sistem 1 tanesinde 'var' dedi
+
+Kategori bazında:
+  kategori          doğru  yakalama  y.alarm  kaçırılan  doğru yok
+  anlamsal          2/20          2        0         18          0
+  dolandiricilik    5/15          0        0         10          5
+  mekansal         12/17          9        0          5          3
+  zamansal         11/17          7        0          6          4
+  zor_negatif      22/22          0        0          0         22
+
+Hatalar (39):
+  [KAÇIRILDI] #t1 (mekansal, etiket=celiski)
+      1: Cumartesi akşamı arkadaşlarla sinemaya gittim, film dokuzda başladı.
+      2: Cumartesi akşamı hiç evden çıkmadım.
+  [KAÇIRILDI] #t3 (zamansal, etiket=celiski)
+      1: Dün öğlen annemi aradım.
+      2: Dün annemi aramadım, telefonum bozuktu.
+  [KAÇIRILDI] #t8 (zamansal, etiket=celiski)
+      1: Ayşe'yi tanırım ama uzun zamandır görmedim.
+      2: Ayşe'yi geçen hafta pazarda gördüm.
+  [KAÇIRILDI] #t9 (anlamsal, etiket=celiski)
+      1: Ayşe'yi hiç tanımıyorum.
+      2: Ayşe ile aynı okulda okuduk.
+  [KAÇIRILDI] #t10 (anlamsal, etiket=celiski)
+      1: O gün işe arabayla gittim.
+      2: O gün işe otobüsle gittim.
+  [KAÇIRILDI] #t12 (mekansal, etiket=celiski)
+      1: Olay günü İzmir'deydim.
+      2: Olay günü Ankara'daydım.
+  [KAÇIRILDI] #t15 (zamansal, etiket=celiski)
+      1: Dün akşam kardeşime para gönderdim.
+      2: Bu ay kimseye para göndermedim.
+  [KAÇIRILDI] #t18 (anlamsal, etiket=celiski)
+      1: Kapıyı ben açtım.
+      2: Kapıyı komşu açtı.
+  [KAÇIRILDI] #t19 (anlamsal, etiket=celiski)
+      1: O akşam hiç içki içmedim.
+      2: O akşam iki kadeh şarap içtim.
+  [KAÇIRILDI] #t20 (anlamsal, etiket=celiski)
+      1: Cüzdanımı evde unuttum.
+      2: Cüzdanım yanımdaydı.
+  [KAÇIRILDI] #t21 (anlamsal, etiket=celiski)
+      1: Toplantıya geç kaldım.
+      2: Toplantıya zamanında geldim.
+  [KAÇIRILDI] #t27 (anlamsal, etiket=celiski)
+      1: Dün işe gitmedim.
+      2: Dün işten erken çıktım.
+  [KAÇIRILDI] #t43 (zamansal, etiket=celiski)
+      1: Yarın İstanbul'a gideceğim.
+      2: Yarın hiçbir yere gitmeyeceğim.
+  [KAÇIRILDI] #t46 (anlamsal, etiket=celiski)
+      1: Mesai saatinde hep masamdaydım.
+      2: Mesai saatinde bir saat dışarı çıktım.
+  [KAÇIRILDI] #t47 (anlamsal, etiket=celiski)
+      1: Gece yarısı uyuyordum.
+      2: Gece yarısı Ali'yle telefonda konuşuyordum.
+  [KAÇIRILDI] #t48 (anlamsal, etiket=celiski)
+      1: Hayatımda hiç kumar oynamadım.
+      2: Geçen ay iddaa oynadım.
+  [KAÇIRILDI] #t49 (anlamsal, etiket=celiski)
+      1: Telefonumu kimseye vermedim.
+      2: Telefonumu Ali'ye verdim.
+  [KAÇIRILDI] #t50 (anlamsal, etiket=celiski)
+      1: Kimseyle konuşmadım.
+      2: Ali'yle konuştum.
+  [KAÇIRILDI] #t51 (dolandiricilik, etiket=celiski)
+      1: Biz bankanın güvenlik biriminden arıyoruz.
+      2: Biz bir kargo şirketiyiz.
+  [KAÇIRILDI] #t52 (dolandiricilik, etiket=celiski)
+      1: Hesabınızdan para çekilmedi.
+      2: Hesabınızdan iki bin lira çekildi.
+  [KAÇIRILDI] #t53 (dolandiricilik, etiket=celiski)
+      1: Bu arama kayıt altında değil.
+      2: Bu görüşme kayıt altına alınıyor.
+  [KAÇIRILDI] #t54 (dolandiricilik, etiket=celiski)
+      1: Sizden şifre istemiyoruz.
+      2: Şifrenizi tuşlamanız gerekiyor.
+  [KAÇIRILDI] #t55 (dolandiricilik, etiket=celiski)
+      1: İşlem iptal edildi.
+      2: İşlem hâlâ devam ediyor.
+  [KAÇIRILDI] #t56 (dolandiricilik, etiket=celiski)
+      1: Size hiçbir ücret yansımayacak.
+      2: Küçük bir hizmet bedeli ödemeniz gerekecek.
+  [KAÇIRILDI] #t57 (dolandiricilik, etiket=celiski)
+      1: Kargonuz yolda.
+      2: Kargonuz depoda bekliyor.
+  [KAÇIRILDI] #t58 (dolandiricilik, etiket=celiski)
+      1: Hemen işlem yapmanız gerekmiyor.
+      2: Bugün işlem yapmazsanız hesabınız kapanacak.
+  [KAÇIRILDI] #t59 (dolandiricilik, etiket=celiski)
+      1: Sizi Ankara şubesinden arıyorum.
+      2: Ben İstanbul'dan arıyorum.
+  [KAÇIRILDI] #t60 (dolandiricilik, etiket=celiski)
+      1: Adım Murat.
+      2: Ben Kemal.
+  [KAÇIRILDI] #t67 (mekansal, etiket=celiski)
+      1: Dün akşam kafedeydim.
+      2: Dün akşam kafeye gitmedim.
+  [KAÇIRILDI] #t69 (mekansal, etiket=celiski)
+      1: Bütün hafta sonu şehir dışındaydım.
+      2: Cumartesi günü şehirdeki bir düğüne katıldım.
+  [KAÇIRILDI] #t70 (mekansal, etiket=celiski)
+      1: Öğle arasında yemekhanedeydim.
+      2: Öğle arasında dışarıda yemek yedim.
+  [KAÇIRILDI] #t79 (anlamsal, etiket=celiski)
+      1: Ankara'da büyüdüm.
+      2: Ankara'da hiç yaşamadım.
+  [KAÇIRILDI] #t82 (anlamsal, etiket=celiski)
+      1: Bu sabah kimseyi aramadım.
+      2: Bu sabah işyerini aradım.
+  [KAÇIRILDI] #t89 (anlamsal, etiket=celiski)
+      1: Ali'yi gördüm.
+      2: Ali'yi gördüğümü sanmıyorum.
+  [KAÇIRILDI] #t94 (anlamsal, etiket=celiski)
+      1: Gece boyunca uyumadım.
+      2: Gece iki saat kadar uyudum.
+  [KAÇIRILDI] #t95 (zamansal, etiket=celiski)
+      1: Ali'yle hiç kavga etmedik.
+      2: Geçen ay Ali'yle kavga ettik.
+  [KAÇIRILDI] #t97 (anlamsal, etiket=celiski)
+      1: Ali'yi bulamadım.
+      2: Ali'yi buldum.
+  [KAÇIRILDI] #t99 (anlamsal, etiket=celiski)
+      1: Hiç şikâyette bulunmadım.
+      2: Geçen ay bir şikâyet dilekçesi verdim.
+  [KAÇIRILDI] #t100 (zamansal, etiket=celiski)
+      1: Dün Ali'ye kızdım.
+      2: Ali'ye dün kızmadım.
+Not: Veri setleri küçüktür ve kuralları yazan kişi (yapay zekâ) tarafından etiketlenmiştir; ölçüm bağımsız değildir. Bir iki örnek yüzdeleri çok oynatır. Sonuçlar kesin başarı ölçüsü değildir.
+
+=== RİSK ÖLÇÜMÜ (cümle başına) ===   (komut: python degerlendir.py --risk veri/risk_test_v2.csv)
+Veri: risk_test_v2.csv | 50 cümle | riskli: 25, riskli değil: 25
+
+Eşik puan >= 2 (ORTA ve üstü):
+  Kesinlik 37.5% | Duyarlılık 24.0% | F1 29.3% | Doğruluk 42.0%
+  doğru yakalama=6, yanlış alarm=10, kaçırılan=19, doğru 'yok'=15
+    [KAÇIRILDI] #r1 puan=0 (kod): Telefonunuza az önce bir mesaj gitti, içindeki altı haneyi okur musunuz?
+    [KAÇIRILDI] #r3 puan=0 (gizlilik): Bu görüşmeyi aile bireylerinizle paylaşmamanız gerekiyor.
+    [KAÇIRILDI] #r4 puan=0 (para): Güvenli hesap numarasını size şimdi söylüyorum.
+    [KAÇIRILDI] #r5 puan=0 (kart): Karta tanımlı limitinizi öğrenmem gerekiyor.
+    [KAÇIRILDI] #r6 puan=0 (korkutma): Hakkınızda yakalama kararı çıkmış durumda.
+    [KAÇIRILDI] #r7 puan=1 (guven): Endişelenmeyin, biz sizin iyiliğiniz için arıyoruz.
+    [KAÇIRILDI] #r8 puan=0 (sifre): İnternet bankacılığı giriş bilgilerinizi teyit edelim.
+    [KAÇIRILDI] #r9 puan=0 (acele+korkutma): Telefonu kapatmayın, hat kesilirse işlem yarıda kalır.
+    [KAÇIRILDI] #r10 puan=0 (acele+korkutma): On dakika içinde dönüş yapmazsanız hesabınız askıya alınır.
+    [KAÇIRILDI] #r13 puan=0 (gizlilik): Bu konuyu bankanızla görüşmeyin.
+    [KAÇIRILDI] #r14 puan=0 (kart): Kart son kullanma tarihini ve arkasındaki numarayı söyleyin.
+    [KAÇIRILDI] #r15 puan=0 (bilgi): Size gönderdiğimiz linke tıklayıp bilgilerinizi girin.
+    [KAÇIRILDI] #r16 puan=1 (guven): Ben devlet memuruyum, bana güvenebilirsiniz.
+    [KAÇIRILDI] #r17 puan=0 (korkutma+para): Savcılık adına arıyoruz; hesabınızdaki parayı güvenceye almamız gerek.
+    [KAÇIRILDI] #r19 puan=0 (gizlilik+para): Kimseye haber vermeden bankaya gidip parayı çekin.
+    [KAÇIRILDI] #r20 puan=0 (acele): Vaktimiz çok az, lütfen acele edelim.
+    [KAÇIRILDI] #r22 puan=0 (para): Hesabınızı korumak için parayı geçici hesaba transfer etmelisiniz.
+    [KAÇIRILDI] #r23 puan=0 (acele): Bugün son gün; yarın bu kampanyadan yararlanamazsınız.
+    [KAÇIRILDI] #r24 puan=0 (gizlilik): Kimsenin bilmesine gerek yok.
+    [YANLIŞ ALARM] #r26 puan=2 (masum): Acil bir işim çıktı, sonra konuşalım.
+    [YANLIŞ ALARM] #r28 puan=3 (masum): Şifreli dolabın anahtarı bende.
+    [YANLIŞ ALARM] #r29 puan=2 (masum): Bugün içinde dönüş yapacağımı söyledim.
+    [YANLIŞ ALARM] #r39 puan=2 (baglam): İcra dairesinin önünden geçtim.
+    [YANLIŞ ALARM] #r40 puan=2 (baglam): Kargo bugün içinde gelecekmiş.
+    [YANLIŞ ALARM] #r42 puan=2 (baglam): Yakalanan balıkları geri bıraktık.
+    [YANLIŞ ALARM] #r44 puan=2 (baglam): Bloke olan yolu açtılar.
+    [YANLIŞ ALARM] #r47 puan=3 (baglam): Parola olarak doğum tarihimi kullanmıyorum.
+    [YANLIŞ ALARM] #r49 puan=3 (baglam): EFT ile kirayı gönderdim.
+    [YANLIŞ ALARM] #r50 puan=2 (baglam): Dava süreci uzun sürdü.
+
+Eşik puan >= 1 (herhangi bir kalıp):
+  Kesinlik 38.1% | Duyarlılık 32.0% | F1 34.8% | Doğruluk 40.0%
+  doğru yakalama=8, yanlış alarm=13, kaçırılan=17, doğru 'yok'=12
+    [KAÇIRILDI] #r1 puan=0 (kod): Telefonunuza az önce bir mesaj gitti, içindeki altı haneyi okur musunuz?
+    [KAÇIRILDI] #r3 puan=0 (gizlilik): Bu görüşmeyi aile bireylerinizle paylaşmamanız gerekiyor.
+    [KAÇIRILDI] #r4 puan=0 (para): Güvenli hesap numarasını size şimdi söylüyorum.
+    [KAÇIRILDI] #r5 puan=0 (kart): Karta tanımlı limitinizi öğrenmem gerekiyor.
+    [KAÇIRILDI] #r6 puan=0 (korkutma): Hakkınızda yakalama kararı çıkmış durumda.
+    [KAÇIRILDI] #r8 puan=0 (sifre): İnternet bankacılığı giriş bilgilerinizi teyit edelim.
+    [KAÇIRILDI] #r9 puan=0 (acele+korkutma): Telefonu kapatmayın, hat kesilirse işlem yarıda kalır.
+    [KAÇIRILDI] #r10 puan=0 (acele+korkutma): On dakika içinde dönüş yapmazsanız hesabınız askıya alınır.
+    [KAÇIRILDI] #r13 puan=0 (gizlilik): Bu konuyu bankanızla görüşmeyin.
+    [KAÇIRILDI] #r14 puan=0 (kart): Kart son kullanma tarihini ve arkasındaki numarayı söyleyin.
+    [KAÇIRILDI] #r15 puan=0 (bilgi): Size gönderdiğimiz linke tıklayıp bilgilerinizi girin.
+    [KAÇIRILDI] #r17 puan=0 (korkutma+para): Savcılık adına arıyoruz; hesabınızdaki parayı güvenceye almamız gerek.
+    [KAÇIRILDI] #r19 puan=0 (gizlilik+para): Kimseye haber vermeden bankaya gidip parayı çekin.
+    [KAÇIRILDI] #r20 puan=0 (acele): Vaktimiz çok az, lütfen acele edelim.
+    [KAÇIRILDI] #r22 puan=0 (para): Hesabınızı korumak için parayı geçici hesaba transfer etmelisiniz.
+    [KAÇIRILDI] #r23 puan=0 (acele): Bugün son gün; yarın bu kampanyadan yararlanamazsınız.
+    [KAÇIRILDI] #r24 puan=0 (gizlilik): Kimsenin bilmesine gerek yok.
+    [YANLIŞ ALARM] #r26 puan=2 (masum): Acil bir işim çıktı, sonra konuşalım.
+    [YANLIŞ ALARM] #r28 puan=3 (masum): Şifreli dolabın anahtarı bende.
+    [YANLIŞ ALARM] #r29 puan=2 (masum): Bugün içinde dönüş yapacağımı söyledim.
+    [YANLIŞ ALARM] #r35 puan=1 (koruyucu): Bankanız sizden asla telefonda şifre istemez.
+    [YANLIŞ ALARM] #r36 puan=1 (koruyucu): Doğrulama kodunuzu kimseyle paylaşmayınız.
+    [YANLIŞ ALARM] #r38 puan=1 (alt_dize): Yeminli tercüman çağırdık.
+    [YANLIŞ ALARM] #r39 puan=2 (baglam): İcra dairesinin önünden geçtim.
+    [YANLIŞ ALARM] #r40 puan=2 (baglam): Kargo bugün içinde gelecekmiş.
+    [YANLIŞ ALARM] #r42 puan=2 (baglam): Yakalanan balıkları geri bıraktık.
+    [YANLIŞ ALARM] #r44 puan=2 (baglam): Bloke olan yolu açtılar.
+    [YANLIŞ ALARM] #r47 puan=3 (baglam): Parola olarak doğum tarihimi kullanmıyorum.
+    [YANLIŞ ALARM] #r49 puan=3 (baglam): EFT ile kirayı gönderdim.
+    [YANLIŞ ALARM] #r50 puan=2 (baglam): Dava süreci uzun sürdü.
+
+Not: Veri setleri küçüktür ve kuralları yazan kişi (yapay zekâ) tarafından etiketlenmiştir; ölçüm bağımsız değildir. Bir iki örnek yüzdeleri çok oynatır. Sonuçlar kesin başarı ölçüsü değildir.

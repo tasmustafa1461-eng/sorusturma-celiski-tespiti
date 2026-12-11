@@ -1,0 +1,10 @@
+# KURGUSAL örnek ifade. Gerçek kişi veya olay değildir.
+Tanık: Dün akşam Ali'yi kafede gördüm.
+Memur: Saat kaçta?
+Tanık: Saat sekiz gibi. Ali'yi görünce selam verdim.
+Tanık: Dün akşam evdeydim, dışarı çıkmadım.
+Memur: Peki Ali ile konuştunuz mu?
+Tanık: Hayır, Ali'yi hiç görmedim zaten.
+Tanık: Veli'yi görmedim ama Ali'yle dün akşam konuştum.
+Tanık: Dün akşam işteydim aslında.
+Tanık: Bugün Ali'yi görmedim.

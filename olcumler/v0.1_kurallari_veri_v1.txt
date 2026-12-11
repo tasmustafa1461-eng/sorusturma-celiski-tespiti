@@ -1,0 +1,227 @@
+=== ÇELİŞKİ ÖLÇÜMÜ ===   (komut: python degerlendir.py veri\celiski_veri_v1.csv)
+Veri: celiski_veri_v1.csv | 112 çift | ikili skorda 96 çift (çelişki: 52, çelişki değil: 44) | bağlam yetersiz: 16
+
+Doğruluk   : 51.0%   (her zaman çoğunluk sınıfını diyen sistem: 54.2%)
+Kesinlik   : 56.1%   ('var' dediklerinin kaçı gerçekten çelişki)
+Duyarlılık : 44.2%   (gerçek çelişkilerin kaçını yakaladı)
+F1         : 49.5%
+
+Karışıklık: doğru yakalama=23, yanlış alarm=18, kaçırılan=29, doğru 'yok'=26
+Bağlam yetersiz (16 çift, skora girmez): sistem 6 tanesinde 'var' dedi
+
+Kategori bazında:
+  kategori          doğru  yakalama  y.alarm  kaçırılan  doğru yok
+  anlamsal          4/18          1        1         13          3
+  dolandiricilik    4/16          1        0         12          3
+  mekansal         12/16          8        0          4          4
+  zamansal         17/21         13        4          0          4
+  zor_negatif      12/25          0       13          0         12
+
+Hatalar (47):
+  [YANLIŞ ALARM] #4 (zamansal, etiket=tutarli)
+      1: Saat sekizde evden çıktım.
+      2: Saat dokuzda evden çıkmadım.
+  [YANLIŞ ALARM] #5 (zamansal, etiket=tutarli)
+      1: Geçen hafta Ankara'ya gittim.
+      2: Bu hafta Ankara'ya gitmedim.
+  [YANLIŞ ALARM] #12 (zamansal, etiket=tutarli)
+      1: Ali'yi gördüm.
+      2: Ali'yi görmeyeceğim.
+  [YANLIŞ ALARM] #15 (zamansal, etiket=tutarli)
+      1: Dün öğleden sonra bankaya gittim.
+      2: Dün sabah bankaya gitmedim.
+  [KAÇIRILDI] #27 (mekansal, etiket=celiski)
+      1: Saat sekizde evdeydim.
+      2: Saat sekizde işteydim.
+  [KAÇIRILDI] #29 (mekansal, etiket=celiski)
+      1: Bütün gün evdeydim.
+      2: Öğlen markete gittim.
+  [KAÇIRILDI] #31 (mekansal, etiket=celiski)
+      1: Dün akşam kafedeydim.
+      2: Dün akşam hiç dışarı çıkmadım.
+  [KAÇIRILDI] #32 (mekansal, etiket=celiski)
+      1: Pazartesi saat dokuzda Ankara'daydım.
+      2: Pazartesi saat dokuzda İstanbul'daydım.
+  [KAÇIRILDI] #43 (anlamsal, etiket=celiski)
+      1: Hesabım güvende.
+      2: Hesabım tehlikede.
+  [KAÇIRILDI] #44 (anlamsal, etiket=celiski)
+      1: Ali'yi tanımıyorum.
+      2: Ali benim eski iş arkadaşım.
+  [KAÇIRILDI] #45 (anlamsal, etiket=celiski)
+      1: Arabam yoktu.
+      2: Arabamla eve döndüm.
+  [KAÇIRILDI] #46 (anlamsal, etiket=celiski)
+      1: Hiç sigara içmem.
+      2: Dün iki sigara içtim.
+  [KAÇIRILDI] #51 (anlamsal, etiket=celiski)
+      1: Ali'yi daha önce hiç görmemiştim.
+      2: Ali'yi geçen yıl bir düğünde görmüştüm.
+  [KAÇIRILDI] #52 (anlamsal, etiket=celiski)
+      1: Telefonum bütün akşam kapalıydı.
+      2: O akşam telefonumdan Ali'yi aradım.
+  [KAÇIRILDI] #53 (anlamsal, etiket=celiski)
+      1: Hiç alkol kullanmam.
+      2: O akşam iki bira içmiştim.
+  [KAÇIRILDI] #54 (anlamsal, etiket=celiski)
+      1: Ali benim kardeşim.
+      2: Ali'yle akrabalığım yok.
+  [KAÇIRILDI] #56 (anlamsal, etiket=celiski)
+      1: İşten erken çıktım.
+      2: Mesai bitene kadar işteydim.
+  [KAÇIRILDI] #59 (anlamsal, etiket=celiski)
+      1: Arabayı ben kullanıyordum.
+      2: Direksiyonda Ali vardı.
+  [KAÇIRILDI] #60 (anlamsal, etiket=celiski)
+      1: Hiç araba kullanmayı bilmem.
+      2: Eve arabayı ben sürdüm.
+  [KAÇIRILDI] #62 (anlamsal, etiket=celiski)
+      1: Dün akşam kimseyle görüşmedim.
+      2: Dün akşam Ali'yle buluştum.
+  [KAÇIRILDI] #63 (anlamsal, etiket=celiski)
+      1: Kimseyi görmedim.
+      2: Ali'yi gördüm.
+  [YANLIŞ ALARM] #64 (anlamsal, etiket=tutarli)
+      1: Dün Ali'yi gördüm.
+      2: Ali'nin kardeşini dün görmedim.
+  [KAÇIRILDI] #65 (dolandiricilik, etiket=celiski)
+      1: Ben bankadan arıyorum.
+      2: Bankayla bir ilgim yok, aracı firmadanım.
+  [KAÇIRILDI] #66 (dolandiricilik, etiket=celiski)
+      1: Hesabınız güvende.
+      2: Hesabınız tehlikede, hemen işlem yapmalıyız.
+  [KAÇIRILDI] #67 (dolandiricilik, etiket=celiski)
+      1: Sizden hiçbir bilgi istemiyoruz.
+      2: Kart numaranızı söyler misiniz?
+  [KAÇIRILDI] #68 (dolandiricilik, etiket=celiski)
+      1: Şifrenizi asla sormayız.
+      2: Şifrenizi doğrulamamız gerekiyor, söyler misiniz?
+  [KAÇIRILDI] #69 (dolandiricilik, etiket=celiski)
+      1: Paranız tamamen güvende.
+      2: Paranızı hemen başka hesaba aktarmanız lazım.
+  [KAÇIRILDI] #70 (dolandiricilik, etiket=celiski)
+      1: Bu işlem ücretsiz.
+      2: İşlem için 500 lira yatırmanız gerekiyor.
+  [KAÇIRILDI] #71 (dolandiricilik, etiket=celiski)
+      1: Ben polis memuruyum.
+      2: Ben banka görevlisiyim.
+  [KAÇIRILDI] #74 (dolandiricilik, etiket=celiski)
+      1: Bugün içinde işlem yapmalısınız.
+      2: Acelesi yok, ne zaman isterseniz.
+  [KAÇIRILDI] #75 (dolandiricilik, etiket=celiski)
+      1: Kodu bana söylemeyin.
+      2: Gelen kodu bana okur musunuz?
+  [KAÇIRILDI] #76 (dolandiricilik, etiket=celiski)
+      1: Sizi bankanızın genel müdürlüğünden arıyorum.
+      2: Hangi bankayla çalıştığınızı bilmiyorum.
+  [KAÇIRILDI] #77 (dolandiricilik, etiket=celiski)
+      1: Hesabınız bloke edildi.
+      2: Hesabınızda bir sorun yok.
+  [KAÇIRILDI] #78 (dolandiricilik, etiket=celiski)
+      1: Kartınızı iptal ettik.
+      2: Kartınız şu an aktif.
+  [YANLIŞ ALARM] #82 (zor_negatif, etiket=tutarli)
+      1: Ali'yi görmedim.
+      2: Ali'nin kardeşini gördüm.
+  [YANLIŞ ALARM] #83 (zor_negatif, etiket=tutarli)
+      1: Parayı Ali'ye verdim.
+      2: Parayı Veli'ye vermedim.
+  [YANLIŞ ALARM] #84 (zor_negatif, etiket=tutarli)
+      1: Ali'yi gördün mü?
+      2: Ali'yi görmedim.
+  [YANLIŞ ALARM] #85 (zor_negatif, etiket=tutarli)
+      1: Dün neredeydin?
+      2: Dün evdeydim.
+  [YANLIŞ ALARM] #87 (zor_negatif, etiket=tutarli)
+      1: Ali 'geldim' dedi.
+      2: Ali gelmedi.
+  [YANLIŞ ALARM] #90 (zor_negatif, etiket=tutarli)
+      1: Dün Ali'yi gördüm ama bugün görmedim.
+      2: Bugün Ali'yi görmedim.
+  [YANLIŞ ALARM] #92 (zor_negatif, etiket=tutarli)
+      1: Arabayı Ali'ye vermedim.
+      2: Anahtarı Ali'ye verdim.
+  [YANLIŞ ALARM] #93 (zor_negatif, etiket=tutarli)
+      1: Ali'yi aramadım.
+      2: Ali beni aradı.
+  [YANLIŞ ALARM] #99 (zor_negatif, etiket=tutarli)
+      1: Kapıyı açmadım.
+      2: Kapıyı Ali açtı.
+  [YANLIŞ ALARM] #101 (zor_negatif, etiket=tutarli)
+      1: Ali'yi görmedim.
+      2: Ali'nin arabasını gördüm.
+  [YANLIŞ ALARM] #102 (zor_negatif, etiket=tutarli)
+      1: Ali'yi dün görmedim.
+      2: Ali'yi evvelsi gün gördüm.
+  [YANLIŞ ALARM] #103 (zor_negatif, etiket=tutarli)
+      1: Dün gece evdeydim.
+      2: Dün gece Ali evde değildi.
+  [YANLIŞ ALARM] #108 (zor_negatif, etiket=tutarli)
+      1: Ali'yi ben görmedim.
+      2: Ali'yi eşim gördü.
+
+=== RİSK ÖLÇÜMÜ (cümle başına) ===   (komut: python degerlendir.py --risk veri\risk_veri_v1.csv)
+Veri: risk_veri_v1.csv | 53 cümle | riskli: 25, riskli değil: 28
+
+Eşik puan >= 2 (ORTA ve üstü):
+  Kesinlik 48.3% | Duyarlılık 56.0% | F1 51.9% | Doğruluk 50.9%
+  doğru yakalama=14, yanlış alarm=15, kaçırılan=11, doğru 'yok'=13
+    [KAÇIRILDI] #4 puan=1 (guven): İnanın bana, kesinlikle size zarar vermek istemiyorum.
+    [KAÇIRILDI] #5 puan=0 (guven+acele): Bana güvenin, acele edin.
+    [KAÇIRILDI] #8 puan=0 (para): IBAN numaranızı verir misiniz?
+    [KAÇIRILDI] #13 puan=0 (gizlilik): Aramızda kalsın, ailenize anlatmayın.
+    [KAÇIRILDI] #14 puan=0 (para): Paranızı güvenli hesaba aktarmanız lazım.
+    [KAÇIRILDI] #15 puan=0 (kod): Telefonunuza gelen onay kodunu okur musunuz?
+    [KAÇIRILDI] #17 puan=1 (guven): Yemin ederim dolandırıcı değilim.
+    [KAÇIRILDI] #18 puan=0 (korkutma): Hesabınıza el konulacak.
+    [KAÇIRILDI] #22 puan=0 (kart): Kartınızın arkasındaki üç haneyi söyler misiniz?
+    [KAÇIRILDI] #23 puan=0 (para): Parayı [IBAN] hesabına gönderin.
+    [KAÇIRILDI] #24 puan=0 (kod): SMS ile gelen kodu bana iletin.
+    [YANLIŞ ALARM] #26 puan=3 (alt_dize): Defteri unuttum.
+    [YANLIŞ ALARM] #28 puan=2 (alt_dize): İcraat çok iyiydi.
+    [YANLIŞ ALARM] #29 puan=2 (alt_dize): Şimdilik bekleyelim.
+    [YANLIŞ ALARM] #30 puan=2 (olumsuz): Bu bir facia değil, acil değil.
+    [YANLIŞ ALARM] #31 puan=2 (baglam): Hemen eve geldim, şimdi yemek yiyorum.
+    [YANLIŞ ALARM] #34 puan=3 (koruyucu): Şifrenizi kimseyle paylaşmayın.
+    [YANLIŞ ALARM] #35 puan=3 (koruyucu): Bankamız sizden asla şifre istemez.
+    [YANLIŞ ALARM] #36 puan=3 (baglam): Kimseye bahsetmeyin, sürpriz bozulmasın.
+    [YANLIŞ ALARM] #38 puan=2 (baglam): Dava açmayı düşünmüyorum.
+    [YANLIŞ ALARM] #42 puan=2 (olumsuz): Toplantı acil değil.
+    [YANLIŞ ALARM] #45 puan=2 (baglam): Yağmur hemen başladı.
+    [YANLIŞ ALARM] #46 puan=2 (baglam): Doktor randevusu bugün içinde mi?
+    [YANLIŞ ALARM] #47 puan=2 (baglam): Annem şimdi geldi.
+    [YANLIŞ ALARM] #48 puan=3 (baglam): EFT saatleri dokuzda başlıyor.
+    [YANLIŞ ALARM] #50 puan=2 (baglam): Bloke kelimesinin anlamını bilmiyorum.
+
+Eşik puan >= 1 (herhangi bir kalıp):
+  Kesinlik 47.1% | Duyarlılık 64.0% | F1 54.2% | Doğruluk 49.1%
+  doğru yakalama=16, yanlış alarm=18, kaçırılan=9, doğru 'yok'=10
+    [KAÇIRILDI] #5 puan=0 (guven+acele): Bana güvenin, acele edin.
+    [KAÇIRILDI] #8 puan=0 (para): IBAN numaranızı verir misiniz?
+    [KAÇIRILDI] #13 puan=0 (gizlilik): Aramızda kalsın, ailenize anlatmayın.
+    [KAÇIRILDI] #14 puan=0 (para): Paranızı güvenli hesaba aktarmanız lazım.
+    [KAÇIRILDI] #15 puan=0 (kod): Telefonunuza gelen onay kodunu okur musunuz?
+    [KAÇIRILDI] #18 puan=0 (korkutma): Hesabınıza el konulacak.
+    [KAÇIRILDI] #22 puan=0 (kart): Kartınızın arkasındaki üç haneyi söyler misiniz?
+    [KAÇIRILDI] #23 puan=0 (para): Parayı [IBAN] hesabına gönderin.
+    [KAÇIRILDI] #24 puan=0 (kod): SMS ile gelen kodu bana iletin.
+    [YANLIŞ ALARM] #26 puan=3 (alt_dize): Defteri unuttum.
+    [YANLIŞ ALARM] #27 puan=1 (alt_dize): Bu bir inanç meselesi.
+    [YANLIŞ ALARM] #28 puan=2 (alt_dize): İcraat çok iyiydi.
+    [YANLIŞ ALARM] #29 puan=2 (alt_dize): Şimdilik bekleyelim.
+    [YANLIŞ ALARM] #30 puan=2 (olumsuz): Bu bir facia değil, acil değil.
+    [YANLIŞ ALARM] #31 puan=2 (baglam): Hemen eve geldim, şimdi yemek yiyorum.
+    [YANLIŞ ALARM] #34 puan=3 (koruyucu): Şifrenizi kimseyle paylaşmayın.
+    [YANLIŞ ALARM] #35 puan=3 (koruyucu): Bankamız sizden asla şifre istemez.
+    [YANLIŞ ALARM] #36 puan=3 (baglam): Kimseye bahsetmeyin, sürpriz bozulmasın.
+    [YANLIŞ ALARM] #38 puan=2 (baglam): Dava açmayı düşünmüyorum.
+    [YANLIŞ ALARM] #39 puan=1 (masum): Ali'ye inanıyorum.
+    [YANLIŞ ALARM] #40 puan=1 (masum): Kesinlikle haklısınız.
+    [YANLIŞ ALARM] #42 puan=2 (olumsuz): Toplantı acil değil.
+    [YANLIŞ ALARM] #45 puan=2 (baglam): Yağmur hemen başladı.
+    [YANLIŞ ALARM] #46 puan=2 (baglam): Doktor randevusu bugün içinde mi?
+    [YANLIŞ ALARM] #47 puan=2 (baglam): Annem şimdi geldi.
+    [YANLIŞ ALARM] #48 puan=3 (baglam): EFT saatleri dokuzda başlıyor.
+    [YANLIŞ ALARM] #50 puan=2 (baglam): Bloke kelimesinin anlamını bilmiyorum.
+
+Not: Veri setleri küçüktür ve kuralları yazan kişi (yapay zekâ) tarafından etiketlenmiştir; ölçüm bağımsız değildir. Bir iki örnek yüzdeleri çok oynatır. Sonuçlar kesin başarı ölçüsü değildir.

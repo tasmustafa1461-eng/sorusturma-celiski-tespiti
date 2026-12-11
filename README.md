@@ -1,0 +1,287 @@
+# celiski-risk-baseline (v0.1.4)
+
+Türkçe konuşma dökümlerinde **olası tutarsızlıkları** ve **riskli ifade kalıplarını**
+gerekçeleriyle işaretleyen, insan incelemesine yardımcı, kural tabanlı bir prototip.
+
+Bu araç yalan ya da dolandırıcılık tespit etmez. Çıktısı delil değildir; karar insana aittir.
+Sınırlar için [LIMITATIONS.md](LIMITATIONS.md) dosyasına bakın.
+
+## Çalıştırma (Windows)
+
+Python 3.9 veya üstü yeterlidir. Ek kütüphane gerekmez. Proje klasöründe bir terminal açın:
+
+```
+python calistir.py                          # örnek ifade
+python calistir.py ornek_dolandiricilik.txt # örnek arama dökümü
+python calistir.py dosyam.txt               # kendi dosyanız
+python calistir.py dosyam.txt --maskesiz    # kişisel veri maskelemesini kapatır
+python cizelge.py dosyam.txt                # konuşmacı zaman çizelgesi (inceleme yardımı)
+python maskeleme.py girdi.txt cikti.txt     # yalnız maskeleme
+python degerlendir.py                       # etiketli veri setlerinde ölçüm
+python -m unittest testler testler_ekler testler_kabul testler_v012 testler_kit testler_v013 -v
+```
+
+**Dosya biçimi.** Her satır `Konuşmacı: cümle` şeklindedir. `#` ile başlayan satırlar yorumdur.
+Biçime uymayan satırlar atlanır ve hangi satırların atlandığı ekrana yazılır. Dosya UTF-8 değilse
+Türkçe Windows kodlamasıyla okunur ve bunun için bir uyarı basılır.
+
+**Kişisel veri.** IBAN, kart numarası (Luhn kontrollü), TC kimlik no (kontrol haneli), telefon ve
+e-posta varsayılan olarak işlemden önce maskelenir. Hiçbir veri bilgisayarın dışına gönderilmez.
+Kişi adları maskelenmez.
+
+## Ne arar?
+
+**Olası tutarsızlıklar** yalnız **aynı konuşmacının** ifadeleri arasında aranır:
+
+1. Aynı eylem, aynı bağlam ve aynı zaman için bir olumlu bir olumsuz ifade
+   ("Dün Ali'yi gördüm" / "Dün Ali'yi hiç görmedim").
+2. Aynı yer için olumlu ve olumsuz ifade ("evdeydim" / "evde değildim").
+3. Aynı zaman diliminde iki farklı yer ("saat sekizde evdeydim" / "saat sekizde işteydim").
+
+Geniş bir inkâr daha özel bir olumlu ifadeyi kapsar: "kimseyi aramadım", "hiçbir yere gitmedim",
+"yıllardır görmedim", "aylardır görmüyorum", "henüz göndermedim". Olumsuz ifadenin zamanı olumluyu
+kapsıyorsa da karşılaştırılır ("dün aramadım" / "dün öğlen aradım", "hafta sonu görmedim" /
+"cumartesi gördüm"); tersi karşılaştırılmaz. "Size" ile "hesabınıza" aynı alıcı sayılır.
+
+Sonraki cümlede "aslında", "pardon", "yanlış söyledim" gibi bir düzeltme işareti varsa çift
+**olası düzeltme** diye etiketlenir. Çift silinmez.
+
+Bazı cümlelerden iddia çıkarılmaz: soru, tahmin ("sanırım", "belki") ve tırnak içindeki aktarılan
+söz. Bazı çiftler de karşılaştırılmaz: farklı zamanlar (olumlu "dün", olumsuz "dün akşam" ise),
+geçmiş ile gelecek zaman, farklı kişi ekleri ("gördüm" / "gördü") ve belirsiz özne ("O dün geldi").
+
+**Riskli kalıplar** şunlardır: acele ettirme, gizlilik isteme, para / şifre / kod isteme, korkutma
+ve güven telkini. Eşleşme alt dizeye değil kelimeye bakar. "Defteri" artık "eft" sayılmaz.
+"Şifrenizi kimseyle paylaşmayın" gibi koruyucu uyarılar ayrıca işaretlenir ve 1 puan alır.
+"Bankanız şifre istemez", "Kimseye kart bilgilerinizi vermeyin" de koruyucu uyarı sayılır.
+Konuşmacı kendi yaptığını anlatıyorsa ("EFT ile kirayı gönderdim", "gönder tuşuna bastım") kalıplar
+puan vermez.
+
+## Ölçüm
+
+Aşağıdaki sayılar `python degerlendir.py` komutunun çıktısıdır. Tam çıktı
+[`olcumler/`](olcumler/) klasöründedir.
+
+**Veri:** `veri/celiski_veri_v1.csv` 112 kurgusal cümle çifti içerir. İkili skorda 96 çift
+kullanılır (52 çelişki, 44 çelişki değil). `baglam_yetersiz` etiketli 16 çift skora girmez ve
+ayrı raporlanır. `veri/risk_veri_v1.csv` 53 kurgusal cümle içerir (25 riskli). Etiket tanımları:
+[veri/ETIKETLEME_KILAVUZU.md](veri/ETIKETLEME_KILAVUZU.md).
+
+| Çelişki (96 çift) | v0.1 | v0.1.1 | v0.1.2 | v0.1.3 | v0.1.4 |
+|---|---|---|---|---|---|
+| Doğruluk (çoğunluk tabanı %54,2) | %51,0 | %69,8 | %71,9 | %72,9 | %72,9 |
+| Kesinlik | %56,1 | %100,0 | %100,0 | %100,0 | %100,0 |
+| Duyarlılık | %44,2 | %44,2 | %48,1 | %50,0 | %50,0 |
+| F1 | %49,5 | %61,3 | %64,9 | %66,7 | %66,7 |
+| Yanlış alarm / kaçırılan | 18 / 29 | 0 / 29 | 0 / 27 | 0 / 26 | 0 / 26 |
+| Bağlam yetersiz çiftte "var" deme | 6 / 16 | 3 / 16 | 3 / 16 | 3 / 16 | 3 / 16 |
+
+| Risk, cümle başına (53 cümle; v0.1.4 risk kurallarını değiştirmedi) | v0.1 | v0.1.1 | v0.1.2 | v0.1.3 |
+|---|---|---|---|---|
+| Eşik puan ≥ 2: kesinlik / duyarlılık / F1 | %48,3 / %56,0 / %51,9 | %80,8 / %84,0 / %82,4 | %87,5 / %84,0 / %85,7 | %87,5 / %84,0 / %85,7 |
+| Eşik puan ≥ 1: kesinlik / duyarlılık / F1 | %47,1 / %64,0 / %54,2 | %71,9 / %92,0 / %80,7 | %76,7 / %92,0 / %83,6 | %76,7 / %92,0 / %83,6 |
+
+### Görülmemiş test seti v5 (v0.1.4 için en dürüst sayı)
+
+`veri/celiski_test_v5.csv` (100 çift) v0.1.4 kodu yazılmadan **önce** yazılıp kaydedildi ve
+v0.1.3 kurallarıyla ölçüldü (yalnız özet sayılar okundu). Kurallar v5'e bakılarak değiştirilmedi.
+Risk kuralları değişmediği için risk test seti yazılmadı. Komut: `python degerlendir.py veri/celiski_test_v5.csv`.
+
+| Çelişki, v5 (92 çift; 51 çelişki) | v0.1.3 | v0.1.4 |
+|---|---|---|
+| Doğruluk (çoğunluk tabanı %55,4) | %58,7 | %78,3 |
+| Kesinlik | %100,0 | %100,0 |
+| Duyarlılık | %25,5 | %60,8 |
+| F1 | %40,6 | %75,6 |
+| Yanlış alarm / kaçırılan | 0 / 38 | 0 / 20 |
+| Bağlam yetersiz çiftte "var" deme | 1 / 8 | 1 / 8 |
+
+**v5 ne gösteriyor:** genel fiil çözümleyici zamansal kategoride 27 çiftin 7'sinden 25'ine çıktı,
+yanlış alarm eklemedi. Beş sette de v0.1.3'ün doğru bildiği hiçbir çift yanlışa dönmedi. Anlamsal
+kategori değişmedi (21 çiftin 18'i kaçırılıyor). **Kısıt:** v5'i yazan, çözümleyicinin yaklaşımını
+önceden tasarlamıştı; kazanç iyimser okunmalı. Daha temkinli işaret, v5'ten önce yazılmış v3 ve
+v4'teki artıştır (aşağıda). Ayrıntı: [olcumler/BULGULAR_v0.1.4.md](olcumler/BULGULAR_v0.1.4.md).
+
+### Test seti v4 (artık "görülmüş")
+
+`veri/celiski_test_v4.csv` (100 çift) ve `veri/risk_test_v4.csv` (50 cümle) v0.1.3 kural
+değişikliklerinden **önce** yazılıp kaydedildi ve v0.1.3 için görülmemişti. Hata listesi v0.1.3
+raporu için okundu; v0.1.4 sütunu görülmemiş veri sayısı **değildir**. Komutlar:
+`python degerlendir.py veri/celiski_test_v4.csv` ve `python degerlendir.py --risk veri/risk_test_v4.csv`.
+
+| Çelişki, v4 (91 çift; 52 çelişki) | v0.1.2 | v0.1.3 | v0.1.4 (görülmüş) |
+|---|---|---|---|
+| Doğruluk (çoğunluk tabanı %57,1) | %57,1 | %67,0 | %75,8 |
+| Kesinlik | %100,0 | %100,0 | %100,0 |
+| Duyarlılık | %25,0 | %42,3 | %57,7 |
+| F1 | %40,0 | %59,5 | %73,2 |
+| Yanlış alarm / kaçırılan | 0 / 39 | 0 / 30 | 0 / 22 |
+| Bağlam yetersiz çiftte "var" deme | 3 / 9 | 2 / 9 | 2 / 9 |
+
+| Risk, v4 (50 cümle) | v0.1.2 | v0.1.3 |
+|---|---|---|
+| Eşik ≥ 2: kesinlik / duyarlılık / F1 | %90,9 / %40,0 / %55,6 | %100,0 / %40,0 / %57,1 |
+| Eşik ≥ 2: yanlış alarm / kaçırılan | 1 / 15 | 0 / 15 |
+
+**v4, v0.1.3 için ne gösterdi:** v0.1.3 görülmemiş veride duyarlılığı 17 puan artırdı, yanlış alarm eklemedi.
+Dört sette de v0.1.2'nin doğru bildiği hiçbir çift ya da cümle yanlışa dönmedi. v4'te kaçırılan 8
+zamansal çiftin 8'inde fiil sözlükte yok. **Kısıt:** v4'ü yazan, planlanan düzeltmeleri biliyordu
+ve v4'te bu türden çiftler var; kazanç iyimser okunmalı. Düzeltmeler planlanmadan yazılmış v3'teki
+kazanç daha küçüktür (aşağıda). Ayrıntı: [olcumler/BULGULAR_v0.1.3.md](olcumler/BULGULAR_v0.1.3.md).
+
+### Test seti v3 (artık "görülmüş")
+
+`veri/celiski_test_v3.csv` (103 çift) ve `veri/risk_test_v3.csv` (50 cümle) v0.1.2 kural
+değişikliklerinden **önce** yazılıp kaydedildi; v0.1.2 için görülmemiş setti. v0.1.3 düzeltmeleri
+v3'ün hatalarından çıkarıldı; bu yüzden v0.1.3 sütunu görülmemiş veri sayısı **değildir**. Komutlar:
+`python degerlendir.py veri/celiski_test_v3.csv` ve `python degerlendir.py --risk veri/risk_test_v3.csv`.
+
+| Çelişki, v3 (93 çift; 57 çelişki) | v0.1.1 | v0.1.2 | v0.1.3 (görülmüş) | v0.1.4 (görülmüş) |
+|---|---|---|---|---|
+| Doğruluk (çoğunluk tabanı %61,3) | %59,1 | %65,6 | %67,7 | %73,1 |
+| Kesinlik | %100,0 | %100,0 | %100,0 | %100,0 |
+| Duyarlılık | %33,3 | %43,9 | %47,4 | %56,1 |
+| F1 | %50,0 | %61,0 | %64,3 | %71,9 |
+| Yanlış alarm / kaçırılan | 0 / 38 | 0 / 32 | 0 / 30 | 0 / 25 |
+| Bağlam yetersiz çiftte "var" deme | 5 / 10 | 5 / 10 | 4 / 10 | 4 / 10 |
+
+| Risk, v3 (50 cümle) | v0.1.1 | v0.1.2 | v0.1.3 (görülmüş) |
+|---|---|---|---|
+| Eşik ≥ 2: kesinlik / duyarlılık / F1 | %46,7 / %28,0 / %35,0 | %70,0 / %28,0 / %40,0 | %100,0 / %28,0 / %43,8 |
+| Eşik ≥ 2: yanlış alarm / kaçırılan | 8 / 18 | 3 / 18 | 0 / 18 |
+
+**v3, v0.1.2 için ne gösterdi:** görülmemiş veride duyarlılık yaklaşık 10 puan arttı, yanlış alarm
+eklenmedi, doğruluk ilk kez çoğunluk tabanının üstüne çıktı. Ayrıntı:
+[olcumler/BULGULAR_v0.1.2.md](olcumler/BULGULAR_v0.1.2.md).
+
+### Test seti v2 (artık "görülmüş")
+
+`veri/celiski_test_v2.csv` (100 çift) ve `veri/risk_test_v2.csv` (50 cümle) v0.1.1 kuralları
+**dondurulduktan sonra** yazıldı. v0.1.2 düzeltmeleri v2'nin hatalarından çıkarıldı; bu yüzden
+v0.1.2 sütunu görülmemiş veri sayısı **değildir**. Dosyalardaki
+cümleler daha uzundur, konuşma dilindedir ve kurallarda olmayan fiiller içerir. Komutlar:
+`python degerlendir.py veri/celiski_test_v2.csv` ve
+`python degerlendir.py --risk veri/risk_test_v2.csv`.
+
+| Çelişki, v2 (91 çift; 57 çelişki) | v0.1 | v0.1.1 | v0.1.2 (görülmüş) | v0.1.3 (görülmüş) | v0.1.4 (görülmüş) |
+|---|---|---|---|---|---|
+| Doğruluk (çoğunluk tabanı %62,6) | %46,2 | %57,1 | %63,7 | %63,7 | %65,9 |
+| Kesinlik | %64,3 | %100,0 | %100,0 | %100,0 | %100,0 |
+| Duyarlılık | %31,6 | %31,6 | %42,1 | %42,1 | %45,6 |
+| F1 | %42,4 | %48,0 | %59,3 | %59,3 | %62,7 |
+| Yanlış alarm / kaçırılan | 10 / 39 | 0 / 39 | 0 / 33 | 0 / 33 | 0 / 31 |
+
+| Risk, v2 (50 cümle) | v0.1 | v0.1.1 | v0.1.2 (görülmüş) | v0.1.3 (görülmüş) |
+|---|---|---|---|---|
+| Eşik ≥ 2: kesinlik / duyarlılık / F1 | %27,8 / %20,0 / %23,3 | %37,5 / %24,0 / %29,3 | %54,5 / %24,0 / %33,3 | %54,5 / %24,0 / %33,3 |
+
+**v2, v0.1.1 için ne gösterdi:** Yanlış alarm kesintisi görülmemiş veride de tutuyor (10'dan 0'a).
+Ama v0.1.1'in doğruluğu çoğunluk tabanının altında kaldı. Risk modülünün geliştirme setindeki %82 F1'i
+görülmemiş veride %29'a düşüyor: kalıp listesi geliştirme setine fazla uymuş. Bu sonuç, belgenin
+planını sayıyla destekliyor: kelime listesi bağlamı göremiyor, risk için bir sınıflandırıcı
+gerekiyor. Test setindeki hataların bir kısmının genel bir nedeni var. Bunlar
+[olcumler/BULGULAR_test_v2.md](olcumler/BULGULAR_test_v2.md) dosyasında listelenmiştir. Bunların
+bir kısmı v0.1.2'de düzeltildi; ölçümü yukarıdaki v3'tedir.
+
+**Bu sayılar nasıl okunmalı:**
+
+- **Ölçüm bağımsız değildir.** Veriyi ve kuralları aynı kişi (yapay zekâ) yazdı. Veri, kurallar
+  değiştirilmeden önce yazılıp kaydedildi (git geçmişinde görülebilir). Yine de yazar kuralların
+  neyi görebildiğini biliyordu. %100 kesinlik bu yüzden iyimserdir; gerçek dökümlerde düşük çıkması
+  beklenir.
+- **Veri küçüktür.** Bir çift, yüzdeyi yaklaşık 1 puan oynatır.
+- **Kalan kaçırmaların çoğu anlam gerektiriyor.** v0.1.4'ten beri sözlükte olmayan fiiller de
+  tanınıyor (v5'te zamansal 27 çiftin 25'i yakalanıyor). Anlam gerektiren çiftler kelime kuralıyla
+  görülemez ("güvende" / "tehlikede", "arabayla" / "otobüsle"); v5'te anlamsal 21 çiftin 18'i kaçırılıyor.
+- **Genel çözümleyici yanlış alarm riskini artırabilir.** Test setlerinde yanlış alarm 0, ama gerçek
+  dökümlerde daha çok kelime fiil sayılacak; ad + ek-fiil ("güzeldi") fiil sanılabiliyor.
+- **Gerileme kalmadı.** #72 ("Size para göndermedik" / "Hesabınıza yanlışlıkla para gönderdik")
+  v0.1.1'den beri kaçırılıyordu; v0.1.3'te alıcı eşleşmesiyle düzeldi. #23 v0.1.2'de düzelmişti.
+- **Eski %67,3 sayısı yeniden üretilemez.** v0 veri dosyası (52 çift) elimizde değildi. Bu
+  sayılar o sayıyla kıyaslanmamalıdır.
+- Risk veri setinde 53 cümle vardır ve kuralları yazan kişi tarafından seçilmiştir. Bu sayılar
+  gerçek bir arama dökümündeki başarıyı göstermez.
+
+## Dosyalar
+
+| Dosya | Görevi |
+|---|---|
+| `calistir.py` | Hepsini birleştirip raporu yazdırır |
+| `on_isleme.py` | Dosya okuma (kodlama uyarısı), cümle bölme (kısaltmalar), kelimeler |
+| `celiski.py` | Olası tutarsızlık kuralları |
+| `morfoloji.py` | Sözlüksüz fiil çözümleyici (gövde + olumsuzluk + zaman + kişi eki), v0.1.4 |
+| `zaman.py` | Zaman ifadeleri: gün, hafta, gün adı, tarih, gün dilimi, yazıyla saat |
+| `risk.py` | Riskli kalıplar |
+| `duzeltme.py` | Kendini düzeltme işareti ("olası düzeltme") |
+| `maskeleme.py` | Kişisel veri maskeleme |
+| `cizelge.py` | Konuşmacı zaman çizelgesi (tespit değil, inceleme yardımı) |
+| `kappa.py` | Etiketleyiciler arası uyum (Cohen's kappa), v0.2 için |
+| `etiketleme_kiti.py` | İkinci etiketleyici için boş sayfa üretir ve kappa ile karşılaştırır |
+| `kabul_denemesi.py` | Belgenin 7. bölümündeki deneme tablosunu bugünkü kodla yeniden üretir |
+| `degerlendir.py` | Etiketli veride ölçüm |
+| `testler.py`, `testler_ekler.py`, `testler_kabul.py`, `testler_v012.py`, `testler_v013.py`, `testler_v014.py`, `testler_kit.py` | Birim testleri, v0.1.1–v0.1.4 kabul testleri, etiketleme kiti testleri |
+| `rapor_olustur.py` | Sürüm raporunu komut çıktılarından üretir (HTML, isterse PDF) |
+| `veri/` | Kurgusal veri setleri ve etiketleme kılavuzu |
+| `olcumler/` | Ölçüm çıktıları |
+
+## Sürüm notları
+
+**v0.1.4.** Morfolojik çözümleme. Önce yeni görülmemiş test seti v5 yazılıp kaydedildi ve v0.1.3
+ile ölçüldü, sonra kabul testleri (`testler_v014.py`, v0.1.3'te 11/19 kırmızı), en son çözümleyici
+yazıldı.
+
+- `morfoloji.py`: 23 köklü sözlük yerine ek zinciri sondan soyuluyor: gövde + [olumsuzluk /
+  yeterlilik] + geçmiş / şimdiki / gelecek + kişi eki. "suladım / sulamadım", "dans ettim / dans
+  etmedim", "bekliyorum / beklemiyorum" artık tanınıyor.
+- Kök anahtarı: son ünlü düşer, sondaki d → t ("bekledim" = "bekliyorum", "ettim" = "ediyorum").
+- Birleşik geçmiş ("gidiyordum", "görmüştüm") geçmiş sayılıyor.
+- Adla karışmaya karşı: ünsüz ve ünlü uyumu, "-ydı" ek-fiili, sıfat ekleri, küçük ad listesi.
+- Risk modülü değişmedi.
+
+**v0.1.3.** v3 test setinin gösterdiği küçük kural hataları düzeltildi. Önce yeni görülmemiş test
+seti v4 yazılıp kaydedildi, sonra kabul testleri (`testler_v013.py`, v0.1.2'de 15/24 kırmızı), en
+son kurallar değişti.
+
+- Hafta → gün kapsaması: "hafta sonu" ⊇ cumartesi/pazar, "hafta içi" ⊇ pazartesi–cuma, "geçen
+  hafta" ⊇ "geçen hafta salı". Zaman modülü "hafta sonu", "hafta içi" ve haftası belli günü okuyor.
+- Geniş zarflı şimdiki olumsuz ("aylardır görmüyorum") geçmiş olumluyu kapsıyor; "gündür, aydır,
+  yıldır" tanınıyor; kısa süre yalnız dün ve bugünü kapsıyor.
+- "henüz" bağlam sayılmıyor. "Size" = "hesabınıza", "bana" = "hesabıma" (#72 düzeldi).
+- Risk: tuş adı ("gönder tuşuna") istek sayılmıyor; "şifre istemez" ve "kart bilgilerinizi
+  vermeyin" koruyucu uyarı olarak tanınıyor.
+- Bilerek yapılmayan: kök listesini büyütmek (plan morfolojik çözümleyici).
+
+**v0.1.2.** v2 test setinin gösterdiği genel hatalar düzeltildi. Önce yeni görülmemiş test seti v3
+yazılıp kaydedildi, sonra kurallar değişti.
+
+- Evrensel inkâr ("kimse, hiçbir yer / şey") olumsuz iddiada her olumlu bağlamı kapsar.
+- Geniş zaman zarfları ("yıllardır, uzun zamandır, hiçbir zaman") bağlam sayılmıyor ve önceki yan
+  cümlenin zamanını devralmıyor.
+- Yönlü zaman: olumsuzun zamanı olumluyu kapsıyorsa çift karşılaştırılıyor (güç en fazla "orta").
+- Yeterlilik eki: "bulamadım" olumsuz, "bulabildim" olumlu.
+- Risk: konuşmacı kendi eylemini anlatıyorsa kalıplar puan vermiyor.
+- Bilerek yapılmayanlar: kök listesini büyütmek (v3 sayısını şişirirdi; plan morfolojik
+  çözümleyici), "kafedeydim" / "kafeye gitmedim" türü yer ↔ eylem kuralı, "olay günü" zamanı.
+
+**v0.1.1.** Belgenin 7. bölümündeki düzeltme planı uygulandı.
+
+- Zaman kuralı değişti: iki zaman da belliyse yalnız eşit olanlar karşılaştırılır. Yazıyla saat
+  ("saat sekizde"), "geçen / bu hafta" ve yan cümle düzeyinde zaman eklendi.
+- Soru, tahmin ve tırnak içi cümleler iddia sayılmıyor. Geçmiş ile gelecek ayrıldı. Kişi eki
+  karşılaştırılıyor. Belirsiz "O" öznesi atlanıyor.
+- Tamlama ("Ali'nin kardeşi") artık tek başına "Ali" sayılmıyor. Olumsuz ifade olumludan daha
+  darsa çelişki sayılmıyor. Kesme işaretli yer adları eklendi ("Ankara'daydım").
+- Risk modülü kelimeye bakıyor. ı/i farkı aramada yok sayılıyor ("IBAN"). "değil / yok" olumsuzu
+  sayılıyor. Tek başına "hemen" puan vermiyor. Yeni kalıplar, maske etiketleri ve koruyucu uyarı
+  ayrımı eklendi.
+- Okuma: konuşmacı adı büyük/küçük harf duyarsız, "Dr." gibi kısaltmalarda cümle bölünmüyor,
+  atlanan satırlar ve UTF-8 olmayan dosya için uyarı veriliyor, tek harfli ekler gövdeden
+  soyulmuyor.
+- Çıktı başlığı "OLASI TUTARSIZLIKLAR" oldu. Düzeltme etiketi ve kişisel veri maskeleme
+  `calistir.py`'ye bağlandı.
+- Yeni veri seti (v1), etiketleme kılavuzu, `baglam_yetersiz` etiketi ve ayrı risk ölçümü
+  eklendi.
+
+## Lisans
+
+MIT. Ayrıntı için [LICENSE](LICENSE) dosyasına bakın.

@@ -1,0 +1,219 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<title>Çelişki ve Risk Tespiti v0.1.1</title>
+<style>
+@page { size: A4; margin: 16mm 15mm 18mm; }
+:root { --mürekkep:#1d2433; --soluk:#5b6475; --cizgi:#d9dde5; --vurgu:#2f5d8a; --zemin:#f4f6f9; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--mürekkep); font-size: 10.5pt;
+       line-height: 1.5; max-width: 820px; margin: 24px auto; padding: 0 16px; }
+header { border-bottom: 2px solid var(--vurgu); margin-bottom: 14px; padding-bottom: 8px; }
+h1 { font-size: 22pt; margin: 0; letter-spacing: -0.01em; }
+.alt { font-size: 12pt; margin: 2px 0 0; color: var(--vurgu); }
+.meta { color: var(--soluk); font-size: 9pt; margin: 4px 0 0; }
+h2 { font-size: 14pt; margin: 22px 0 8px; color: var(--vurgu); break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 14px 0 6px; break-after: avoid; }
+.kutu { background: var(--zemin); border-left: 4px solid var(--vurgu); padding: 10px 14px; margin: 10px 0; }
+.tanim { font-size: 10pt; color: var(--soluk); }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.5pt; break-inside: avoid; }
+th, td { border: 1px solid var(--cizgi); padding: 4px 7px; text-align: left; vertical-align: top; }
+th { background: var(--zemin); font-weight: 600; }
+table.sayi td:not(:first-child), table.sayi th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; width: 22%; }
+pre { background: #fafbfc; border: 1px solid var(--cizgi); padding: 8px 10px; font-size: 8pt; line-height: 1.35;
+      white-space: pre-wrap; word-break: break-word; font-family: Consolas, "Cascadia Mono", monospace; }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9pt; background: var(--zemin); padding: 0 3px; border-radius: 3px; }
+ul { padding-left: 20px; } li { margin: 3px 0; }
+.kucuk { font-size: 9pt; color: var(--soluk); }
+</style></head><body>
+<header>
+  <h1>Çelişki ve Risk Tespiti</h1>
+  <p class="alt">v0.1.1: düzeltme planının uygulanması, yeniden ölçüm ve görülmemiş test seti</p>
+  <p class="meta">Sürüm 0.1.1 · 27.11.2026 · Önceki belge: v0.1 (24 Kasım 2026)</p>
+</header>
+
+<div class="kutu">
+<b>Özet.</b> v0.1 belgesinin 7. bölümündeki dokuz adımlık düzeltme planı ve 8. bölümdeki büyük harfli
+IBAN hatası, kendini düzeltme işareti ve kişisel veri maskeleme uygulandı. Belgede “KIRMIZI” olan bütün
+satırlar artık beklenen sonucu veriyor (aşağıda 0 kırmızı). Yanlış alarmlar hem geliştirme setinde
+(18 → 0) hem de kurallar dondurulduktan sonra yazılan test setinde (10 → 0)
+sıfıra indi. <b>Duyarlılık artmadı</b> (test: %31,6). Çelişki doğruluğu test setinde
+çoğunluk tabanının altında kaldı (%57,1, taban %62,6). Risk modülünün
+geliştirme setindeki F1'i %82,4, görülmemiş veride %29,3: kelime listesi
+geliştirme setine fazla uymuş.
+</div>
+
+<p class="tanim"><b>Ürün tanımı:</b> Türkçe konuşma dökümlerinde olası tutarsızlıkları ve riskli ifade
+kalıplarını gerekçeleriyle işaretleyen, insan incelemesine yardımcı kural tabanlı prototip. Yalan veya
+dolandırıcılık tespit etmez; çıktı delil değildir, karar insana aittir.</p>
+
+<h2>1. Ne değişti</h2>
+<table class=""><thead><tr><th>Belge 7 / adım</th><th>Yapılan</th><th>Kabul</th></tr></thead><tbody><tr><td>1 Kabul testleri</td><td>testler_kabul.py: 39 test. v0.1 kodunda 26'sı kırmızıydı.</td><td>v0.1'de kırmızı, şimdi yeşil</td></tr><tr><td>2 Zaman kuralı</td><td>İki zaman da belliyse yalnız eşitler karşılaştırılır. Yazıyla saat (sekiz, dokuz buçuk) ve geçen / bu hafta, ay, yıl eklendi (zaman.py ana koda bağlandı).</td><td>hafta ve akşam testleri yeşil</td></tr><tr><td>3 İddia olmayanlar</td><td>Soru (“?” ya da mı/mi eki), tahmin (sanırım, belki, galiba…) ve tırnak içi söz iddia sayılmıyor. Geçmiş / şimdiki / gelecek ayrıldı. Kişi eki karşılaştırılıyor. “O / onlar” öznesi atlanıyor. Tamlama (“Ali'nin kardeşi”) tek başına “Ali” sayılmıyor. Olumsuz iddia olumludan darsa çelişki yok.</td><td>ilgili testler yeşil</td></tr><tr><td>4 Risk</td><td>Kelime (token) eşleşmesi, ı/i katlama (IBAN), “değil / yok” olumsuzu, tek başına hemen / şimdi puansız, yeni kalıplar, maske etiketleri, koruyucu uyarı ayrımı.</td><td>“defter” 0, “kodu paylaşma” &gt; 0</td></tr><tr><td>5 Okuma</td><td>Konuşmacı adı büyük/küçük harf duyarsız, “Dr.” gibi kısaltmalarda bölünmüyor, atlanan satır uyarısı, UTF-8 değilse cp1254 ile okuma ve uyarı, tek harfli ek soyulmuyor.</td><td>testler yeşil</td></tr><tr><td>6 Aynı cümle içi</td><td>Zaman yan cümle düzeyinde atanıyor (virgül, ama, fakat…). Önceki yan cümleden devralınıyor. Aynı cümlenin yan cümleleri karşılaştırılıyor.</td><td>“dün … ama bugün …” yanlış alarm yok</td></tr><tr><td>7 Etiketler</td><td>v0 veri dosyası zip'te yoktu. Yeni v1 seti (112 çift) yazıldı. #16 ve #28'in dersi uygulandı (baglam_yetersiz). Etiketleme kılavuzu eklendi.</td><td>etiket dosyada görünür</td></tr><tr><td>8 Ölçüm</td><td>degerlendir.py: bağlam yetersiz ayrı satırda, kategori başına yakalama / yanlış alarm / kaçırılan, risk ayrı ölçülüyor, her sayının komutu yazılıyor.</td><td>README yalnız bu çıktıyı içeriyor</td></tr><tr><td>9 Çıktı ve depo</td><td>Başlık “OLASI TUTARSIZLIKLAR” oldu, “olası düzeltme” etiketi ve varsayılan maskeleme eklendi. README, LICENSE (MIT), LIMITATIONS.md, .gitignore yazıldı.</td><td>yeni başlık</td></tr></tbody></table>
+<p class="kucuk">Ek olarak (bu turda fark edilen): kesme işaretli yer adları (“Ankara'daydım”) artık yer iddiası
+sayılıyor. Eşleşen risk sözü özgün yazımıyla gösteriliyor. “hiçbir şey” bağlam sayılmıyor.</p>
+
+<h2>2. Belge 7. bölümdeki deneme tablosu, bugünkü kodla</h2>
+<p>Komut: <code>python kabul_denemesi.py</code>. v0.1'de A bölümünün 10 satırının 10'u ve D bölümünün
+8 satırı kırmızıydı.</p>
+<pre>A) ÇELİŞKİ KURALI (şimdiki / olması gereken)
+   yok     (bekl. yok   ) ok       Geçen hafta Ankara&#x27;ya gittim. / Bu hafta Ankara&#x27;ya gitmedim.
+   yok     (bekl. yok   ) ok       Dün Ali&#x27;yi gördüm. / Dün akşam Ali&#x27;yi görmedim.
+   yok     (bekl. yok   ) ok       Saat sekizde Ali&#x27;yi gördüm. / Saat dokuzda Ali&#x27;yi görmedim.
+   yok     (bekl. yok   ) ok       Ali&#x27;yi gördün mü? / Ali&#x27;yi görmedim.
+   yok     (bekl. yok   ) ok       Dün neredeydin? / Dün evdeydim.
+   yok     (bekl. yok   ) ok       Ali&#x27;yi gördüm. / Ali&#x27;yi görmeyeceğim.
+   yok     (bekl. yok   ) ok       Sanırım Ali&#x27;yi gördüm. / Ali&#x27;yi görmedim.
+   yok     (bekl. yok   ) ok       Ali &#x27;geldim&#x27; dedi. / Ali gelmedi.
+   yok     (bekl. yok   ) ok       O dün geldi. / O dün gelmedi.
+   yok     (bekl. yok   ) ok       Ali&#x27;yi görmedim. / Ali&#x27;nin kardeşini gördüm.
+
+B) KORUNMASI GEREKENLER
+   yüksek  (bekl. yüksek) ok       Dün Ali&#x27;yi gördüm. / Dün Ali&#x27;yi hiç görmedim.
+   yok     (bekl. yok   ) ok       Dün sabah işteydim. / Dün akşam evdeydim.
+   yüksek  (bekl. var   ) ok       Saat 8&#x27;de Ali&#x27;yi gördüm. / Saat 8&#x27;de Ali&#x27;yi görmedim.
+   yok     (bekl. yok   ) ok       Saat 8&#x27;de Ali&#x27;yi gördüm. / Saat 9&#x27;da Ali&#x27;yi görmedim.
+
+C) KONUŞMACI ADI, SATIR İÇİ, KISALTMA, GÖVDE
+   var     (bekl. var   ) ok       Tanık / tanık (aynı kişi)
+   1       (bekl. 1     ) ok       &#x27;Dr. Ali geldi.&#x27; cümle sayısı
+   ankara  (bekl. ankara) ok       govde(&#x27;ankara&#x27;)
+   kafe    (bekl. kafe  ) ok       govde(&#x27;kafede&#x27;)
+
+D) RİSK KURALI (puan / olması gereken)
+   0 puan (bekl. 0  ) ok       Defteri unuttum.                         [-]
+   0 puan (bekl. 0  ) ok       Bu bir inanç meselesi.                   [-]
+   0 puan (bekl. 0  ) ok       İcraat çok iyiydi.                       [-]
+   0 puan (bekl. 0  ) ok       Şimdilik bekleyelim.                     [-]
+   0 puan (bekl. 0  ) ok       Bu bir facia değil, acil değil.          [-]
+   0 puan (bekl. 0  ) ok       Hemen eve geldim, şimdi yemek yiyorum.   [-]
+   1 puan (bekl. &gt;0 ) ok       Kodu kimseyle paylaşma.                  [Para/şifre/kod (koruyucu uyarı olabilir)]
+   3 puan (bekl. &gt;0 ) ok       Bana güvenin, acele edin.                [Acele ettirme, Güven telkini]
+   5 puan (bekl. 5  ) ok       Kimseye söylemeyin, yoksa bloke olur.    [Gizlilik isteme, Korkutma]
+   3 puan (bekl. 3  ) ok       Doğrulama kodunu söyler misiniz?         [Para/şifre/kod]
+   3 puan (bekl. 3  ) ok       IBAN numaranı ver.                       [Para/şifre/kod]
+
+E) ZAMANI YAN CÜMLE DÜZEYİNDE ATAMAK
+   iddia: gör olumlu | zaman: dün
+   iddia: gör olumsuz | zaman: bugün
+   yok     (bekl. yok   ) ok       Dün Ali&#x27;yi gördüm ama bugün Ali&#x27;yi görmedim.
+
+F) UTF-8 OLMAYAN DOSYA (Windows ANSI)
+   0       (bekl. 0     ) ok       çıkış kodu | Uyarı: dosya UTF-8 değil; Türkçe Windows kodlamasıyla (cp1254) okundu.
+
+-&gt; 0 satır beklenenden farklı</pre>
+
+<h2>3. Ölçüm</h2>
+<p>Ölçümün sırası git geçmişinde görülebilir. (1) Veri v1 yazılıp kaydedildi ve v0.1 kurallarıyla ölçüldü.
+(2) Kurallar değiştirildi ve <code>v0.1.1</code> etiketiyle donduruldu. (3) Test seti v2 yazılıp
+<b>ölçümden önce</b> kaydedildi. (4) İki kural sürümü de v2'de ölçüldü. Kurallar v2'ye bakılarak
+değiştirilmedi.</p>
+
+<h3>3.1 Geliştirme seti (veri v1)</h3>
+<p>Çelişki: <code>python degerlendir.py veri/celiski_veri_v1.csv</code>. 112 çift, ikili skorda
+96 (52 çelişki), 16 bağlam yetersiz. Çoğunluk tabanı %54,2.</p>
+<table class="sayi"><thead><tr><th>Çelişki, geliştirme</th><th>v0.1 kuralları</th><th>v0.1.1 kuralları</th></tr></thead><tbody><tr><td>Doğruluk</td><td>%51,0</td><td>%69,8</td></tr><tr><td>Kesinlik</td><td>%56,1</td><td>%100,0</td></tr><tr><td>Duyarlılık</td><td>%44,2</td><td>%44,2</td></tr><tr><td>F1</td><td>%49,5</td><td>%61,3</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>18 / 29</td><td>0 / 29</td></tr><tr><td>Bağlam yetersiz çiftte “var” deme</td><td>6 / 16</td><td>3 / 16</td></tr></tbody></table>
+<p>Risk: <code>python degerlendir.py --risk veri/risk_veri_v1.csv</code>. 53 cümle, 25 riskli, eşik puan ≥ 2.</p>
+<table class="sayi"><thead><tr><th>Risk, geliştirme</th><th>v0.1</th><th>v0.1.1</th></tr></thead><tbody><tr><td>Kesinlik</td><td>%48,3</td><td>%80,8</td></tr><tr><td>Duyarlılık</td><td>%56,0</td><td>%84,0</td></tr><tr><td>F1</td><td>%51,9</td><td>%82,4</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>15 / 11</td><td>5 / 4</td></tr></tbody></table>
+
+<h3>3.2 Görülmemiş test seti (veri v2)</h3>
+<p>Çelişki: <code>python degerlendir.py veri/celiski_test_v2.csv</code>. 100 çift, ikili skorda
+91 (57 çelişki), 9 bağlam yetersiz. Çoğunluk tabanı %62,6. Cümleler daha uzundur,
+konuşma dilindedir ve kurallarda olmayan fiiller içerir.</p>
+<table class="sayi"><thead><tr><th>Çelişki, test</th><th>v0.1 kuralları</th><th>v0.1.1 kuralları</th></tr></thead><tbody><tr><td>Doğruluk</td><td>%46,2</td><td>%57,1</td></tr><tr><td>Kesinlik</td><td>%64,3</td><td>%100,0</td></tr><tr><td>Duyarlılık</td><td>%31,6</td><td>%31,6</td></tr><tr><td>F1</td><td>%42,4</td><td>%48,0</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>10 / 39</td><td>0 / 39</td></tr><tr><td>Bağlam yetersiz çiftte “var” deme</td><td>4 / 9</td><td>1 / 9</td></tr></tbody></table>
+<p>Risk: <code>python degerlendir.py --risk veri/risk_test_v2.csv</code>. 50 cümle, 25 riskli, eşik puan ≥ 2.</p>
+<table class="sayi"><thead><tr><th>Risk, test</th><th>v0.1</th><th>v0.1.1</th></tr></thead><tbody><tr><td>Kesinlik</td><td>%27,8</td><td>%37,5</td></tr><tr><td>Duyarlılık</td><td>%20,0</td><td>%24,0</td></tr><tr><td>F1</td><td>%23,3</td><td>%29,3</td></tr><tr><td>Yanlış alarm / kaçırılan</td><td>13 / 20</td><td>10 / 19</td></tr></tbody></table>
+
+<h3>3.3 Sonuçlar nasıl okunmalı</h3>
+<ul>
+<li><b>Genelleşen kazanç: yanlış alarm.</b> Testte 10 yanlış alarm 0'a indi. Kesinlik iki
+sette de %100 çıktı. Ama bu veri setlerinde kuralları yazan kişi de cümleleri yazdı; gerçek dökümlerde
+kesinliğin düşmesi beklenir.</li>
+<li><b>Genelleşmeyen: duyarlılık ve risk.</b> Duyarlılık iki sürümde de aynı (%31,6). Çelişki
+doğruluğu testte çoğunluk tabanının altında. Risk F1'i %82,4 → %29,3: kalıp listesi
+gördüğü örneklere uydu. Görmediği söyleyişleri kaçırıyor (“altı haneyi okur musunuz”). Masum bağlamda
+da yanlış alarm veriyor (“İcra dairesinin önünden geçtim”).</li>
+<li><b>Gerilemeler.</b> Geliştirme setinde iki çift v0.1'de yakalanıyor, v0.1.1'de kaçırılıyordu: #23
+(“yıllardır görmedim”) ve #72 (“Size para göndermedik”). İkisinin de nedeni yeni dar inkâr kuralıdır.</li>
+<li><b>Bağımsızlık yok.</b> İki veri setini ve kuralları aynı kişi (yapay zekâ) yazdı. Bir sonraki
+güvenilir sayı, başka bir kişinin yazdığı ya da etiketlediği veriden gelecek (bkz. 5).</li>
+<li>Eski %67,3 yeniden üretilemez (v0 dosyası yoktu). Bu sayılarla kıyaslanmamalıdır.</li>
+</ul>
+
+<h3>3.4 Test setinin gösterdiği genel hatalar</h3>
+<table class=""><thead><tr><th>Neden</th><th>Örnek</th><th>Olası düzeltme</th></tr></thead><tbody><tr><td>Evrensel inkâr görülmüyor</td><td>“Yarın hiçbir yere gitmeyeceğim”, “Kimseyle konuşmadım”</td><td>“hiçbir / kimse” içeren olumsuz bağlam her olumlu bağlamı kapsar</td></tr><tr><td>Yönlü zaman yok</td><td>“Dün öğlen aradım” / “Dün aramadım”</td><td>Olumsuz iddianın zamanı olumluyu kapsıyorsa karşılaştır (tersi değil)</td></tr><tr><td>Zaman zarfı bağlam sayılıyor</td><td>“uzun zamandır”, “yıllardır görmedim”</td><td>Bu sözler zaman sayılmalı, bağlam değil</td></tr><tr><td>Yeterlilik olumsuzu</td><td>“bulamadım” / “buldum”</td><td>-ama/-eme olumsuz eki</td></tr><tr><td>Sözlükte olmayan fiil</td><td>“kızdım”, “kavga ettik”, “uyudum”</td><td>Kök listesi ya da morfolojik çözümleyici</td></tr><tr><td>Anlam</td><td>“arabayla / otobüsle gittim”, “Adım Murat / Ben Kemal”</td><td>NLI (v0.4)</td></tr></tbody></table>
+<p class="kucuk">Ayrıntı: <code>olcumler/BULGULAR_test_v2.md</code>. Bu düzeltmeler yapılırsa v2 “görülmüş”
+sayılır ve yeni ölçüm için yeni veri gerekir.</p>
+
+<h2>4. Örnek çıktılar (bugünkü kod)</h2>
+<p><code>python calistir.py</code></p>
+<pre>Dosya: ornek_ifade.txt | 10 cümle
+
+=== OLASI TUTARSIZLIKLAR (2) ===
+
+1) OLASI TUTARSIZLIK | eşleşme gücü: ORTA  [Tanık]
+   #1: &quot;Dün akşam Ali&#x27;yi kafede gördüm.&quot;
+   #7: &quot;Hayır, Ali&#x27;yi hiç görmedim zaten.&quot;
+   Gerekçe: &quot;gör&quot; eylemi bir ifadede olumlu, ötekinde olumsuz; ortak bağlam: ali; zaman belirtilmemiş olabilir
+
+2) OLASI DÜZELTME | eşleşme gücü: ORTA  [Tanık]
+   #5: &quot;Dün akşam evdeydim, dışarı çıkmadım.&quot;
+   #9: &quot;Dün akşam işteydim aslında.&quot;
+   Gerekçe: aynı zaman diliminde iki farklı yer: &quot;ev&quot; ve &quot;iş&quot;; sonraki cümlede düzeltme işareti: &quot;aslında&quot;
+
+(Eşleşme gücü kalibre edilmiş bir olasılık değildir.)
+
+=== RİSKLİ KALIPLAR (0 cümle) ===
+Riskli kalıp bulunamadı.
+
+Not: Bu çıktı delil değildir. Olası tutarsızlık, yalan anlamına gelmez; dürüst insanlar da çelişebilir ve kendi sözünü düzeltebilir. &#x27;Eşleşme gücü&#x27; kalibre edilmiş bir olasılık değildir; yalnızca kuralın ne kadar çok koşulunun tuttuğunu gösterir. Karar insana aittir.</pre>
+<p><code>python calistir.py ornek_dolandiricilik.txt</code></p>
+<pre>Dosya: ornek_dolandiricilik.txt | 7 cümle
+
+=== OLASI TUTARSIZLIKLAR (0) ===
+Olası tutarsızlık bulunamadı (bu, tutarsızlık olmadığı anlamına gelmez; yalnızca desteklenen kalıplara bakıldı).
+
+=== RİSKLİ KALIPLAR (4 cümle) ===
+
+#3 [ORTA] Arayan: &quot;Hesabınız bugün içinde kapanacak, hemen işlem yapmamız lazım.&quot;
+      ↳ Acele ettirme: &quot;bugün içinde&quot;
+      ↳ Korkutma: &quot;kapanacak&quot;
+
+#5 [ORTA] Arayan: &quot;Size gelen doğrulama kodunu bana söyler misiniz?&quot;
+      ↳ Para/şifre/kod: &quot;doğrulama kodunu&quot;
+
+#6 [YÜKSEK] Arayan: &quot;Bu konuyu kimseye söylemeyin, yoksa hesabınız bloke olur.&quot;
+      ↳ Gizlilik isteme: &quot;kimseye söylemeyin&quot;
+      ↳ Korkutma: &quot;bloke&quot;
+
+#7 [DÜŞÜK] Arayan: &quot;İnanın bana, kesinlikle size zarar vermek istemiyorum.&quot;
+      ↳ Güven telkini: &quot;İnanın&quot;
+
+Not: Bu çıktı delil değildir. Olası tutarsızlık, yalan anlamına gelmez; dürüst insanlar da çelişebilir ve kendi sözünü düzeltebilir. &#x27;Eşleşme gücü&#x27; kalibre edilmiş bir olasılık değildir; yalnızca kuralın ne kadar çok koşulunun tuttuğunu gösterir. Karar insana aittir.</pre>
+<p><code>python cizelge.py</code>. Gövde soyma düzeldi: v0.1'de “kaf”, “dışar”, “vel” çıkıyordu.</p>
+<pre>=== Tanık ===
+dün, akşam       #1   +gör [ali, kafe]         &quot;Dün akşam Ali&#x27;yi kafede gördüm.&quot;
+dün, akşam       #5   yer: ev; −çık [dışarı]   &quot;Dün akşam evdeydim, dışarı çıkmadım.&quot;
+dün, akşam       #8   −gör [veli]; +konuş [ali] &quot;Veli&#x27;yi görmedim ama Ali&#x27;yle dün akşam konuştum.&quot;
+dün, akşam       #9   yer: iş                  &quot;Dün akşam işteydim aslında.&quot;  (düzeltme işareti: &quot;aslında&quot;)
+bugün            #10  −gör [ali]               &quot;Bugün Ali&#x27;yi görmedim.&quot;
+saat 8           #3   —                        &quot;Saat sekiz gibi.&quot;
+belirtilmemiş    #4   +ver [ali, görünce, selam] &quot;Ali&#x27;yi görünce selam verdim.&quot;
+belirtilmemiş    #7   −gör [ali]               &quot;Hayır, Ali&#x27;yi hiç görmedim zaten.&quot;
+
+=== Memur ===
+belirtilmemiş    #2   —                        &quot;Saat kaçta?&quot;
+belirtilmemiş    #6   —                        &quot;Peki Ali ile konuştunuz mu?&quot;
+
+Not: Çizelge bir tespit değildir. Zaman bağlamdan devralınmaz; &#x27;belirtilmemiş&#x27; satırlar herhangi bir zamana ait olabilir.</pre>
+<p>Testler: <code>python -m unittest testler testler_ekler testler_kabul</code></p>
+<pre>Ran 66 tests in 0.562s
+OK</pre>
+
+<h2>5. Sonraki adımlar</h2>
+<table class=""><thead><tr><th>Sıra</th><th>İş</th><th>Neden</th></tr></thead><tbody><tr><td>1</td><td>İkinci kişi 212 çifti bağımsız etiketlesin: <code>python etiketleme_kiti.py olustur</code>, sonra <code>karsilastir</code></td><td>Ölçümün en büyük zayıflığı bağımsızlık. Kappa 0,6 altındaysa önce kılavuz düzeltilir.</td></tr><tr><td>2</td><td>Başka kişilerden yeni cümle çiftleri ve risk cümleleri (hedef 150–300 çift)</td><td>Hem yeni test seti hem v0.3 için eğitim verisi</td></tr><tr><td>3</td><td>v0.1.2 adayı: evrensel inkâr, yönlü zaman, zaman zarfları, -ama/-eme</td><td>Test v2'nin gösterdiği genel hatalar; ancak yeni test verisiyle ölçülebilir</td></tr><tr><td>4</td><td>v0.3: NumPy ile kelime sayılarına dayalı sınıflandırıcı (önce risk)</td><td>Kelime listesi görülmemiş veride %29 F1; bağlamı göremiyor</td></tr><tr><td>5</td><td>v0.4: NLI-TR ile ön eğitim, kendi verisiyle ince ayar</td><td>Kaçırılan çiftlerin çoğu anlam gerektiriyor</td></tr></tbody></table>
+
+<h2>6. Dosyalar ve izlenebilirlik</h2>
+<p>Depo yerel bir git deposudur. <code>git log</code> sırayı gösterir: v0.1 (zip) → kabul testleri →
+veri v1 + taban ölçümü → kural değişiklikleri → <code>v0.1.1</code> etiketi → test seti v2 → test ölçümü.
+Kayıtlı ölçüm çıktıları <code>olcumler/</code> klasöründedir. Bu belge
+<code>python rapor_olustur.py --pdf</code> ile yeniden üretilir.</p>
+<p class="kucuk">Bütün örnekler kurgusaldır; gerçek kişi, kurum, ad, IBAN veya telefon yoktur.</p>
+</body></html>

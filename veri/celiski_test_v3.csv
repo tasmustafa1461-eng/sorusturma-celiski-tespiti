@@ -1,0 +1,105 @@
+# KURGUSAL veri. Cümleler uydurmadır; gerçek kişi, kurum veya olay değildir. TEST SETİ v3: v0.1.2 kural değişikliklerinden ÖNCE yazıldı ve kaydedildi; kurallar bu dosyaya bakılarak değiştirilmemelidir. Not: yazan, planlanan düzeltmeleri (BULGULAR_test_v2.md) biliyordu.
+id,cumle_1,cumle_2,etiket,kategori,not
+u1,Dün akşam annemlerdeydim.,Dün akşam annemlerde değildim.,celiski,mekansal,
+u2,Geçen pazar Selin'le buluştum.,Geçen pazar Selin'le buluşmadım.,celiski,zamansal,
+u3,Kapıyı ben kilitledim.,Kapıyı kilitlemedim.,celiski,anlamsal,
+u4,Saat yedide işten çıktım.,Saat yedide hâlâ işteydim.,celiski,anlamsal,
+u5,Kerem'i hiç tanımam.,Kerem'le geçen yıl bir düğünde tanıştık.,celiski,anlamsal,
+u6,Cuma günü bankaya gittim.,Cuma günü bankaya gitmedim.,celiski,zamansal,
+u7,O akşam telefonumu kapattım.,O akşam telefonum hep açıktı.,celiski,anlamsal,
+u8,Toplantıya geç kaldım.,Toplantıya tam vaktinde geldim.,celiski,anlamsal,
+u9,Dün sabah Bursa'daydım.,Dün sabah İstanbul'daydım.,celiski,mekansal,
+u10,Paketi kapıcıya verdim.,Paketi kimseye vermedim.,celiski,zamansal,geniş inkâr
+u11,Hafta sonu hiç dışarı çıkmadım.,Cumartesi öğleden sonra parka çıktım.,celiski,zamansal,hafta sonu cumartesiyi kapsar
+u12,Bu sabah Deniz'i aradım.,Bu sabah kimseyi aramadım.,celiski,zamansal,geniş inkâr
+u13,Mektubu ben yazdım.,Mektubu yazan ben değilim.,celiski,anlamsal,
+u14,Arabayı dün yıkattım.,Arabayı aylardır yıkatmadım.,celiski,zamansal,
+u15,Dün gece saat ikide uyuyordum.,Dün gece saat ikide film izliyordum.,celiski,anlamsal,
+u16,Kasaya ben dokunmadım.,Kasayı ben açtım.,celiski,anlamsal,
+u17,Geçen ay Antalya'ya gittim.,Geçen ay hiçbir yere gitmedim.,celiski,zamansal,geniş inkâr
+u18,Dün öğleden sonra kütüphanedeydim.,Dün öğleden sonra kütüphanede değildim.,celiski,mekansal,
+u19,Murat'la hiç konuşmadım.,Murat'la geçen hafta telefonda konuştum.,celiski,zamansal,
+u20,Sabah yedide evden çıktım.,Sabah dokuza kadar evdeydim.,celiski,anlamsal,
+u21,Anahtarı masanın üstünde bıraktım.,Anahtarı yanıma aldım.,celiski,anlamsal,
+u22,Pazartesi işe gitmedim.,"Pazartesi işe gittim, akşama kadar çalıştım.",celiski,zamansal,
+u23,Saat beşte markette değildim.,Saat beşte marketteydim.,celiski,mekansal,
+u24,Kardeşimi o gün görmedim.,Kardeşimi o gün öğlen gördüm.,celiski,zamansal,
+u25,Ceren'e para vermedim.,Ceren'e geçen hafta bin lira verdim.,celiski,zamansal,
+u26,Hiç sigara içmem.,Dün akşam iki sigara içtim.,celiski,anlamsal,
+u27,Dün evden hiç çıkmadım.,Dün öğlen markete çıktım.,celiski,zamansal,
+u28,Toplantı salonuna girmedim.,Toplantı salonuna girip dosyayı aldım.,celiski,anlamsal,
+u29,Bu sabah işe otobüsle geldim.,Bu sabah işe yürüyerek geldim.,celiski,anlamsal,
+u30,Salı akşamı Emre'yle buluştuk.,Salı akşamı Emre'yle buluşmadık.,celiski,zamansal,
+u31,Kimseye mesaj göndermedim.,Dün gece Zeynep'e mesaj gönderdim.,celiski,zamansal,geniş inkâr
+u32,Saat onda okuldaydım.,Saat onda evdeydim.,celiski,mekansal,
+u33,Geçen hafta İzmir'e hiç gitmedim.,Geçen hafta çarşamba İzmir'e gittim.,celiski,zamansal,
+u34,Dün Ahmet'i aradım.,Dün Ahmet'i aramadım.,celiski,zamansal,
+u35,Ofisin anahtarı bende değil.,Ofisin anahtarı bende duruyor.,celiski,anlamsal,
+u36,Dün akşam yemeğe çıkmadım.,Dün akşam arkadaşlarla yemeğe çıktım.,celiski,zamansal,
+u37,Hırsızı görmedim.,Hırsızı arka kapıdan çıkarken gördüm.,celiski,anlamsal,
+u38,Evde yalnızdım.,Evde annemle birlikteydik.,celiski,anlamsal,
+u39,O gün hiç para çekmedim.,O gün bankamatikten para çektim.,celiski,zamansal,
+u40,Bu hafta Elif'le görüşmedim.,Bu hafta Elif'le iki kez görüştük.,celiski,zamansal,
+u41,Sabah onda Kadıköy'deydim.,Sabah onda Beşiktaş'taydım.,celiski,mekansal,
+u42,Dosyayı müdüre gönderdim.,Dosyayı henüz kimseye göndermedim.,celiski,zamansal,geniş inkâr
+u43,Saat üçte toplantıdaydım.,Saat üçte toplantıda yoktum.,celiski,mekansal,
+u44,Ali'yi yıllardır görmüyorum.,Ali'yi geçen ay bir kafede gördüm.,celiski,zamansal,
+u45,Partide Ece'yle dans ettim.,Partide Ece'yle hiç dans etmedim.,celiski,anlamsal,
+u46,Kapı açıktı.,Kapı kilitliydi.,celiski,anlamsal,
+u47,Yarın İstanbul'a gideceğim.,Yarın hiçbir yere gitmeyeceğim.,celiski,zamansal,geniş inkâr
+u48,Perşembe günü evde kaldım.,Perşembe günü evde kalmadım.,celiski,zamansal,
+u49,Dün gece eve yürüyerek döndüm.,Dün gece eve taksiyle döndüm.,celiski,anlamsal,
+u50,Bavulu ben hazırladım.,Bavulu eşim hazırladı.,celiski,anlamsal,
+u51,Bu sabah kahve içmedim.,Bu sabah iki fincan kahve içtim.,celiski,zamansal,
+u52,Dün öğlen Can'la buluştum.,Dün Can'la buluşmadım.,celiski,zamansal,olumsuzun zamanı daha geniş
+u53,Akşam altıda spor salonundaydım.,Akşam altıda spor salonunda değildim.,celiski,mekansal,
+u54,Komşuyla hiç tartışmadım.,Geçen hafta komşuyla tartıştık.,celiski,anlamsal,
+u55,Anneme doğruyu söyledim.,Anneme hiçbir şey söylemedim.,celiski,zamansal,geniş inkâr
+u56,Hiç ehliyetim olmadı.,Ehliyetimi on yıl önce aldım.,celiski,anlamsal,
+u57,Geçen yıl hiç tatile çıkmadım.,Geçen yıl yazın Bodrum'da tatil yaptım.,celiski,anlamsal,
+u58,Dün sabah Ali'yi gördüm.,Dün akşam Ali'yi görmedim.,tutarli,zor_negatif,farklı zaman
+u59,Saat sekizde evdeydim.,Saat onda işteydim.,tutarli,zor_negatif,
+u60,Geçen hafta Ankara'ya gittim.,Bu hafta Ankara'ya gitmedim.,tutarli,zor_negatif,
+u61,Ayşe'yi aradım.,Ayşe'nin annesini aramadım.,tutarli,zor_negatif,tamlama
+u62,Paketi kapıcıya verdim.,Paketi postacıya vermedim.,tutarli,zor_negatif,
+u63,Dün markete gittim.,Dün eczaneye gitmedim.,tutarli,zor_negatif,
+u64,Yarın Bursa'ya gideceğim.,Dün Bursa'ya gitmedim.,tutarli,zor_negatif,
+u65,Toplantıya geldim ama erken çıktım.,Toplantının sonuna kadar kalmadım.,tutarli,anlamsal,
+u66,Kerem'i tanıyorum.,Kerem'in kardeşini tanımıyorum.,tutarli,zor_negatif,tamlama
+u67,Sabah kahvaltı yaptım.,Öğlen yemek yemedim.,tutarli,zor_negatif,
+u68,Arabayı ben sürdüm.,Arabayı ben satın almadım.,tutarli,zor_negatif,
+u69,Dün gece evdeydim.,Dün gece dışarı çıkmadım.,tutarli,mekansal,
+u70,Pazartesi işteydim.,Salı işte değildim.,tutarli,zor_negatif,
+u71,Murat 'seni gördüm' dedi.,Murat'ı görmedim.,tutarli,zor_negatif,aktarma
+u72,Ali'yi gördün mü?,Ali'yi görmedim.,tutarli,zor_negatif,soru
+u73,Mektubu yazdım.,Mektubu göndermedim.,tutarli,zor_negatif,
+u74,Sabah dokuzda bankadaydım.,Sabah onda markette bulundum.,tutarli,zor_negatif,
+u75,Dün sinemaya gittim.,Bugün sinemaya gitmedim.,tutarli,zor_negatif,
+u76,O dün geldi.,O bugün gelmedi.,tutarli,zor_negatif,
+u77,Kapıyı kapattım.,Pencereyi kapatmadım.,tutarli,zor_negatif,
+u78,Kardeşim dün buradaydı.,Ben dün burada değildim.,tutarli,zor_negatif,farklı özne
+u79,Ali'yi parkta görmedim.,Ali'yi markette gördüm.,tutarli,zor_negatif,
+u80,Geçen ay İzmir'deydim.,Bu ay İzmir'de değilim.,tutarli,zor_negatif,
+u81,Elif'le telefonda konuştum.,Elif'le yüz yüze konuşmadım.,tutarli,zor_negatif,
+u82,Evden çıkmadan önce ışıkları kapattım.,Kapıyı kilitlemeyi unuttum.,tutarli,anlamsal,
+u83,Saat ikide Can'ı aradım.,Saat beşte Can'ı aramadım.,tutarli,zor_negatif,
+u84,Toplantıya Ahmet'le gittim.,Ahmet toplantıdan erken çıktı.,tutarli,anlamsal,
+u85,Hiç sigara içmedim.,Sigara kokusunu sevmem.,tutarli,anlamsal,
+u86,Parayı bankaya yatırdım.,Parayı harcamadım.,tutarli,anlamsal,
+u87,Dün akşam yemek yaptım.,Dün akşam bulaşık yıkamadım.,tutarli,zor_negatif,
+u88,Geçen yıl Almanya'ya gittim.,Geçen yıl Fransa'ya gitmedim.,tutarli,zor_negatif,
+u89,Sabah eşimle kahvaltı ettim.,Öğlen eşimle buluşmadım.,tutarli,zor_negatif,
+u90,Ali'yi gördüm.,Ali'yi göreceğim.,tutarli,zor_negatif,
+u91,Dün Ali'yi gördüm.,Ali'yi görmedim.,baglam_yetersiz,zamansal,olumsuzda zaman yok
+u92,Belki Selin'i gördüm.,Selin'i görmedim.,baglam_yetersiz,zor_negatif,tahmin
+u93,Saat sekiz gibi evdeydim.,Saat dokuzda evde değildim.,baglam_yetersiz,zamansal,yakın saatler
+u94,Kardeşimi aradım.,Kardeşimi aramadım.,baglam_yetersiz,zamansal,iki tarafta da zaman yok
+u95,Geçen hafta Mert'le konuştum.,Mert'le hiç konuşmuyorum.,baglam_yetersiz,zamansal,şimdiki durum
+u96,Öğlen yemekteydim.,Öğlen ofisteydim.,baglam_yetersiz,mekansal,yemek ofiste olabilir
+u97,Hafta sonu Bursa'daydım.,Cumartesi Bursa'da değildim.,baglam_yetersiz,zamansal,pazar olabilir
+u98,Dün Zeynep'le buluştum.,Dün akşam Zeynep'le buluşmadım.,baglam_yetersiz,zamansal,olumsuz daha dar
+u99,Telefonumu kaybettim.,Telefonum hep yanımdaydı.,baglam_yetersiz,anlamsal,sonra bulunmuş olabilir
+u100,Ofisteydim.,Ofiste değildim.,baglam_yetersiz,mekansal,zaman yok
+u101,Dün hava çok güzeldi.,Kardeşim yeni bir iş buldu.,ilgisiz,ilgisiz,
+u102,Sabah kahve içtim.,Arabanın lastiği patlamış.,ilgisiz,ilgisiz,
+u103,Kedimiz üç yaşında.,Geçen hafta Ankara'ya gittim.,ilgisiz,ilgisiz,

@@ -1,0 +1,106 @@
+"""Ön işleme: konuşma dosyasını okur, cümlelere ve kelimelere ayırır."""
+import re
+
+
+def kucult(s):
+    # Türkçe büyük İ ve I harfleri Python'un lower() fonksiyonunda yanlış dönüşür, önce düzeltiyoruz
+    return s.replace("İ", "i").replace("I", "ı").lower()
+
+
+def katla(s):
+    """Yalnız ARAMA için: küçük harfe çevirir ve ı/i farkını kaldırır.
+    'IBAN' -> 'iban' (kucult 'ıban' yapardı). Metnin kendisi değiştirilmez."""
+    return kucult(s).replace("ı", "i")
+
+
+SATIR = re.compile(r"^\s*([^:\n]{1,40}?)\s*:\s*(.+?)\s*$")
+TOKEN = re.compile(r"[a-zçğıöşüâîû0-9]+(?:['’][a-zçğıöşüâîû]+)?")
+
+# Bunlardan sonra gelen nokta cümle sonu değildir ("Dr. Ali geldi.").
+KISALTMALAR = {
+    "dr", "prof", "doç", "doc", "yrd", "uzm", "op", "av", "sn", "bkz", "vb", "vs", "no", "nu",
+    "mah", "cad", "sok", "sk", "apt", "bşk", "müd", "alb", "yzb", "tğm", "ütğm", "bnb", "kur",
+    "org", "gen", "st", "hz", "ord", "öğr", "gör", "arş", "ecz", "tel", "örn",
+}
+_SON = re.compile(r"[.!?…]+")
+
+
+def cumlelere_ayir(metin):
+    """Metni cümlelere böler. Kısaltma ('Dr.'), tek harf ('A. Kaya') ve sıra sayısından sonra
+    küçük harfle devam eden ('3. kattaydım') noktalarda bölmez."""
+    metin = metin.strip()
+    parcalar, bas = [], 0
+    for m in _SON.finditer(metin):
+        son = m.end()
+        if son < len(metin) and not metin[son].isspace():
+            continue                      # "10.30", "a.b" gibi
+        if son >= len(metin):
+            break
+        if m.group() == ".":
+            once = re.search(r"(\w+)$", metin[bas:m.start()])
+            kelime = once.group(1) if once else ""
+            sonraki = metin[son:].lstrip()[:1]
+            if kucult(kelime) in KISALTMALAR or (len(kelime) == 1 and kelime.isalpha()):
+                continue
+            if kelime.isdigit() and sonraki.islower():
+                continue
+        parcalar.append(metin[bas:son].strip())
+        bas = son
+    parcalar.append(metin[bas:].strip())
+    return [p for p in parcalar if p]
+
+
+def konusma_oku_ayrintili(metin):
+    """'Konuşmacı: cümle' satırlarını okur.
+    Dönüş: (konusma, atlanan)
+      konusma: [{'sira': 1, 'konusmaci': 'Tanık', 'cumle': '...'}, ...]
+      atlanan: [(satır_no, satır), ...]  biçime uymadığı için okunmayan satırlar
+    '#' ile başlayan satırlar yorum sayılır, boş satırlar atlanır (bunlar uyarı üretmez)."""
+    sonuc, atlanan = [], []
+    for no, satir in enumerate(metin.splitlines(), 1):
+        if not satir.strip() or satir.lstrip().startswith("#"):
+            continue
+        m = SATIR.match(satir)
+        if not m:
+            atlanan.append((no, satir.strip()))
+            continue
+        konusmaci, icerik = m.group(1).strip(), m.group(2)
+        for c in cumlelere_ayir(icerik):
+            sonuc.append({"sira": len(sonuc) + 1, "konusmaci": konusmaci, "cumle": c})
+    return sonuc, atlanan
+
+
+def konusma_oku(metin):
+    """konusma_oku_ayrintili() ile aynı, yalnız konuşma listesini döndürür."""
+    return konusma_oku_ayrintili(metin)[0]
+
+
+def dosya_oku(yol):
+    """Dosyayı okur. Dönüş: (metin, uyarı ya da None).
+    UTF-8 değilse Türkçe Windows kodlamasıyla (cp1254) okur ve bunu açıkça söyler."""
+    with open(yol, "rb") as f:
+        ham = f.read()
+    try:
+        return ham.decode("utf-8-sig"), None
+    except UnicodeDecodeError:
+        pass
+    try:
+        return ham.decode("cp1254"), ("Uyarı: dosya UTF-8 değil; Türkçe Windows kodlamasıyla (cp1254) "
+                                      "okundu. Harfler bozuk görünüyorsa dosyayı UTF-8 olarak kaydedin.")
+    except UnicodeDecodeError:
+        raise SystemExit(f"Hata: '{yol}' okunamadı. Dosya UTF-8 ya da Windows-1254 kodlamasında değil. "
+                         "Not Defteri'nde 'Farklı Kaydet' > Kodlama: UTF-8 seçip yeniden deneyin.")
+
+
+def kelimelere_ayir(cumle):
+    """Küçük harfe çevirir, kesme işaretinden sonrasını atar (Ali'yi -> ali)."""
+    return [t.split("'")[0].split("’")[0] for t in TOKEN.findall(kucult(cumle))]
+
+
+def kelimeler_ekli(cumle):
+    """Kesme işaretinden sonraki eki de verir: "Ali'nin" -> ('ali', 'nin'), "gördüm" -> ('gördüm', '')."""
+    sonuc = []
+    for t in TOKEN.findall(kucult(cumle)):
+        parca = re.split(r"['’]", t, maxsplit=1)
+        sonuc.append((parca[0], parca[1] if len(parca) > 1 else ""))
+    return sonuc
