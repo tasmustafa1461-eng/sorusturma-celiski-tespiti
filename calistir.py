@@ -1,12 +1,15 @@
-"""Kullanım:  python calistir.py [konusma_dosyasi.txt] [--maskesiz]
+"""Kullanım:  python calistir.py [konusma_dosyasi.txt] [--maskesiz] [--ai]
 
 Dosya biçimi: her satır 'Konuşmacı: cümle...'  ('#' ile başlayan satırlar yorumdur).
 Kişisel numaralar (IBAN, kart, TC kimlik no, telefon, e-posta) işlemden ÖNCE maskelenir;
---maskesiz bunu kapatır. Hiçbir şey bilgisayarın dışına gönderilmez.
+--maskesiz bunu kapatır.
+--ai verilmediği sürece hiçbir şey bilgisayarın dışına gönderilmez; --ai verildiğinde
+maskelenmiş metin Gemini API anlamsal katmanına gönderilir (GEMINI_API_KEY gerekir).
 """
 import os
 import sys
 
+from anlamsal import anlamsal_analiz
 from celiski import celiskileri_bul
 from duzeltme import etiketle
 from maskeleme import maskele
@@ -21,7 +24,8 @@ NOT = ("Not: Bu çıktı delil değildir. Olası tutarsızlık, yalan anlamına 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     maskesiz = "--maskesiz" in argv
-    argv = [a for a in argv if a != "--maskesiz"]
+    ai_acik = "--ai" in argv
+    argv = [a for a in argv if a not in ("--maskesiz", "--ai")]
     if argv and argv[0] in ("-h", "--help", "/?"):
         print(__doc__)
         return
@@ -69,6 +73,31 @@ def main(argv=None):
         print(f"\n#{r['sira']} [{r['seviye']}] {r['konusmaci']}: \"{r['cumle']}\"")
         for ad, k in r["kaliplar"]:
             print(f"      ↳ {ad}: \"{k}\"")
+
+    if ai_acik:
+        print("\n=== YAPAY ZEKÂ (ANLAMSAL) ANALİZİ ===")
+        if maskesiz:
+            print("Uyarı: --maskesiz ve --ai birlikte kullanıldı; kişisel veriler maskelenmeden gönderiliyor.")
+        try:
+            ai_sonuc = anlamsal_analiz(konusma)
+        except RuntimeError as e:
+            print(f"Yapay zekâ katmanı çalıştırılamadı: {e}")
+        else:
+            ai_tut = ai_sonuc["tutarsizliklar"]
+            ai_risk = ai_sonuc["riskler"]
+            print(f"Model: {ai_sonuc['model']} | Olası tutarsızlık: {len(ai_tut)} | Riskli cümle: {len(ai_risk)}")
+            if not ai_tut:
+                print("Anlamsal tutarsızlık bulunamadı.")
+            for i, c in enumerate(ai_tut, 1):
+                print(f"\n{i}) {c['etiket'].upper()} | güç: {c['guc'].upper()}  [{c['konusmaci']}]")
+                print(f"   #{c['ifade_a']['sira']}: \"{c['ifade_a']['cumle']}\"")
+                print(f"   #{c['ifade_b']['sira']}: \"{c['ifade_b']['cumle']}\"")
+                print(f"   Gerekçe: {c['gerekce']}")
+            if ai_risk:
+                print(f"\n-- Anlamsal Riskli Kalıplar ({len(ai_risk)}) --")
+                for r in ai_risk:
+                    print(f"\n#{r['sira']} [{r['seviye']}] {r['konusmaci']}: \"{r['cumle']}\"")
+                    print(f"      ↳ {r['kategori']}: {r['neden']}")
 
     print(f"\n{NOT}")
 
