@@ -171,6 +171,10 @@ def zaman_kelimelerden(kel):
         elif z["saat"] is None and _kok(sonraki, {"buçuk"}) and (SAAT_SOZ.get(k) or _sayi_kok(k)):
             s = SAAT_SOZ.get(k) or _sayi_kok(k)
             z["saat"] = s + 0.5; parcalar.append(f"{k} buçuk")
+        elif z["saat"] is None and any(k == ad for ad, _ in DILIMLER) and sonraki:
+            s = _sayi_kok(sonraki) or (SAAT_SOZ.get(_kok(sonraki, set(SAAT_SOZ)) or "") if sonraki.endswith(("da", "de", "ta", "te")) else None)
+            if s and 1 <= s <= 24:
+                z["saat"] = float(s); parcalar.append(f"saat {s}")
     z["metin"] = ", ".join(dict.fromkeys(parcalar)) or None
     return z
 

@@ -1,0 +1,118 @@
+{
+  "aciklama": "Saf Python sembolik mantık bilgi tabanı (yapay zekâsız). Durumlar -> etkiler, eylemler -> ön koşullar.",
+  "sayisal_kosullar": [
+    {
+      "ad": "yüksek sıcaklık",
+      "desen": "(\\d+(?:[.,]\\d+)?)\\s*(?:derece|°c|°)",
+      "operator": ">=",
+      "esik": 20,
+      "etki": {"kar": false},
+      "gerekce": "{deger} derece sıcaklıkta karlı ortam oluşamaz"
+    },
+    {
+      "ad": "donma sıcaklığı",
+      "desen": "(-\\d+|0)\\s*(?:derece|°c|°)",
+      "operator": "<=",
+      "esik": 0,
+      "etki": {"hava_sicak": false},
+      "gerekce": "{deger} derece sıcaklıkta sıcak hava olamaz"
+    }
+  ],
+  "durumlar": [
+    {
+      "ifade": ["kurak", "kuraklık", "kavurucu sıcak", "çöl sıcağı", "kar yok", "hiç kar yağmadı"],
+      "etki": {"kar": false},
+      "gerekce": "kurak / karsız ortam beyanı"
+    },
+    {
+      "ifade": ["elektrikler kesik", "elektrik kesik", "elektrik yok", "elektrikler gitti", "elektrik kesildi", "elektrik kesintisi"],
+      "etki": {"elektrik": false},
+      "gerekce": "elektrik kesintisi beyanı"
+    },
+    {
+      "ifade": ["internet yok", "internet kesik", "internetim yok", "internetsiz", "internet gitti", "bağlantı yok"],
+      "etki": {"internet": false},
+      "gerekce": "internet bağlantısı yok beyanı"
+    },
+    {
+      "ifade": ["sular kesik", "su kesik", "su yok", "sular gitti", "su kesildi"],
+      "etki": {"su": false},
+      "gerekce": "su kesintisi beyanı"
+    },
+    {
+      "ifade": ["telefonum kapalı", "telefon kapalı", "şarjım bitti", "şarjı bitti", "telefonum yok"],
+      "etki": {"telefon_acik": false},
+      "gerekce": "telefonun kapalı/ulaşılamaz olması beyanı"
+    },
+    {
+      "ifade": ["hiç param yok", "param yok", "parasızım", "beş parasız", "cüzdanım boş", "hesabımda para yok"],
+      "etki": {"para": false},
+      "gerekce": "hiç para olmaması beyanı"
+    },
+    {
+      "ifade": ["ayağım kırık", "bacağım kırık", "yürüyemiyorum", "yataktan kalkamıyorum"],
+      "etki": {"yuruyebilir": false},
+      "gerekce": "hareket kısıtlılığı beyanı"
+    },
+    {
+      "ifade": ["zifiri karanlık", "hiçbir şey görünmüyordu", "göz gözü görmüyordu", "ışıklar tamamen kapalı"],
+      "etki": {"gorus_net": false},
+      "gerekce": "görüşün mümkün olmadığı karanlık beyanı"
+    },
+    {
+      "ifade": ["kapı kilitli", "kapı içeriden kilitli", "kapı açılmıyordu"],
+      "etki": {"kapi_acik": false},
+      "gerekce": "kapının kilitli/kapalı olması beyanı"
+    }
+  ],
+  "gereksinimler": [
+    {
+      "kosul": "kar",
+      "beklenen": true,
+      "eylemler": ["kayak", "kardan adam", "kartopu", "kızak", "snowboard"],
+      "aciklama": "karlı ortam gerektiren etkinlik"
+    },
+    {
+      "kosul": "elektrik",
+      "beklenen": true,
+      "eylemler": ["televizyon", "fırın", "çamaşır makinesi", "bulaşık makinesi", "ütü", "elektrikli süpürge", "klima", "asansör", "mikrodalga"],
+      "aciklama": "elektrik gerektiren cihaz/etkinlik"
+    },
+    {
+      "kosul": "internet",
+      "beklenen": true,
+      "eylemler": ["çevrimiçi", "online", "canlı yayın", "görüntülü ara", "video izle", "youtube", "whatsapp", "instagram", "zoom"],
+      "aciklama": "internet bağlantısı gerektiren işlem"
+    },
+    {
+      "kosul": "su",
+      "beklenen": true,
+      "eylemler": ["duş al", "banyo yap", "çamaşır yıka", "bulaşık yıka"],
+      "aciklama": "su gerektiren işlem"
+    },
+    {
+      "kosul": "telefon_acik",
+      "beklenen": true,
+      "eylemler": ["telefonumdan ara", "telefondan ara", "mesaj attım", "mesaj gönderdim", "telefonla konuş", "konum attım", "konum gönderdim"],
+      "aciklama": "açık telefon gerektiren eylem"
+    },
+    {
+      "kosul": "para",
+      "beklenen": true,
+      "eylemler": ["satın al", "nakit öde", "alışveriş yap", "ısmarla"],
+      "aciklama": "para gerektiren harcama"
+    },
+    {
+      "kosul": "yuruyebilir",
+      "beklenen": true,
+      "eylemler": ["koşuya çık", "koştum", "maraton", "futbol oyna", "dağa tırman"],
+      "aciklama": "sağlıklı yürüyebilme gerektiren etkinlik"
+    },
+    {
+      "kosul": "gorus_net",
+      "beklenen": true,
+      "eylemler": ["yüzünü net gör", "plakasını net gör", "plakasını oku", "yüzünü açıkça gör"],
+      "aciklama": "net görüş gerektiren tanıklık"
+    }
+  ]
+}

@@ -26,19 +26,26 @@ SERT = set("fstkçşhp")
 _DORTLU = {"a": "ı", "ı": "ı", "e": "i", "i": "i", "o": "u", "u": "u", "ö": "ü", "ü": "ü"}
 
 _GECMIS = re.compile(r"([dt])([ıiuü])(m|n|k|nız|niz|nuz|nüz|lar|ler)?$")
+_MIS_TEK = re.compile(r"m([ıiuü])ş(ım|im|um|üm|sın|sin|sun|sün|ız|iz|uz|üz|sınız|siniz|sunuz|sünüz|lar|ler)?$")
 _SIMDIKI = re.compile(r"([ıiuü])yor(um|sun|uz|sunuz|lar)?$")
 _GELECEK = re.compile(r"(y?)([ae])(?:cak|cek|cağ|ceğ)(ım|im|sın|sin|ız|iz|sınız|siniz|lar|ler)?$")
+_GENIS_OLUMSUZ = re.compile(r"m([ae])(m|yız|yiz|zsın|zsin|zsınız|zsiniz|z|zlar|zler)$")
 _KISI = {
-    None: "3t", "m": "1t", "um": "1t", "ım": "1t", "im": "1t",
-    "n": "2t", "sun": "2t", "sın": "2t", "sin": "2t",
-    "k": "1ç", "uz": "1ç", "ız": "1ç", "iz": "1ç",
-    "nız": "2ç", "niz": "2ç", "nuz": "2ç", "nüz": "2ç", "sunuz": "2ç", "sınız": "2ç", "siniz": "2ç",
+    None: "3t", "m": "1t", "um": "1t", "ım": "1t", "im": "1t", "üm": "1t",
+    "n": "2t", "sun": "2t", "sın": "2t", "sin": "2t", "sün": "2t",
+    "k": "1ç", "uz": "1ç", "ız": "1ç", "iz": "1ç", "üz": "1ç", "yız": "1ç", "yiz": "1ç",
+    "nız": "2ç", "niz": "2ç", "nuz": "2ç", "nüz": "2ç", "sunuz": "2ç", "sınız": "2ç", "siniz": "2ç", "sünüz": "2ç",
     "lar": "3ç", "ler": "3ç",
+    "z": "3t", "zsın": "2t", "zsin": "2t", "zsınız": "2ç", "zsiniz": "2ç", "zlar": "3ç", "zler": "3ç",
 }
 _MIS = re.compile(r"m[ıiuü]ş$")
 _YETERLILIK = re.compile(r"y?[ae]bil$")
 _SIFAT = re.compile(r"(?:s[ıiuü]z|[gk][ıiuü]n|l[ıiuü]k)$")
-ADLAR = {"yardım", "yurdum", "derdim", "mardin", "fındık", "kadın", "kedi", "kedim"}
+ADLAR = {
+    "yardım", "yurdum", "derdim", "mardin", "fındık", "kadın", "kedi", "kedim",
+    "namaz", "pekmez", "elmam", "firmam", "sinemam", "dolmam", "sarmam", "kremam", "düğmem", "çizmem",
+    "altmış", "yetmiş", "gümüş", "kamış", "yemiş", "geçmiş", "dolmuş",
+}
 DISLA = {"değil", "yok", "var"}          # "değildim, yoktum, vardı": yer/varlık bildirir
 TEK_HARF = {"y", "d"}                     # "yiyor" (ye), "diyor" (de)
 
@@ -88,8 +95,26 @@ def cozumle(token):
     """'sulamadım' -> {'anahtar': 'sul', 'olumlu': False, 'zaman': 'geçmiş', 'kisi': '1t'}; değilse None."""
     if token in ADLAR:
         return None
-    for ad in ("şimdiki", "gelecek", "geçmiş"):
-        desen = {"geçmiş": _GECMIS, "şimdiki": _SIMDIKI, "gelecek": _GELECEK}[ad]
+    for ad in ("şimdiki", "gelecek", "geçmiş", "mış", "geniş_olumsuz"):
+        if ad == "geniş_olumsuz":
+            m = _GENIS_OLUMSUZ.search(token)
+            if not m or m.start() < 2:
+                continue
+            govde = token[:m.start()]
+            ek_unlu, kisi_eki = m.group(1), m.group(2)
+            if (ek_unlu == "a" and kisi_eki in ("yiz", "zsin", "zsiniz", "zler")) or (
+                    ek_unlu == "e" and kisi_eki in ("yız", "zsın", "zsınız", "zlar")):
+                continue
+            u = _son_unlu(govde)
+            if u is None or _ikili(u) != ek_unlu:
+                continue
+            if (len(govde) > 3 and govde[-2] == "y" and govde[-1] in "ae" and govde[-3] in UNLU
+                    and len(anahtar(govde[:-2])) >= 2):
+                govde = govde[:-2]
+            if not _gecerli_govde(govde, token[:m.start()], "geniş"):
+                continue
+            return {"anahtar": anahtar(govde), "olumlu": False, "zaman": "geniş", "kisi": _KISI[kisi_eki]}
+        desen = {"geçmiş": _GECMIS, "şimdiki": _SIMDIKI, "gelecek": _GELECEK, "mış": _MIS_TEK}[ad]
         m = desen.search(token)
         if not m or m.start() == 0:
             continue
@@ -101,6 +126,10 @@ def cozumle(token):
             if u is None or _DORTLU[u] != m.group(2):
                 continue
             kisi = m.group(3)
+        elif ad == "mış":
+            if u is None or _DORTLU[u] != m.group(1):
+                continue
+            kisi = m.group(2)
         elif ad == "şimdiki":
             if kalan[-1] in UNLU or (u is not None and _DORTLU[u] != m.group(1)):
                 continue
@@ -116,7 +145,8 @@ def cozumle(token):
         govde, olumlu = _olumsuz_soy(kalan, ad == "şimdiki")
         if not _gecerli_govde(govde, kalan, ad):
             continue
-        return {"anahtar": anahtar(govde), "olumlu": olumlu, "zaman": ad, "kisi": _KISI[kisi]}
+        zaman = "geçmiş" if ad == "mış" else ad
+        return {"anahtar": anahtar(govde), "olumlu": olumlu, "zaman": zaman, "kisi": _KISI[kisi]}
     return None
 
 
