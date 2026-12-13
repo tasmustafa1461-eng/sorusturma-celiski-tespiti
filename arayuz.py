@@ -7,6 +7,7 @@ Kullanım:
 Yalnızca 127.0.0.1 üzerinde dinler. Yapay zekâ kutucuğu işaretlenmediği sürece
 hiçbir metin bilgisayarın dışına gönderilmez.
 """
+import base64
 import datetime
 import html
 import json
@@ -19,7 +20,7 @@ from anlamsal import anlamsal_analiz
 from celiski import tum_celiskileri_bul, zaman_cizelgesi_olustur
 from duzeltme import etiketle
 from maskeleme import maskele
-from on_isleme import konusma_oku_ayrintili, tutanak_oku
+from on_isleme import docx_metin_oku, konusma_oku_ayrintili, tutanak_oku
 from risk import konusmayi_tara
 
 UYARI_NOTU = (
@@ -42,13 +43,13 @@ Tek başımaydım, maske takmadım ve yanımda bıçak yoktu.
 Herhangi bir suretle silah yoktu."""
 
 
-def analiz_et(metin, maskele_acik=True, ai_acik=False):
+def analiz_et(metin, maskele_acik=True, ai_acik=False, kisi_adlari=None):
     """Metni analiz edip arayüz ve HTML rapor için yapılandırılmış sözlük döndürür."""
     ham_metin = metin or ""
     sayac = {}
     islenen = ham_metin
     if maskele_acik:
-        islenen, sayac = maskele(islenen)
+        islenen, sayac = maskele(islenen, kisi_adlari=kisi_adlari)
 
     konusma = tutanak_oku(islenen)
     if not konusma:
@@ -262,10 +263,10 @@ ANA_SAYFA_HTML = f"""<!DOCTYPE html>
 <main>
   <div class="panel">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
-      <span style="font-size:13px; color:#cbd5e1;">Delil, Görgü Tanığı ve Şüpheli ifadelerini yapıştırın veya birden fazla <code>.txt</code> tutanak dosyası seçin:</span>
+      <span style="font-size:13px; color:#cbd5e1;">Delil, Görgü Tanığı ve Şüpheli ifadelerini yapıştırın veya birden fazla <code>.txt</code> / <code>.docx</code> tutanak dosyası seçin:</span>
       <label class="dosya-btn">
-        + Tutanak / Delil Dosyası Yükle (.txt)
-        <input id="dosyaSec" type="file" accept=".txt" multiple style="display:none">
+        + Tutanak / Delil Dosyası Yükle (.txt, .docx)
+        <input id="dosyaSec" type="file" accept=".txt,.docx" multiple style="display:none">
       </label>
     </div>
     <textarea id="metin" placeholder="Kamera Kaydı: ...&#10;Görgü Tanığı: ...&#10;Şüpheli: ..."></textarea>
@@ -304,7 +305,23 @@ document.getElementById('dosyaSec').onchange = async (e) => {{
   if (!dosyalar.length) return;
   const parcalar = [];
   for (const d of dosyalar) {{
-    const icerik = await d.text();
+    let icerik = '';
+    if (d.name.toLowerCase().endsWith('.docx')) {{
+      const buf = await d.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      const r = await fetch('/api/dosya_oku', {{
+        method: 'POST',
+        headers: {{'Content-Type': 'application/json'}},
+        body: JSON.stringify({{ad: d.name, b64: btoa(bin)}}),
+      }});
+      const j = await r.json();
+      if (j.hata) {{ alert(d.name + ': ' + j.hata); continue; }}
+      icerik = j.metin || '';
+    }} else {{
+      icerik = await d.text();
+    }}
     parcalar.push('# Dosya: ' + d.name + '\\n' + icerik.trim());
   }}
   const alan = document.getElementById('metin');
@@ -452,6 +469,15 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
             self._gonder(404, "text/plain; charset=utf-8", b"Bulunamadi")
 
     def do_POST(self):
+        if self.path == "/api/dosya_oku":
+            try:
+                istek = self._json_oku()
+                ham = base64.b64decode(istek.get("b64", ""))
+                metin = docx_metin_oku(ham)
+                self._gonder(200, "application/json; charset=utf-8", json.dumps({"metin": metin}, ensure_ascii=False).encode("utf-8"))
+            except Exception as e:
+                self._gonder(400, "application/json; charset=utf-8", json.dumps({"hata": str(e)}, ensure_ascii=False).encode("utf-8"))
+            return
         if self.path not in ("/api/analiz", "/api/rapor"):
             self._gonder(404, "text/plain; charset=utf-8", b"Bulunamadi")
             return
@@ -461,6 +487,7 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
                 istek.get("metin", ""),
                 maskele_acik=bool(istek.get("maskele", True)),
                 ai_acik=bool(istek.get("ai", False)),
+                kisi_adlari=istek.get("kisi_adlari"),
             )
         except Exception as e:
             self._gonder(400, "application/json; charset=utf-8", json.dumps({"hata": str(e)}, ensure_ascii=False).encode("utf-8"))

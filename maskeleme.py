@@ -50,8 +50,9 @@ def tckn_gecerli(n):
     return d[9] == on and d[10] == sum(d[:10]) % 10
 
 
-def maskele(metin):
-    """Döndürür: (maskelenmiş metin, {etiket: adet})."""
+def maskele(metin, kisi_adlari=None):
+    """Döndürür: (maskelenmiş metin, {etiket: adet}).
+    kisi_adlari verilirse (ör. ['Ahmet', 'Yılmaz']) bu adlar ekleriyle birlikte [KİŞİ] yapılır."""
     sayac = {}
 
     def degistir(desen, etiket, kontrol=None):
@@ -72,6 +73,14 @@ def maskele(metin):
     degistir(TELEFON, "TELEFON")
     degistir(PLAKA, "PLAKA")
     degistir(ADRES, "ADRES")
+    if kisi_adlari:
+        temiz = sorted({a.strip() for a in kisi_adlari if a and len(a.strip()) >= 3}, key=len, reverse=True)
+        if temiz:
+            ad_desen = re.compile(
+                r"\b(?:" + "|".join(re.escape(a) for a in temiz) + r")(?:['’][a-zçğıöşü]+)?\b",
+                re.IGNORECASE,
+            )
+            degistir(ad_desen, "KİŞİ")
     return metin, sayac
 
 

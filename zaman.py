@@ -11,6 +11,9 @@ Bu modül şunları da tanır ve sıralanabilir bir anahtar üretir:
 Bilinen sınır: zaman bağlamdan devralınmaz. "Saat sekiz gibi." cümlesi önceki
 "Dün akşam" cümlesine bağlanmaz; gün bilgisi boş kalır.
 """
+import datetime
+import re
+
 from on_isleme import kelimelere_ayir
 
 GORELI_GUN = {"evvelsi": -2, "dün": -1, "bugün": 0, "yarın": 1}
@@ -76,6 +79,8 @@ def anahtar_metni(anahtar):
             parca.append(f"{_hafta_on_eki(deger[0])}hafta {GUN_ADLARI[deger[1]]}")
         elif tur == "hafta kısmı":
             parca.append(f"{_hafta_on_eki(deger[1])}hafta {deger[0]}")
+        elif tur == "takvim":
+            parca.append(f"{deger[0]}-{deger[1]:02d}-{deger[2]:02d}")
         else:
             parca.append(f"{deger[1]} {AYLAR[deger[0] - 1]}")
     if dilim:
@@ -87,6 +92,43 @@ def anahtar_metni(anahtar):
 
 def _hafta_on_eki(ofset):
     return "" if ofset is None else "bu " if ofset == 0 else "geçen "
+
+
+_TARIH_ISO = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})$")
+_TARIH_TR = re.compile(r"^(\d{1,2})[./](\d{1,2})[./](\d{4})$")
+
+
+def _tarih_coz(metin):
+    """'2026-12-13' veya '13.12.2026' biçiminden datetime.date döndürür; geçersizse None."""
+    if not metin:
+        return None
+    s = str(metin).strip()
+    m = _TARIH_ISO.match(s)
+    if m:
+        try:
+            return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            return None
+    m = _TARIH_TR.match(s)
+    if m:
+        try:
+            return datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        except ValueError:
+            return None
+    return None
+
+
+def goreliyi_sabitle(anahtar, ifade_tarihi):
+    """İfade tarihi biliniyorsa ('göreli', -1) gibi göreli günü mutlak ('takvim', (Y, A, G)) gününe çevirir."""
+    if anahtar is None or not ifade_tarihi:
+        return anahtar
+    gun, dilim, saat = anahtar
+    if gun and gun[0] == "göreli":
+        baz = _tarih_coz(ifade_tarihi)
+        if baz is not None:
+            hedef = baz + datetime.timedelta(days=gun[1])
+            return (("takvim", (hedef.year, hedef.month, hedef.day)), dilim, saat)
+    return anahtar
 
 
 def gun_kapsar(genis, dar):

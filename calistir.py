@@ -1,6 +1,6 @@
-"""Kullanım:  python calistir.py [dosya1.txt dosya2.txt ...] [--maskesiz] [--ai]
+"""Kullanım:  python calistir.py [dosya1.txt dosya2.docx ...] [--maskesiz] [--ai]
 
-Dosya biçimi: her satır 'Konuşmacı: cümle...' veya çok satırlı paragraf ('#' ile başlayanlar yorum).
+Dosya biçimi: .txt veya .docx; her satır 'Konuşmacı: cümle...' veya çoklu dosyada çok satırlı paragraf.
 Desteklenen roller: Şüpheli/Sanık, Görgü Tanığı/Tanık/Mağdur, Delil/Kamera/PTS/HTS/Kriminal.
 Kişisel veriler (IBAN, kart, TC kimlik no, telefon, e-posta, plaka, adres) işlemden ÖNCE maskelenir;
 --maskesiz bunu kapatır.

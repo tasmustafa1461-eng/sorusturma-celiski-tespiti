@@ -1,4 +1,4 @@
-# sorusturma-celiski-tespiti (v1.1)
+# sorusturma-celiski-tespiti (v1.2)
 
 Polis soruşturmalarında **delil, görgü tanığı, şüpheli ifadeleri ve tutanak bulgularını**
 özel kişisel veri sızdırmadan ve tamamen **çevrimdışı (saf Python)** olarak karşılaştıran,
@@ -14,7 +14,7 @@ Python 3.9 veya üstü yeterlidir. Ek kütüphane gerekmez. Proje klasöründe b
 ```
 py -3 arayuz.py                                       # yerel web arayüzü (127.0.0.1:8765) + HTML rapor
 py -3 calistir.py                                     # örnek ifade
-py -3 calistir.py delil.txt tanik.txt supheli.txt     # çoklu tutanak/delil karşılaştırma
+py -3 calistir.py delil.txt tanik.docx supheli.txt    # çoklu .txt/.docx tutanak/delil karşılaştırma
 py -3 calistir.py dosyam.txt --maskesiz               # kişisel veri maskelemesini kapatır
 py -3 calistir.py dosyam.txt --ai                     # isteğe bağlı Gemini anlamsal katman (yalnız kurgusal test)
 py -3 cizelge.py dosyam.txt                           # konuşmacı zaman çizelgesi (inceleme yardımı)
@@ -28,19 +28,21 @@ py -3 -m unittest testler testler_ekler testler_kabul testler_v012 testler_kit t
 - **Görgü Tanığı:** `Görgü Tanığı`, `Tanık`, `Mağdur`, `Müşteki`, `Şikayetçi`
 - **Şüpheli:** `Şüpheli`, `Sanık`, `Zanlı`, `Fail`
 
-Çok satırlı paragraf tutanakları ve `# Tarih: YYYY-AA-GG` başlıkları desteklenir. Resmî tutanak dili
-(`müşahade ettim`, `ikametimdeydim`, `ikametimden çıkmadım`, `silahlıydı`) otomatik tanınır;
-*"duyduğuma göre / bana söylediler"* gibi ikinci el duyum cümleleri `DÜŞÜK` güç ve `[not: duyum ifadesi]`
-etiketiyle ayrılır.
+Çok satırlı paragraf tutanakları, **`.docx` (Word) dosyaları** ve `# Tarih: YYYY-AA-GG` başlıkları desteklenir.
+İfade tarihi verildiğinde `"dün"`, `"evvelsi gün"` gibi göreli zamanlar mutlak takvim gününe sabitlenir.
+Resmî ve dağınık tutanak dili (`müşahade ettim`, `ikametimdeydim`, `saat 22 sularında`, `yanlızdım`, `cıkmadım`)
+otomatik tanınır; *"duyduğuma göre / bana söylediler"* gibi ikinci el duyum cümleleri `DÜŞÜK` güç ve
+`[not: duyum ifadesi]` etiketiyle ayrılır. `Şüpheli (Ahmet Yılmaz)` gibi parantez içi özel adlar tanık
+cümlelerindeki kişi adlarıyla eşleştirilir; büyük şehir ve yaygın ilçe/semt adları alibi karşılaştırmasına dahildir.
 
 **Kişisel veri.** IBAN, kart numarası (Luhn kontrollü), TC kimlik no (kontrol haneli), telefon,
-e-posta, **araç plakası (`[PLAKA]`)** ve **açık adres (`[ADRES]`)** varsayılan olarak işlemden önce
-maskelenir. `--ai` verilmediği sürece hiçbir veri bilgisayarın dışına gönderilmez.
+e-posta, **araç plakası (`[PLAKA]`)**, **açık adres (`[ADRES]`)** ve isteğe bağlı verilen kişi adları (`[KİŞİ]`)
+işlemden önce maskelenir. `--ai` verilmediği sürece hiçbir veri bilgisayarın dışına gönderilmez.
 
 **Karşılaştırma kategorileri:**
 1. **Delil ↔ İfade Çelişkileri:** Maddi delil/bulgu (Kamera, PTS, HTS, Kriminal) ile şüpheli/tanık ifadeleri arasındaki alibi, araç, maske, silah ve kişi sayısı çelişkileri.
-2. **Tanık ↔ Şüpheli Çelişkileri:** Görgü tanığı ile şüpheli arasındaki alibi/yer-zaman, eşkal, silah, refakat ve eylem çelişkileri.
-3. **Çapraz İfade Farkları:** Farklı tanıklar (`tanık1 ↔ tanık2`) arasındaki eşkal/olay detayı farkları.
+2. **Tanık ↔ Şüpheli Çelişkileri:** Görgü tanığı ile şüpheli arasındaki alibi/yer-zaman, kişi adı referanslı konum, eşkal, silah, refakat ve eylem çelişkileri.
+3. **Çapraz İfade Farkları & Suç Ortağı Çelişkileri:** Farklı tanıklar (`tanık1 ↔ tanık2`) arasındaki eşkal farkları ve farklı şüpheliler (`Şüpheli1 ↔ Şüpheli2`) arasındaki birliktelik/ortak alibi çelişkileri.
 4. **Kendi-İçi Tutarsızlıklar:** Aynı konuşmacının kendi ifadeleri arasındaki zamansal, mekânsal, mantıksal (`bilgi_tabani.json`) ve eylem çelişkileri.
 5. **Zaman Çizelgesi:** Tüm dosya ve rollerdeki saatli kayıtların kronolojik listesi.
 

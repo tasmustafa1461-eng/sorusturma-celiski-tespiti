@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+import zipfile
 
 import celiski
 import maskeleme
@@ -189,6 +190,71 @@ class TestSorusturmaIfadeAnalizi(unittest.TestCase):
         self.assertEqual(len(cizelge), 3)
         self.assertEqual(cizelge[0]["zaman_metni"], "20:00-23:00")
         self.assertEqual(cizelge[1]["zaman_metni"], "22:15")
+
+    def test_farkli_tarihli_ifadelerde_dun_ayrimi(self):
+        # 10 Aralık'taki "dün" (9 Aralık) ile 15 Aralık'taki "dün" (14 Aralık) çakışmamalı
+        farkli_gunler = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün evdeydim.", "ifade_tarihi": "2026-12-10"},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün parktaydım.", "ifade_tarihi": "2026-12-15"},
+        ]
+        self.assertEqual(len(celiski.celiskileri_bul(farkli_gunler)), 0)
+
+        # 10 Aralık'taki "dün" (9 Aralık) ile 11 Aralık'taki "evvelsi gün" (9 Aralık) aynı gün -> çelişki!
+        ayni_gun = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün bankaya gittim.", "ifade_tarihi": "2026-12-10"},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Evvelsi gün bankaya gitmedim.", "ifade_tarihi": "2026-12-11"},
+        ]
+        self.assertEqual(len(celiski.celiskileri_bul(ayni_gun)), 1)
+
+    def test_kisi_adi_eslestirme_ve_opsiyonel_ad_maskeleme(self):
+        konusma = [
+            {"sira": 1, "konusmaci": "Görgü Tanığı", "cumle": "Dün saat 22:00'de Ahmet'i bankada gördüm."},
+            {"sira": 2, "konusmaci": "Şüpheli (Ahmet Yılmaz)", "cumle": "Dün 20:00 ile 23:00 arası evdeydim."},
+        ]
+        ts = celiski.tanik_supheli_celiskileri_bul(konusma)
+        self.assertTrue(any("alibi çelişkisi" in x["gerekce"] for x in ts))
+
+        maskeli, sayac = maskeleme.maskele("Ahmet'i bankada gördüm.", kisi_adlari=["Ahmet"])
+        self.assertIn("[KİŞİ]", maskeli)
+        self.assertEqual(sayac.get("KİŞİ"), 1)
+
+    def test_docx_dosyasi_okuma_sifir_kurulum(self):
+        xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            '<w:body>'
+            '<w:p><w:r><w:t>Şüpheli: Dün evdeydim.</w:t></w:r></w:p>'
+            '<w:p><w:r><w:t>Görgü Tanığı: Dün onu bankada gördüm.</w:t></w:r></w:p>'
+            '</w:body></w:document>'
+        )
+        with tempfile.TemporaryDirectory() as d:
+            yol = os.path.join(d, "tutanak.docx")
+            with zipfile.ZipFile(yol, "w") as zf:
+                zf.writestr("word/document.xml", xml.encode("utf-8"))
+            metin, uyari = on_isleme.dosya_oku(yol)
+            self.assertIsNone(uyari)
+            self.assertIn("Şüpheli: Dün evdeydim.", metin)
+            self.assertIn("Görgü Tanığı: Dün onu bankada gördüm.", metin)
+
+    def test_suc_ortagi_alibi_ve_birliktelik_celiskisi(self):
+        konusma = [
+            {"sira": 1, "konusmaci": "Şüpheli1 (Ali)", "cumle": "Dün saat 22:00'de Veli ile parktaydık, birlikteydik."},
+            {"sira": 2, "konusmaci": "Şüpheli2 (Veli)", "cumle": "Dün 20:00 ile 23:00 arası evdeydim, tek başımaydım."},
+        ]
+        capraz = celiski.capraz_celiskileri_bul(konusma)
+        gerekceler = " ".join(x["gerekce"] for x in capraz)
+        self.assertIn("suç ortağı birliktelik", gerekceler)
+        self.assertIn("suç ortağı alibi", gerekceler)
+
+    def test_ilce_semt_ve_daginik_tutanak_dili(self):
+        konusma = [
+            {"sira": 1, "konusmaci": "Kamera Kaydı", "cumle": "Dün saat 22 sularında Kadıköy önünde görüntülendi, elinde bıcak vardı."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün 20:00 ile 23:00 arası Çankaya'daydım, yanlızdım ve hiç dışarı cıkmadım, bıçak yoktu."},
+        ]
+        di = celiski.delil_celiskileri_bul(konusma)
+        gerekceler = " ".join(x["gerekce"] for x in di)
+        self.assertIn("delil-alibi çelişkisi", gerekceler)
+        self.assertIn("bıçak", gerekceler)
 
 
 if __name__ == "__main__":

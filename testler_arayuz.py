@@ -1,8 +1,11 @@
 """Yerel web arayüzü (arayuz.py) birim ve HTTP uçtan uca testleri (ağ dışı, 127.0.0.1)."""
+import base64
+import io
 import json
 import threading
 import unittest
 import urllib.request
+import zipfile
 from http.server import HTTPServer
 
 import arayuz
@@ -61,6 +64,24 @@ class TestYerelArayuz(unittest.TestCase):
                 self.assertIn("sorusturma_raporu.html", r.headers.get("Content-Disposition", ""))
                 rapor_html = r.read().decode("utf-8")
                 self.assertIn("Zaman Çizelgesi", rapor_html)
+
+            # 4) POST /api/dosya_oku (.docx base64)
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as zf:
+                zf.writestr(
+                    "word/document.xml",
+                    b'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                    b'<w:body><w:p><w:r><w:t>Tanik: Merhaba</w:t></w:r></w:p></w:body></w:document>',
+                )
+            docx_istek = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/dosya_oku",
+                data=json.dumps({"ad": "a.docx", "b64": base64.b64encode(buf.getvalue()).decode("ascii")}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(docx_istek, timeout=5) as r:
+                self.assertEqual(r.status, 200)
+                self.assertEqual(json.loads(r.read().decode("utf-8"))["metin"], "Tanik: Merhaba")
         finally:
             sunucu.shutdown()
             sunucu.server_close()

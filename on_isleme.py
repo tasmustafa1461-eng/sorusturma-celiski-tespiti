@@ -1,6 +1,9 @@
 """Ön işleme: konuşma dosyasını okur, cümlelere ve kelimelere ayırır."""
+import io
 import os
 import re
+import xml.etree.ElementTree as ET
+import zipfile
 
 
 def kucult(s):
@@ -58,16 +61,26 @@ def konusma_oku_ayrintili(metin):
       atlanan: [(satır_no, satır), ...]  biçime uymadığı için okunmayan satırlar
     '#' ile başlayan satırlar yorum sayılır, boş satırlar atlanır (bunlar uyarı üretmez)."""
     sonuc, atlanan = [], []
+    aktif_tarih = None
     for no, satir in enumerate(metin.splitlines(), 1):
-        if not satir.strip() or satir.lstrip().startswith("#"):
+        s_strip = satir.strip()
+        if not s_strip:
+            continue
+        if s_strip.startswith("#"):
+            m_t = _TARIH_YORUM.match(s_strip)
+            if m_t:
+                aktif_tarih = m_t.group(1).strip()
             continue
         m = SATIR.match(satir)
         if not m:
-            atlanan.append((no, satir.strip()))
+            atlanan.append((no, s_strip))
             continue
         konusmaci, icerik = m.group(1).strip(), m.group(2)
         for c in cumlelere_ayir(icerik):
-            sonuc.append({"sira": len(sonuc) + 1, "konusmaci": konusmaci, "cumle": c})
+            kayit = {"sira": len(sonuc) + 1, "konusmaci": konusmaci, "cumle": c}
+            if aktif_tarih:
+                kayit["ifade_tarihi"] = aktif_tarih
+            sonuc.append(kayit)
     return sonuc, atlanan
 
 
@@ -140,11 +153,34 @@ def coklu_dosya_oku(yollar, maskele_fn=None):
     return konusma, uyarilar, toplam_sayac
 
 
+def docx_metin_oku(ham_bytes):
+    """Word (.docx) belgesinin ham baytlarından ek kütüphane olmadan düz metin çıkarır."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(ham_bytes)) as zf:
+            xml_veri = zf.read("word/document.xml")
+    except (zipfile.BadZipFile, KeyError) as e:
+        raise ValueError(f"Geçerli bir .docx belgesi değil: {e}") from e
+    kok = ET.fromstring(xml_veri)
+    paragraflar = []
+    for p in kok.iter():
+        if p.tag.endswith("}p"):
+            parcalar = [t.text for t in p.iter() if t.tag.endswith("}t") and t.text]
+            satir = "".join(parcalar).strip()
+            if satir:
+                paragraflar.append(satir)
+    return "\n".join(paragraflar)
+
+
 def dosya_oku(yol):
-    """Dosyayı okur. Dönüş: (metin, uyarı ya da None).
+    """Dosyayı (.txt veya .docx) okur. Dönüş: (metin, uyarı ya da None).
     UTF-8 değilse Türkçe Windows kodlamasıyla (cp1254) okur ve bunu açıkça söyler."""
     with open(yol, "rb") as f:
         ham = f.read()
+    if yol.lower().endswith(".docx"):
+        try:
+            return docx_metin_oku(ham), None
+        except ValueError as e:
+            raise SystemExit(f"Hata: '{yol}' okunamadı ({e}).")
     try:
         return ham.decode("utf-8-sig"), None
     except UnicodeDecodeError:
