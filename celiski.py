@@ -563,7 +563,10 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
                       "olumlu": True, "kip": "genel", "kisi": "ortak", "baglam": set(), **ortak})
     elif (any(k.startswith("maskesiz") for k in sozler)
           or any(sozler[j].startswith("yüz") and j + 1 < len(sozler) and sozler[j + 1].startswith("açık") for j in range(len(sozler)))
-          or (any(k.startswith("maske") for k in sozler) and any(x in ("yok", "yoktu") for x in sozler))):
+          or (any(k.startswith("maske") for k in sozler) and (
+              any(x in ("yok", "yoktu") for x in sozler)
+              or any((eylem_ayrintili(x) or {}).get("olumlu") is False for x in sozler)
+          ))):
         ekler.append({"tur": "eskal", "anahtar": "maske", "deger": "yüzü açık",
                       "olumlu": True, "kip": "genel", "kisi": "ortak", "baglam": set(), **ortak})
 
@@ -600,10 +603,44 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
     return ekler
 
 
+_DUYUM_KALIPLARI = (
+    "duydum ki", "duyduğuma göre", "bana söylediler", "bana söyledi", "söylediğine göre",
+    "anlattığına göre", "söylentilere göre", "rivayete göre", "başkasından duydum",
+    "bildiğim kadarıyla", "aktardığına göre", "dediğine göre",
+)
+
+_TUTANAK_DEGISIM = (
+    (re.compile(r"\bmüşah[ae]de\s+ettim\b", re.IGNORECASE), "gördüm"),
+    (re.compile(r"\bmüşah[ae]de\s+edildi\b", re.IGNORECASE), "görüldü"),
+    (re.compile(r"\btespit\s+ettim\b", re.IGNORECASE), "gördüm"),
+    (re.compile(r"\bikametimdeydim\b", re.IGNORECASE), "evdeydim"),
+    (re.compile(r"\bikametimden\s+çıkmadım\b", re.IGNORECASE), "evden çıkmadım"),
+    (re.compile(r"\bherhangi\s+bir\s+suretle\b", re.IGNORECASE), "hiç"),
+    (re.compile(r"\bsilahlıydı\b", re.IGNORECASE), "silah vardı"),
+    (re.compile(r"\bsilahsızdı\b", re.IGNORECASE), "silah yoktu"),
+    (re.compile(r"\bbıçaklıydı\b", re.IGNORECASE), "bıçak vardı"),
+)
+
+
+def duyum_ifadesi_mi(cumle):
+    """Cümle ikinci el duyum/aktarım içeriyor mu ('duyduğuma göre', 'bana söylediler')?"""
+    c = kucult(cumle)
+    return any(k in c for k in _DUYUM_KALIPLARI)
+
+
+def _tutanak_norm(cumle):
+    """Resmî tutanak ifadelerini motorun anladığı eşdeğer günlük biçime normalleştirir."""
+    s = cumle
+    for desen, yerine in _TUTANAK_DEGISIM:
+        s = desen.sub(yerine, s)
+    return s
+
+
 def iddialari_cikar(cumle):
     """Cümleden iddiaları çıkarır. Her iddia: tur, anahtar, olumlu, baglam, zaman, kip, kisi, yan."""
     if iddia_cikarilmaz(cumle):
         return []
+    cumle = _tutanak_norm(cumle)
     iddialar, onceki_zaman = [], None
     cumle_kucuk = kucult(cumle)
     saat_aralik = _saat_araligi_bul(cumle_kucuk)
@@ -933,10 +970,36 @@ _ESKAL_ETIKET = {
 }
 
 
+def konusmaci_rolu(ad):
+    """Konuşmacı etiketinden soruşturma rolünü döndürür: 'delil', 'şüpheli', 'tanık' veya 'genel'."""
+    a = konusmaci_anahtari(ad)
+    if any(k in a for k in ("delil", "bulgu", "kamera", "kgys", "hts", "pts", "baz", "rapor", "adli", "kriminal", "olay yeri", "kayıt", "kayit")):
+        return "delil"
+    if any(k in a for k in ("şüpheli", "supheli", "sanık", "sanik", "zanlı", "zanli", "fail")):
+        return "şüpheli"
+    if any(k in a for k in ("tanık", "tanik", "görgü", "gorgu", "mağdur", "magdur", "müşteki", "musteki", "şikayetçi", "sikayetci")):
+        return "tanık"
+    return "genel"
+
+
+def _tanik_supheli_cifti_mi(ad_a, ad_b):
+    return {konusmaci_rolu(ad_a), konusmaci_rolu(ad_b)} == {"tanık", "şüpheli"}
+
+
+def _duyum_uygula(guc, gerekce, cumle_a, cumle_b):
+    """İfadelerden biri duyumsa gücü 'düşük'e çeker ve gerekçeye not düşer."""
+    if duyum_ifadesi_mi(cumle_a) or duyum_ifadesi_mi(cumle_b):
+        return "düşük", gerekce + " [not: duyum ifadesi]"
+    return guc, gerekce
+
+
 def capraz_celiskileri_bul(konusma):
-    """Farklı konuşmacılar (örn. tanık1 <-> tanık2) arasındaki eşkal ve olay detayı farklarını bulur."""
+    """Farklı konuşmacılar (örn. tanık1 <-> tanık2) arasındaki eşkal ve olay detayı farklarını bulur.
+    Tanık <-> Şüpheli ve Delil <-> İfade çiftleri kendi özel fonksiyonlarında işlenir."""
     iddialar = []
     for s in konusma:
+        if konusmaci_rolu(s["konusmaci"]) == "delil":
+            continue
         anahtar = konusmaci_anahtari(s["konusmaci"])
         for iddia in iddialari_cikar(s["cumle"]):
             if iddia["tur"] == "eskal" or (iddia["tur"] == "durum" and iddia["anahtar"].startswith("silah:")):
@@ -946,6 +1009,8 @@ def capraz_celiskileri_bul(konusma):
     sonuc, gorulen = [], set()
     for a, b in combinations(iddialar, 2):
         if a["kisi_anahtar"] == b["kisi_anahtar"]:
+            continue
+        if _tanik_supheli_cifti_mi(a["kisi_adi"], b["kisi_adi"]):
             continue
         if a["tur"] != b["tur"] or a["anahtar"] != b["anahtar"]:
             continue
@@ -970,10 +1035,11 @@ def capraz_celiskileri_bul(konusma):
         if k in gorulen:
             continue
         gorulen.add(k)
+        guc, gerekce = _duyum_uygula("yüksek", gerekce, a["cumle"], b["cumle"])
         sonuc.append({
             "konusmaci": f'{a["kisi_adi"]} ↔ {b["kisi_adi"]}',
             "tur": tur_ad,
-            "guc": "yüksek",
+            "guc": guc,
             "gerekce": gerekce,
             "ifade_a": {"sira": a["sira"], "konusmaci": a["kisi_adi"], "cumle": a["cumle"]},
             "ifade_b": {"sira": b["sira"], "konusmaci": b["kisi_adi"], "cumle": b["cumle"]},
@@ -982,9 +1048,301 @@ def capraz_celiskileri_bul(konusma):
     return sonuc
 
 
+_UCUNCU_KISI_ISARET = ("onu", "şüpheli", "sanık", "zanlı", "fail", "adam", "şahs", "kişi", "onları")
+
+
+def _tanik_yer_iddialari(iddia, cumle):
+    """Tanığın cümlesinden şüpheli/olay konumunu ifade eden yer anahtarlarını çıkarır."""
+    if iddia["tur"] == "yer" and iddia["olumlu"] and iddia["kisi"].startswith("3"):
+        return [iddia["anahtar"]]
+    if iddia["tur"] == "eylem" and iddia["olumlu"] and iddia["anahtar"] in ("gör", "git", "gel", "gir", "çık", "kaç", "uğra"):
+        if iddia["anahtar"] == "gör":
+            c_kucuk = kucult(cumle)
+            if not any(i in c_kucuk for i in _UCUNCU_KISI_ISARET):
+                return []
+        elif not iddia["kisi"].startswith("3"):
+            return []
+        return sorted(b for b in iddia["baglam"] if b in BILINEN_MEKANLAR)
+    return []
+
+
+def _zaman_cakismasi_var_mi(a, b):
+    """İki farklı yer iddiası aynı kesin zamanda, saat aralığında veya bütün süre kapsamında çakışıyor mu?"""
+    za, zb = a["zaman"], b["zaman"]
+    if za is not None and zb is not None and za == zb:
+        return True, "aynı zaman diliminde"
+    if a.get("aralik") and zb and zb[2] is not None:
+        if a["aralik"][0] <= zb[2] <= a["aralik"][1] and (za is None or za[0] is None or zb[0] is None or za[0] == zb[0]):
+            return True, "saat aralığı içinde"
+    if b.get("aralik") and za and za[2] is not None:
+        if b["aralik"][0] <= za[2] <= b["aralik"][1] and (za is None or za[0] is None or zb[0] is None or za[0] == zb[0]):
+            return True, "saat aralığı içinde"
+    if (a.get("butun") or b.get("butun")) and (
+        zaman_iliskisi(zb, za) is not None if a.get("butun") else zaman_iliskisi(za, zb) is not None
+    ):
+        return True, "bütün süre boyunca başka yerde olma ile"
+    return False, ""
+
+
+def tanik_supheli_celiskileri_bul(konusma):
+    """Görgü tanığı/mağdur ifadeleri ile şüpheli ifadeleri arasındaki alibi, eşkal, silah,
+    refakat ve eylem çelişkilerini bulur."""
+    tanik_iddialar, supheli_iddialar = [], []
+    for s in konusma:
+        rol = konusmaci_rolu(s["konusmaci"])
+        if rol not in ("tanık", "şüpheli"):
+            continue
+        hedef = tanik_iddialar if rol == "tanık" else supheli_iddialar
+        for iddia in iddialari_cikar(s["cumle"]):
+            iddia.update(sira=s["sira"], kisi_adi=s["konusmaci"], cumle=s["cumle"])
+            hedef.append(iddia)
+
+    if not tanik_iddialar or not supheli_iddialar:
+        return []
+
+    sonuc, gorulen = [], set()
+
+    def ekle(t, s, tur_ad, guc, gerekce, anahtar_id):
+        a, b = (t, s) if t["sira"] <= s["sira"] else (s, t)
+        k = (a["sira"], b["sira"], anahtar_id)
+        if k in gorulen:
+            return
+        gorulen.add(k)
+        guc, gerekce = _duyum_uygula(guc, gerekce, t["cumle"], s["cumle"])
+        sonuc.append({
+            "konusmaci": f'{t["kisi_adi"]} ↔ {s["kisi_adi"]}',
+            "tur": tur_ad,
+            "guc": guc,
+            "gerekce": gerekce,
+            "ifade_a": {"sira": a["sira"], "konusmaci": a["kisi_adi"], "cumle": a["cumle"]},
+            "ifade_b": {"sira": b["sira"], "konusmaci": b["kisi_adi"], "cumle": b["cumle"]},
+        })
+
+    for t in tanik_iddialar:
+        t_yerler = _tanik_yer_iddialari(t, t["cumle"])
+        for s in supheli_iddialar:
+            uyumlu_zaman = zaman_uyumlu(t["zaman"], s["zaman"]) or _zaman_cakismasi_var_mi(t, s)[0]
+
+            # 1) Eşkal farkı (maske, araç türü/rengi, kişi sayısı)
+            if t["tur"] == "eskal" and s["tur"] == "eskal" and t["anahtar"] == s["anahtar"]:
+                if t["deger"] != s["deger"] and uyumlu_zaman:
+                    etiket = _ESKAL_ETIKET.get(t["anahtar"], t["anahtar"])
+                    ekle(t, s, "tanik_supheli_eskal", "yüksek",
+                         f'tanık-şüpheli farkı ({etiket}): {t["kisi_adi"]} "{t["deger"]}", {s["kisi_adi"]} "{s["deger"]}" diyor',
+                         f'eskal:{t["anahtar"]}')
+
+            # 2) Silah / bıçak varlığı
+            if (t["tur"] == "durum" and s["tur"] == "durum"
+                    and t["anahtar"].startswith("silah:") and t["anahtar"] == s["anahtar"]):
+                if t["olumlu"] != s["olumlu"] and uyumlu_zaman:
+                    nesne = t["anahtar"].split(":", 1)[1]
+                    dt = "var" if t["olumlu"] else "yok"
+                    ds = "var" if s["olumlu"] else "yok"
+                    ekle(t, s, "tanik_supheli_durum", "yüksek",
+                         f'tanık-şüpheli farkı ({nesne}): {t["kisi_adi"]} "{dt}", {s["kisi_adi"]} "{ds}" diyor',
+                         t["anahtar"])
+
+            # 3) Yalnızlık / kişi sayısı çelişkisi (şüpheli "yalnızdım", tanık "2+ kişiydiler")
+            if (t["tur"] == "eskal" and t["anahtar"] == "kisi_sayisi" and int(t["deger"]) >= 2
+                    and s["tur"] == "refakat" and not s["olumlu"] and uyumlu_zaman):
+                ekle(t, s, "tanik_supheli_refakat", "yüksek",
+                     f'tanık-şüpheli farkı (refakat): {t["kisi_adi"]} "{t["deger"]} kişi" derken {s["kisi_adi"]} yalnız olduğunu söylüyor',
+                     "refakat:kisi_sayisi")
+
+            # 4) Alibi / Mekân çelişkisi
+            if t_yerler and s["tur"] == "yer" and s["kisi"] == "1t":
+                for yer_t in t_yerler:
+                    if not s["olumlu"]:
+                        zk = zaman_iliskisi(t["zaman"], s["zaman"])
+                        if zk is None:
+                            continue
+                        if s["anahtar"] == yer_t:
+                            ekle(t, s, "tanik_supheli_alibi", "yüksek",
+                                 f'alibi çelişkisi: {t["kisi_adi"]} "{yer_t}" konumunu belirtirken {s["kisi_adi"]} orada olmadığını/gitmediğini söylüyor',
+                                 f"alibi:{yer_t}")
+                        elif s.get("kaynak") == "cikmadi" and yer_t not in IC_MEKANLAR:
+                            ekle(t, s, "tanik_supheli_alibi", "yüksek",
+                                 f'alibi çelişkisi: {t["kisi_adi"]} "{yer_t}" konumunu belirtirken {s["kisi_adi"]} dışarı/evden çıkmadığını söylüyor',
+                                 f"alibi:cikmadi:{yer_t}")
+                    elif s["anahtar"] != yer_t:
+                        cakisir, neden = _zaman_cakismasi_var_mi(t, s)
+                        if cakisir:
+                            ekle(t, s, "tanik_supheli_alibi", "yüksek",
+                                 f'alibi çelişkisi ({neden}): {t["kisi_adi"]} "{yer_t}" konumunu belirtirken {s["kisi_adi"]} "{s["anahtar"]}" konumunda olduğunu söylüyor',
+                                 f"alibi:{yer_t}:{s['anahtar']}")
+
+            # 5) Eylem inkârı (tanık 3. kişi olumlu <-> şüpheli 1. kişi olumsuz)
+            if (t["tur"] == "eylem" and s["tur"] == "eylem"
+                    and t["olumlu"] and not s["olumlu"]
+                    and t["kisi"].startswith("3") and s["kisi"] == "1t"):
+                zk = zaman_iliskisi(t["zaman"], s["zaman"])
+                if zk is not None and kip_uyumlu(t, s):
+                    bt = _baglam_genislet(t["baglam"])
+                    bs = _baglam_genislet(s["baglam"])
+                    if _eylem_eslesir(t["anahtar"], s["anahtar"], bt, bs):
+                        ortak = bt & bs
+                        evrensel = s.get("evrensel", False)
+                        if (ortak or evrensel) and not (bs - bt):
+                            guc = "yüksek" if zk == "eşit" else "orta"
+                            detay = f' ({", ".join(sorted(ortak))})' if ortak else ""
+                            ekle(t, s, "tanik_supheli_eylem", guc,
+                                 f'eylem çelişkisi: {t["kisi_adi"]} "{t["anahtar"]}"{detay} eylemini anlatırken {s["kisi_adi"]} bunu inkâr ediyor',
+                                 f'eylem:{t["anahtar"]}')
+
+    sonuc.sort(key=lambda x: (x["ifade_a"]["sira"], x["ifade_b"]["sira"]))
+    return sonuc
+
+
+def _delil_yerleri_cikar(cumle):
+    """Maddi delil/bulgu cümlesinden bilinen mekân veya şehir/yer adlarını çıkarır."""
+    sozler = [govde(k) for k, _ in kelimeler_ekli(_tutanak_norm(cumle))]
+    yerler = sorted({s for s in sozler if s in BILINEN_MEKANLAR})
+    return yerler
+
+
+def delil_celiskileri_bul(konusma):
+    """Maddi delil/bulgu kayıtları (Kamera, PTS, HTS, Kriminal, Olay Yeri) ile
+    şüpheli veya tanık ifadeleri arasındaki alibi, eşkal, silah ve refakat çelişkilerini bulur."""
+    delil_satirlar, ifade_iddialar = [], []
+    for s in konusma:
+        rol = konusmaci_rolu(s["konusmaci"])
+        iddialar = iddialari_cikar(s["cumle"])
+        if rol == "delil":
+            c_kucuk = kucult(_tutanak_norm(s["cumle"]))
+            saat_noktali = _saat_noktali_bul(c_kucuk)
+            saat_aralik = _saat_araligi_bul(c_kucuk)
+            z = zaman_anahtari(zaman_kelimelerden([k for k, _ in kelimeler_ekli(c_kucuk)]))
+            if saat_noktali is not None:
+                z = (z[0], z[1], saat_noktali) if z else (None, None, saat_noktali)
+            delil_satirlar.append({
+                "sira": s["sira"],
+                "kisi_adi": s["konusmaci"],
+                "cumle": s["cumle"],
+                "zaman": z,
+                "aralik": saat_aralik,
+                "butun": False,
+                "yerler": _delil_yerleri_cikar(s["cumle"]),
+                "iddialar": iddialar,
+            })
+        elif rol in ("şüpheli", "tanık"):
+            for iddia in iddialar:
+                iddia.update(sira=s["sira"], kisi_adi=s["konusmaci"], cumle=s["cumle"], rol=rol)
+                ifade_iddialar.append(iddia)
+
+    if not delil_satirlar or not ifade_iddialar:
+        return []
+
+    sonuc, gorulen = [], set()
+
+    def ekle(d_satir, f_iddia, tur_ad, guc, gerekce, anahtar_id):
+        a = {"sira": d_satir["sira"], "konusmaci": d_satir["kisi_adi"], "cumle": d_satir["cumle"]}
+        b = {"sira": f_iddia["sira"], "konusmaci": f_iddia["kisi_adi"], "cumle": f_iddia["cumle"]}
+        if a["sira"] > b["sira"]:
+            a, b = b, a
+        k = (a["sira"], b["sira"], anahtar_id)
+        if k in gorulen:
+            return
+        gorulen.add(k)
+        guc, gerekce = _duyum_uygula(guc, gerekce, d_satir["cumle"], f_iddia["cumle"])
+        sonuc.append({
+            "konusmaci": f'{d_satir["kisi_adi"]} ↔ {f_iddia["kisi_adi"]}',
+            "tur": tur_ad,
+            "guc": guc,
+            "gerekce": gerekce,
+            "ifade_a": a,
+            "ifade_b": b,
+        })
+
+    for d in delil_satirlar:
+        for f in ifade_iddialar:
+            # 1) Delil <-> Şüpheli alibi / konum çelişkisi
+            if d["yerler"] and f["rol"] == "şüpheli" and f["tur"] == "yer" and f["kisi"] == "1t":
+                for yer_d in d["yerler"]:
+                    if not f["olumlu"]:
+                        zk = zaman_iliskisi(d["zaman"], f["zaman"])
+                        if zk is None:
+                            continue
+                        if f["anahtar"] == yer_d:
+                            ekle(d, f, "delil_ifade_alibi", "yüksek",
+                                 f'delil-alibi çelişkisi: {d["kisi_adi"]} "{yer_d}" konumunu kaydederken {f["kisi_adi"]} orada olmadığını söylüyor',
+                                 f"delil_alibi:{yer_d}")
+                        elif f.get("kaynak") == "cikmadi" and yer_d not in IC_MEKANLAR:
+                            ekle(d, f, "delil_ifade_alibi", "yüksek",
+                                 f'delil-alibi çelişkisi: {d["kisi_adi"]} "{yer_d}" konumunu kaydederken {f["kisi_adi"]} dışarı/evden çıkmadığını söylüyor',
+                                 f"delil_alibi:cikmadi:{yer_d}")
+                    elif f["anahtar"] != yer_d:
+                        cakisir, neden = _zaman_cakismasi_var_mi(d, f)
+                        if cakisir:
+                            ekle(d, f, "delil_ifade_alibi", "yüksek",
+                                 f'delil-alibi çelişkisi ({neden}): {d["kisi_adi"]} "{yer_d}" konumunu kaydederken {f["kisi_adi"]} "{f["anahtar"]}" konumunda olduğunu söylüyor',
+                                 f"delil_alibi:{yer_d}:{f['anahtar']}")
+
+            # 2) Delil <-> İfade eşkal, silah ve refakat çelişkisi
+            for di in d["iddialar"]:
+                uyumlu_zaman = zaman_uyumlu(di["zaman"], f["zaman"]) or _zaman_cakismasi_var_mi(di, f)[0]
+                if not uyumlu_zaman:
+                    continue
+                if di["tur"] == "eskal" and f["tur"] == "eskal" and di["anahtar"] == f["anahtar"] and di["deger"] != f["deger"]:
+                    etiket = _ESKAL_ETIKET.get(di["anahtar"], di["anahtar"])
+                    ekle(d, f, "delil_ifade_eskal", "yüksek",
+                         f'delil-ifade farkı ({etiket}): {d["kisi_adi"]} "{di["deger"]}", {f["kisi_adi"]} "{f["deger"]}" diyor',
+                         f'delil_eskal:{di["anahtar"]}')
+                if (di["tur"] == "durum" and f["tur"] == "durum"
+                        and di["anahtar"].startswith("silah:") and di["anahtar"] == f["anahtar"]
+                        and di["olumlu"] != f["olumlu"]):
+                    nesne = di["anahtar"].split(":", 1)[1]
+                    dd = "var" if di["olumlu"] else "yok"
+                    df = "var" if f["olumlu"] else "yok"
+                    ekle(d, f, "delil_ifade_durum", "yüksek",
+                         f'delil-ifade farkı ({nesne}): {d["kisi_adi"]} "{dd}", {f["kisi_adi"]} "{df}" diyor',
+                         f'delil_{di["anahtar"]}')
+                if (di["tur"] == "eskal" and di["anahtar"] == "kisi_sayisi" and int(di["deger"]) >= 2
+                        and f["tur"] == "refakat" and not f["olumlu"]):
+                    ekle(d, f, "delil_ifade_refakat", "yüksek",
+                         f'delil-ifade farkı (refakat): {d["kisi_adi"]} "{di["deger"]} kişi" tespit ederken {f["kisi_adi"]} yalnız olduğunu söylüyor',
+                         "delil_refakat:kisi_sayisi")
+
+    sonuc.sort(key=lambda x: (x["ifade_a"]["sira"], x["ifade_b"]["sira"]))
+    return sonuc
+
+
+def zaman_cizelgesi_olustur(konusma):
+    """Konuşma ve delil kayıtlarından saat/zaman bilgisi taşıyan satırları kronolojik sıralar."""
+    kayitlar = []
+    for s in konusma:
+        c_kucuk = kucult(_tutanak_norm(s["cumle"]))
+        saat = _saat_noktali_bul(c_kucuk)
+        aralik = _saat_araligi_bul(c_kucuk)
+        z = zaman_anahtari(zaman_kelimelerden([k for k, _ in kelimeler_ekli(c_kucuk)]))
+        if saat is None and aralik is None and z is None:
+            continue
+        if aralik is not None:
+            saat_metin = f"{int(aralik[0]):02d}:{int((aralik[0]%1)*60):02d}-{int(aralik[1]):02d}:{int((aralik[1]%1)*60):02d}"
+            sira_saat = aralik[0]
+        elif saat is not None:
+            saat_metin = f"{int(saat):02d}:{int((saat%1)*60):02d}"
+            sira_saat = saat
+        else:
+            saat_metin = anahtar_metni(z)
+            sira_saat = 99.0
+        kayitlar.append({
+            "sira": s["sira"],
+            "rol": konusmaci_rolu(s["konusmaci"]),
+            "konusmaci": s["konusmaci"],
+            "zaman_metni": saat_metin,
+            "sira_saat": sira_saat,
+            "cumle": s["cumle"],
+            "kaynak_dosya": s.get("kaynak_dosya"),
+        })
+    kayitlar.sort(key=lambda x: (x["sira_saat"], x["sira"]))
+    return kayitlar
+
+
 def tum_celiskileri_bul(konusma):
-    """Hem kendi-içi hem çapraz (tanıklar arası) çelişkileri ayrı anahtarlarla döndürür."""
+    """Kendi-içi, delil-ifade, tanık-şüpheli ve çapraz (tanıklar arası) çelişkileri döndürür."""
     return {
         "kendi_ici": celiskileri_bul(konusma),
+        "delil_ifade": delil_celiskileri_bul(konusma),
+        "tanik_supheli": tanik_supheli_celiskileri_bul(konusma),
         "capraz": capraz_celiskileri_bul(konusma),
     }

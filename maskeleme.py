@@ -3,7 +3,8 @@
 Gerçek bir döküm üzerinde çalışmadan ÖNCE çalıştırılır. Bilgisayarında çalışır,
 hiçbir yere bir şey göndermez. Şunları etiketle değiştirir:
   IBAN -> [IBAN], kart numarası (Luhn kontrollü) -> [KART],
-  TC kimlik no (kontrol haneli) -> [TCKN], telefon -> [TELEFON], e-posta -> [E-POSTA]
+  TC kimlik no (kontrol haneli) -> [TCKN], telefon -> [TELEFON], e-posta -> [E-POSTA],
+  araç plakası -> [PLAKA], açık adres -> [ADRES]
 
 Bilinen sınır: kişi adlarını (Ali, Veli) maskelemez; bunun için ad tanıma gerekir.
 
@@ -19,6 +20,16 @@ KART = re.compile(r"(?<!\d)(?:\d{4}[\s-]?){3}\d{4}(?!\d)")
 TCKN = re.compile(r"(?<!\d)[1-9]\d{10}(?!\d)")
 TELEFON = re.compile(r"(?<![\d+])(?:\+90[\s-]?|0)?\(?[2-5]\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)")
 EPOSTA = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
+# Türk araç plakası: 01-81 il kodu + 1-3 büyük harf + 2-4 rakam (örn. 34 ABC 123, 06 A 1234)
+PLAKA = re.compile(r"\b(?:0[1-9]|[1-7]\d|8[01])\s?[A-Z]{1,3}\s?\d{2,4}\b")
+# Açık adres parçası: büyük harfle başlayan "... Mahallesi ... Sokak/Cadde ... No: 12"
+ADRES = re.compile(
+    r"\b(?:[A-ZÇĞİÖŞÜ][a-zçğıöşü0-9]+\s+){1,3}"
+    r"(?:Mahallesi|Mah\.|Caddesi|Cad\.|Bulvarı|Blv\.|Sokağı|Sokak|Sok\.|Sk\.)"
+    r"(?:[\s,]+(?:[A-ZÇĞİÖŞÜ][a-zçğıöşü0-9]+\s+){0,3}"
+    r"(?:Caddesi|Cad\.|Bulvarı|Blv\.|Sokağı|Sokak|Sok\.|Sk\.|Apt\.|Apartmanı|Sitesi))*"
+    r"(?:[\s,]+(?:No|Nu|Daire|Kat|D)\.?\s*:?\s*\d+(?:/\d+)?)*"
+)
 
 
 def luhn_gecerli(numara):
@@ -59,6 +70,8 @@ def maskele(metin):
     degistir(KART, "KART", luhn_gecerli)
     degistir(TCKN, "TCKN", tckn_gecerli)
     degistir(TELEFON, "TELEFON")
+    degistir(PLAKA, "PLAKA")
+    degistir(ADRES, "ADRES")
     return metin, sayac
 
 

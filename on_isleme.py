@@ -1,4 +1,5 @@
 """Ön işleme: konuşma dosyasını okur, cümlelere ve kelimelere ayırır."""
+import os
 import re
 
 
@@ -73,6 +74,70 @@ def konusma_oku_ayrintili(metin):
 def konusma_oku(metin):
     """konusma_oku_ayrintili() ile aynı, yalnız konuşma listesini döndürür."""
     return konusma_oku_ayrintili(metin)[0]
+
+
+_TARIH_YORUM = re.compile(r"^#\s*tarih\s*:\s*(.+?)\s*$", re.IGNORECASE)
+
+
+def tutanak_oku(metin, varsayilan_konusmaci=None, kaynak_dosya=None, baslangic_sira=1):
+    """Çok satırlı resmî tutanak/ifade paragraflarını okur.
+    'Konuşmacı:' satırından sonraki başsız devam satırları aktif konuşmacıya bağlanır.
+    '# Tarih: YYYY-AA-GG' yorumu varsa sonraki satırlara ifade_tarihi olarak işlenir."""
+    sonuc = []
+    aktif_konusmaci = varsayilan_konusmaci
+    aktif_tarih = None
+    for satir in metin.splitlines():
+        s = satir.strip()
+        if not s:
+            continue
+        if s.startswith("#"):
+            m_t = _TARIH_YORUM.match(s)
+            if m_t:
+                aktif_tarih = m_t.group(1).strip()
+            continue
+        m = SATIR.match(satir)
+        if m:
+            aktif_konusmaci = m.group(1).strip()
+            icerik = m.group(2)
+        else:
+            if not aktif_konusmaci:
+                continue
+            icerik = s
+        for c in cumlelere_ayir(icerik):
+            kayit = {
+                "sira": baslangic_sira + len(sonuc),
+                "konusmaci": aktif_konusmaci,
+                "cumle": c,
+            }
+            if kaynak_dosya:
+                kayit["kaynak_dosya"] = kaynak_dosya
+            if aktif_tarih:
+                kayit["ifade_tarihi"] = aktif_tarih
+            sonuc.append(kayit)
+    return sonuc
+
+
+def coklu_dosya_oku(yollar, maskele_fn=None):
+    """Birden fazla ifade/delil dosyasını okuyup tek bir soruşturma listesinde birleştirir.
+    Dönüş: (konusma, uyarilar, toplam_maske_sayac)"""
+    konusma, uyarilar, toplam_sayac = [], [], {}
+    for yol in yollar:
+        metin, uyari = dosya_oku(yol)
+        if uyari:
+            uyarilar.append(f"{os.path.basename(yol)}: {uyari}")
+        if maskele_fn:
+            metin, sayac = maskele_fn(metin)
+            for k, v in sayac.items():
+                toplam_sayac[k] = toplam_sayac.get(k, 0) + v
+        ad = os.path.splitext(os.path.basename(yol))[0]
+        parcalar = tutanak_oku(
+            metin,
+            varsayilan_konusmaci=ad,
+            kaynak_dosya=os.path.basename(yol),
+            baslangic_sira=len(konusma) + 1,
+        )
+        konusma.extend(parcalar)
+    return konusma, uyarilar, toplam_sayac
 
 
 def dosya_oku(yol):

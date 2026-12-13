@@ -1,9 +1,10 @@
-# celiski-risk-baseline (v0.1.4)
+# sorusturma-celiski-tespiti (v1.1)
 
-Türkçe konuşma dökümlerinde **olası tutarsızlıkları** ve **riskli ifade kalıplarını**
-gerekçeleriyle işaretleyen, insan incelemesine yardımcı, kural tabanlı bir prototip.
+Polis soruşturmalarında **delil, görgü tanığı, şüpheli ifadeleri ve tutanak bulgularını**
+özel kişisel veri sızdırmadan ve tamamen **çevrimdışı (saf Python)** olarak karşılaştıran,
+olası tutarsızlıkları gerekçeleriyle işaretleyen insan incelemesine yardımcı analiz aracı.
 
-Bu araç yalan ya da dolandırıcılık tespit etmez. Çıktısı delil değildir; karar insana aittir.
+Bu araç yalan tespit etmez. Çıktısı delil değildir; nihai değerlendirme soruşturmacıya aittir.
 Sınırlar için [LIMITATIONS.md](LIMITATIONS.md) dosyasına bakın.
 
 ## Çalıştırma (Windows)
@@ -11,23 +12,37 @@ Sınırlar için [LIMITATIONS.md](LIMITATIONS.md) dosyasına bakın.
 Python 3.9 veya üstü yeterlidir. Ek kütüphane gerekmez. Proje klasöründe bir terminal açın:
 
 ```
-python calistir.py                          # örnek ifade
-python calistir.py ornek_dolandiricilik.txt # örnek arama dökümü
-python calistir.py dosyam.txt               # kendi dosyanız
-python calistir.py dosyam.txt --maskesiz    # kişisel veri maskelemesini kapatır
-python cizelge.py dosyam.txt                # konuşmacı zaman çizelgesi (inceleme yardımı)
-python maskeleme.py girdi.txt cikti.txt     # yalnız maskeleme
-python degerlendir.py                       # etiketli veri setlerinde ölçüm
-python -m unittest testler testler_ekler testler_kabul testler_v012 testler_kit testler_v013 -v
+py -3 arayuz.py                                       # yerel web arayüzü (127.0.0.1:8765) + HTML rapor
+py -3 calistir.py                                     # örnek ifade
+py -3 calistir.py delil.txt tanik.txt supheli.txt     # çoklu tutanak/delil karşılaştırma
+py -3 calistir.py dosyam.txt --maskesiz               # kişisel veri maskelemesini kapatır
+py -3 calistir.py dosyam.txt --ai                     # isteğe bağlı Gemini anlamsal katman (yalnız kurgusal test)
+py -3 cizelge.py dosyam.txt                           # konuşmacı zaman çizelgesi (inceleme yardımı)
+py -3 maskeleme.py girdi.txt cikti.txt                # yalnız maskeleme
+py -3 degerlendir.py                                  # etiketli veri setlerinde ölçüm
+py -3 -m unittest testler testler_ekler testler_kabul testler_v012 testler_kit testler_v013 testler_saf_python testler_sorusturma testler_anlamsal testler_arayuz -v
 ```
 
-**Dosya biçimi.** Her satır `Konuşmacı: cümle` şeklindedir. `#` ile başlayan satırlar yorumdur.
-Biçime uymayan satırlar atlanır ve hangi satırların atlandığı ekrana yazılır. Dosya UTF-8 değilse
-Türkçe Windows kodlamasıyla okunur ve bunun için bir uyarı basılır.
+**Soruşturma rolleri ve çok satırlı tutanaklar.** Satır başındaki etiketlerden rol otomatik tanınır:
+- **Delil / Bulgu:** `Kamera`, `KGYS`, `PTS`, `HTS`, `Baz`, `Kriminal`, `Adli`, `Olay Yeri`, `Delil`, `Bulgu`, `Rapor`
+- **Görgü Tanığı:** `Görgü Tanığı`, `Tanık`, `Mağdur`, `Müşteki`, `Şikayetçi`
+- **Şüpheli:** `Şüpheli`, `Sanık`, `Zanlı`, `Fail`
 
-**Kişisel veri.** IBAN, kart numarası (Luhn kontrollü), TC kimlik no (kontrol haneli), telefon ve
-e-posta varsayılan olarak işlemden önce maskelenir. Hiçbir veri bilgisayarın dışına gönderilmez.
-Kişi adları maskelenmez.
+Çok satırlı paragraf tutanakları ve `# Tarih: YYYY-AA-GG` başlıkları desteklenir. Resmî tutanak dili
+(`müşahade ettim`, `ikametimdeydim`, `ikametimden çıkmadım`, `silahlıydı`) otomatik tanınır;
+*"duyduğuma göre / bana söylediler"* gibi ikinci el duyum cümleleri `DÜŞÜK` güç ve `[not: duyum ifadesi]`
+etiketiyle ayrılır.
+
+**Kişisel veri.** IBAN, kart numarası (Luhn kontrollü), TC kimlik no (kontrol haneli), telefon,
+e-posta, **araç plakası (`[PLAKA]`)** ve **açık adres (`[ADRES]`)** varsayılan olarak işlemden önce
+maskelenir. `--ai` verilmediği sürece hiçbir veri bilgisayarın dışına gönderilmez.
+
+**Karşılaştırma kategorileri:**
+1. **Delil ↔ İfade Çelişkileri:** Maddi delil/bulgu (Kamera, PTS, HTS, Kriminal) ile şüpheli/tanık ifadeleri arasındaki alibi, araç, maske, silah ve kişi sayısı çelişkileri.
+2. **Tanık ↔ Şüpheli Çelişkileri:** Görgü tanığı ile şüpheli arasındaki alibi/yer-zaman, eşkal, silah, refakat ve eylem çelişkileri.
+3. **Çapraz İfade Farkları:** Farklı tanıklar (`tanık1 ↔ tanık2`) arasındaki eşkal/olay detayı farkları.
+4. **Kendi-İçi Tutarsızlıklar:** Aynı konuşmacının kendi ifadeleri arasındaki zamansal, mekânsal, mantıksal (`bilgi_tabani.json`) ve eylem çelişkileri.
+5. **Zaman Çizelgesi:** Tüm dosya ve rollerdeki saatli kayıtların kronolojik listesi.
 
 ## Ne arar?
 

@@ -1,7 +1,11 @@
 """Polis soruşturması ve ifade tutanağı çelişki testleri (tamamen saf Python, yapay zekâsız)."""
+import os
+import tempfile
 import unittest
 
 import celiski
+import maskeleme
+import on_isleme
 
 
 def _ifade(konusmaci, *cumleler):
@@ -102,6 +106,89 @@ class TestSorusturmaIfadeAnalizi(unittest.TestCase):
         self.assertIn("maske/yüz", gerekceler)
         self.assertIn("araç türü", gerekceler)
         self.assertIn("araç rengi", gerekceler)
+
+    def test_tanik_supheli_alibi_ve_eskal_celiskileri(self):
+        konusma = [
+            {"sira": 1, "konusmaci": "Görgü Tanığı", "cumle": "Dün saat 22:00'de onu bankanın önünde gördüm, maskeliydi ve elinde bıçak vardı."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün 20:00 ile 23:00 arası evdeydim, maske takmadım ve yanımda bıçak yoktu."},
+        ]
+        tum = celiski.tum_celiskileri_bul(konusma)
+        ts = tum["tanik_supheli"]
+        self.assertEqual(len(tum["capraz"]), 0)  # çift raporlanmamalı
+        gerekceler = " ".join(x["gerekce"] for x in ts)
+        self.assertIn("alibi çelişkisi", gerekceler)
+        self.assertIn("maske/yüz", gerekceler)
+        self.assertIn("bıçak", gerekceler)
+
+    def test_tanik_supheli_evden_cikmadim_ve_refakat(self):
+        konusma = [
+            {"sira": 1, "konusmaci": "Görgü Tanığı", "cumle": "Dün şüpheliyi parkta gördüm, 3 kişiydiler."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün hiç dışarı çıkmadım, tek başımaydım."},
+        ]
+        ts = celiski.tanik_supheli_celiskileri_bul(konusma)
+        gerekceler = " ".join(x["gerekce"] for x in ts)
+        self.assertIn("alibi çelişkisi", gerekceler)
+        self.assertIn("refakat", gerekceler)
+
+    def test_tanik_supheli_kendi_evinde_olma_yanlis_alarm_vermez(self):
+        konusma = [
+            {"sira": 1, "konusmaci": "Görgü Tanığı", "cumle": "Dün saat 22:00'de ben kendi evimdeydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün saat 22:00'de parktaydım."},
+        ]
+        ts = celiski.tanik_supheli_celiskileri_bul(konusma)
+        self.assertEqual(len(ts), 0)
+
+    def test_plaka_ve_adres_maskeleme(self):
+        metin = "Şüpheli 34 ABC 123 plakalı araçla Atatürk Mahallesi Gazi Caddesi No: 14 önünde görüldü."
+        maskeli, sayac = maskeleme.maskele(metin)
+        self.assertIn("[PLAKA]", maskeli)
+        self.assertIn("[ADRES]", maskeli)
+        self.assertNotIn("34 ABC 123", maskeli)
+        self.assertEqual(sayac.get("PLAKA"), 1)
+        self.assertEqual(sayac.get("ADRES"), 1)
+
+    def test_cok_satirli_tutanak_ve_coklu_dosya_okuma(self):
+        with tempfile.TemporaryDirectory() as d:
+            p1 = os.path.join(d, "tanik.txt")
+            p2 = os.path.join(d, "supheli.txt")
+            with open(p1, "w", encoding="utf-8") as f:
+                f.write("# Tarih: 2026-12-10\nGörgü Tanığı: Dün saat 22:00'de onu parkta gördüm.\nElinde bıçak vardı.\n")
+            with open(p2, "w", encoding="utf-8") as f:
+                f.write("Şüpheli: Dün hiç dışarı çıkmadım.\nYanımda bıçak yoktu.\n")
+            konusma, uyarilar, _ = on_isleme.coklu_dosya_oku([p1, p2], maskele_fn=maskeleme.maskele)
+            self.assertEqual(len(konusma), 4)
+            self.assertEqual(konusma[1]["konusmaci"], "Görgü Tanığı")
+            self.assertEqual(konusma[0]["ifade_tarihi"], "2026-12-10")
+            self.assertEqual(konusma[2]["kaynak_dosya"], "supheli.txt")
+
+    def test_resmi_tutanak_dili_ve_duyum_ayrimi(self):
+        konusma = [
+            {"sira": 1, "konusmaci": "Görgü Tanığı", "cumle": "Duyduğuma göre dün saat 22:00'de şahsı bankada müşahade ettim, silahlıydı."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün 20:00 ile 23:00 arası ikametimdeydim, ikametimden çıkmadım ve silah yoktu."},
+        ]
+        ts = celiski.tanik_supheli_celiskileri_bul(konusma)
+        self.assertGreaterEqual(len(ts), 2)
+        self.assertTrue(all(x["guc"] == "düşük" and "duyum" in x["gerekce"] for x in ts))
+
+    def test_maddi_delil_ile_ifade_celiskisi_ve_zaman_cizelgesi(self):
+        konusma = [
+            {"sira": 1, "konusmaci": "Kamera Kaydı", "cumle": "Dün saat 22:15'te banka önünde maskeli 3 kişi mavi araba ile görüntülendi."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün 20:00 ile 23:00 arası evdeydim, tek başımaydım, maske takmadım."},
+            {"sira": 3, "konusmaci": "Görgü Tanığı", "cumle": "Dün saat 22:15'te siyah motorla kaçtılar."},
+        ]
+        tum = celiski.tum_celiskileri_bul(konusma)
+        di = tum["delil_ifade"]
+        gerekceler = " ".join(x["gerekce"] for x in di)
+        self.assertIn("delil-alibi çelişkisi", gerekceler)
+        self.assertIn("maske/yüz", gerekceler)
+        self.assertIn("refakat", gerekceler)
+        self.assertIn("araç rengi", gerekceler)
+        self.assertIn("araç türü", gerekceler)
+
+        cizelge = celiski.zaman_cizelgesi_olustur(konusma)
+        self.assertEqual(len(cizelge), 3)
+        self.assertEqual(cizelge[0]["zaman_metni"], "20:00-23:00")
+        self.assertEqual(cizelge[1]["zaman_metni"], "22:15")
 
 
 if __name__ == "__main__":

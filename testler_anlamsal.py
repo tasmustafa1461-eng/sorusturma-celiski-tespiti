@@ -50,7 +50,58 @@ class TestAnlamsalKatman(unittest.TestCase):
         self.assertEqual(sonuc["tutarsizliklar"][0]["kaynak"], "yapay_zeka")
         self.assertEqual(sonuc["riskler"], [])
 
-    def test_farkli_konusmaci_ve_gecersiz_satir_elenir(self):
+    def test_capraz_tanik_beyan_farki_cozumlenir(self):
+        konusma = konusma_oku(
+            "tanık1: 4 kişiydiler, mavi araba ile kaçtılar.\n"
+            "tanık2: 2 kişiydiler, siyah motorla kaçtılar."
+        )
+        sahte_yanit = json.dumps({
+            "tutarsizliklar": [
+                {
+                    "sira_a": 1,
+                    "sira_b": 2,
+                    "etiket": "çapraz beyan farkı",
+                    "guc": "yüksek",
+                    "gerekce": "Kişi sayısı farklı: tanık1 4, tanık2 2 kişi diyor.",
+                },
+                {
+                    "sira_a": 1,
+                    "sira_b": 2,
+                    "etiket": "çapraz beyan farkı",
+                    "guc": "yüksek",
+                    "gerekce": "Araç farklı: tanık1 mavi araba, tanık2 siyah motor diyor.",
+                },
+            ],
+            "riskler": [],
+        }, ensure_ascii=False)
+        sonuc = anlamsal.anlamsal_analiz(konusma, cagirici=lambda _: sahte_yanit)
+        self.assertEqual(len(sonuc["tutarsizliklar"]), 2)
+        self.assertEqual(sonuc["tutarsizliklar"][0]["konusmaci"], "tanık1 ↔ tanık2")
+        self.assertEqual(sonuc["tutarsizliklar"][0]["etiket"], "çapraz beyan farkı")
+
+    def test_tanik_supheli_etiketi_atanir(self):
+        konusma = konusma_oku(
+            "Görgü Tanığı: Dün saat 22:00'de onu bankanın önünde gördüm.\n"
+            "Şüpheli: Dün 20:00 ile 23:00 arası evdeydim."
+        )
+        sahte_yanit = json.dumps({
+            "tutarsizliklar": [
+                {
+                    "sira_a": 1,
+                    "sira_b": 2,
+                    "etiket": "tanık-şüpheli çelişkisi",
+                    "guc": "yüksek",
+                    "gerekce": "Tanık şüpheliyi 22:00'de banka önünde gördüğünü söylerken şüpheli evde olduğunu söylüyor.",
+                },
+            ],
+            "riskler": [],
+        }, ensure_ascii=False)
+        sonuc = anlamsal.anlamsal_analiz(konusma, cagirici=lambda _: sahte_yanit)
+        self.assertEqual(len(sonuc["tutarsizliklar"]), 1)
+        self.assertEqual(sonuc["tutarsizliklar"][0]["konusmaci"], "Görgü Tanığı ↔ Şüpheli")
+        self.assertEqual(sonuc["tutarsizliklar"][0]["etiket"], "tanık-şüpheli çelişkisi")
+
+    def test_farkli_konusmaci_kapaliysa_ve_gecersiz_satir_elenir(self):
         konusma = konusma_oku("Ali: Evdeydim.\nVeli: Evde değildim.")
         sahte_yanit = json.dumps({
             "tutarsizliklar": [
@@ -63,7 +114,7 @@ class TestAnlamsalKatman(unittest.TestCase):
             ],
         }, ensure_ascii=False)
 
-        sonuc = anlamsal.anlamsal_analiz(konusma, cagirici=lambda _: sahte_yanit)
+        sonuc = anlamsal.anlamsal_analiz(konusma, cagirici=lambda _: sahte_yanit, capraz_dahil=False)
         self.assertEqual(sonuc["tutarsizliklar"], [])
         self.assertEqual(sonuc["riskler"], [])
 

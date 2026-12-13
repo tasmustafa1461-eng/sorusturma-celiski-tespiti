@@ -1,0 +1,70 @@
+"""Yerel web arayüzü (arayuz.py) birim ve HTTP uçtan uca testleri (ağ dışı, 127.0.0.1)."""
+import json
+import threading
+import unittest
+import urllib.request
+from http.server import HTTPServer
+
+import arayuz
+
+
+class TestYerelArayuz(unittest.TestCase):
+    def test_ornek_metin_analiz_ve_html_rapor(self):
+        sonuc = arayuz.analiz_et(arayuz.ORNEK_METIN, maskele_acik=True, ai_acik=False)
+        self.assertEqual(sonuc["cumle_sayisi"], 9)
+        self.assertEqual(sonuc["maske_sayac"].get("PLAKA"), 1)
+        self.assertEqual(sonuc["maske_sayac"].get("ADRES"), 1)
+        self.assertGreaterEqual(len(sonuc["delil_ifade"]), 6)
+        self.assertGreaterEqual(len(sonuc["tanik_supheli"]), 3)
+        self.assertEqual(len(sonuc["zaman_cizelgesi"]), 4)
+
+        rapor = arayuz.html_rapor_olustur(sonuc)
+        self.assertIn("Soruşturma Çelişki ve Delil Analiz Raporu", rapor)
+        self.assertIn("[PLAKA]", rapor)
+        self.assertIn("[ADRES]", rapor)
+        self.assertIn("Bu çıktı delil değildir", rapor)
+
+    def test_http_sunucu_ana_sayfa_analiz_ve_rapor(self):
+        sunucu = HTTPServer(("127.0.0.1", 0), arayuz.ArayuzIsleyici)
+        port = sunucu.server_address[1]
+        t = threading.Thread(target=sunucu.serve_forever, daemon=True)
+        t.start()
+        try:
+            # 1) Ana sayfa GET /
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r:
+                self.assertEqual(r.status, 200)
+                sayfa = r.read().decode("utf-8")
+                self.assertIn("Soruşturma Çelişki ve Delil Analizi", sayfa)
+
+            # 2) POST /api/analiz
+            veri = json.dumps({"metin": arayuz.ORNEK_METIN, "maskele": True, "ai": False}).encode("utf-8")
+            istek = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/analiz",
+                data=veri,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(istek, timeout=5) as r:
+                self.assertEqual(r.status, 200)
+                sonuc = json.loads(r.read().decode("utf-8"))
+                self.assertGreaterEqual(len(sonuc["delil_ifade"]), 6)
+
+            # 3) POST /api/rapor
+            istek_rapor = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/rapor",
+                data=veri,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(istek_rapor, timeout=5) as r:
+                self.assertEqual(r.status, 200)
+                self.assertIn("sorusturma_raporu.html", r.headers.get("Content-Disposition", ""))
+                rapor_html = r.read().decode("utf-8")
+                self.assertIn("Zaman Çizelgesi", rapor_html)
+        finally:
+            sunucu.shutdown()
+            sunucu.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()
