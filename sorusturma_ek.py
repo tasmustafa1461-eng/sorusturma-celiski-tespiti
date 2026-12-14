@@ -170,6 +170,7 @@ _ZAMIR_KALIPLAR = [
 ]
 
 _BUYUK_AD = re.compile(r"\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:['’][a-zçğıöşü]+)?\b")
+_MASKELI_KISI = re.compile(r"\[KİŞİ(?:_\d+)?\]")
 
 
 _CUMLE_BASI_EK_ATLA = re.compile(
@@ -178,8 +179,13 @@ _CUMLE_BASI_EK_ATLA = re.compile(
 
 
 def _cumlede_ozel_adlar(cumle):
-    """Cümlede geçen olası tekil kişi adlarını (mekân, gün, bağlaç ve cümle başı çekimli kelimeler hariç) döndürür."""
+    """Cümlede geçen olası tekil kişi adlarını ve [KİŞİ] maskelerini döndürür
+    (mekân, gün, bağlaç ve cümle başı çekimli kelimeler hariç)."""
     bulunan = []
+    for m in _MASKELI_KISI.finditer(cumle):
+        etiket = m.group(0)
+        if etiket not in bulunan:
+            bulunan.append(etiket)
     for m in _BUYUK_AD.finditer(cumle):
         ad = m.group(1)
         tam = m.group(0)
@@ -392,8 +398,10 @@ def _sure_metni(saat_farki):
 
 def zaman_bosluklari_bul(zaman_cizelgesi, esik_saat=1.0):
     """Zaman çizelgesindeki kesin saat kayıtları arasında 'esik_saat' (varsayılan 1 saat) ve
-    üzeri açıklanmamış boşlukları bulur. Saat aralıklarını (20:00-23:00) kapsama olarak hesaba katar."""
-    araliklar = []
+    üzeri açıklanmamış boşlukları bulur.
+    - Farklı '# Tarih:' günlerini ayrı gruplar; farklı tarihler arasında sahte gün-içi boşluk üretmez.
+    - Gece yarısı geçişlerinde (örn. 23:30 -> 00:15 veya 23:00-01:00) gün dönümünü doğru hesaplar."""
+    tarih_gruplari = {}
     for k in zaman_cizelgesi:
         sira_saat = k.get("sira_saat", 99.0)
         if sira_saat >= 99.0:
@@ -406,31 +414,49 @@ def zaman_bosluklari_bul(zaman_cizelgesi, esik_saat=1.0):
             bas = int(m.group(1)) + int(m.group(2)) / 60.0
             bit = int(m.group(3)) + int(m.group(4)) / 60.0
             if bit < bas:
-                bit = bas
-        araliklar.append((bas, bit, k))
+                bit += 24.0
+        tarih = (k.get("ifade_tarihi") or "").strip()
+        tarih_gruplari.setdefault(tarih, []).append((bas, bit, k))
 
-    if len(araliklar) < 2:
-        return []
-
-    araliklar.sort(key=lambda x: (x[0], x[1]))
     bosluklar = []
-    en_uzak_bitis = araliklar[0][1]
-    son_kayit = araliklar[0][2]
+    for tarih, ham_araliklar in tarih_gruplari.items():
+        if len(ham_araliklar) < 2:
+            continue
 
-    for bas, bit, kayit in araliklar[1:]:
-        fark = bas - en_uzak_bitis
-        if fark >= esik_saat:
-            bosluklar.append({
-                "baslangic": _saat_bicimle(en_uzak_bitis),
-                "bitis": _saat_bicimle(bas),
-                "sure_metni": _sure_metni(fark),
-                "sure_saat": round(fark, 2),
-                "onceki_kayit": f"#{son_kayit['sira']} {son_kayit['konusmaci']}",
-                "sonraki_kayit": f"#{kayit['sira']} {kayit['konusmaci']}",
-            })
-        if bit >= en_uzak_bitis:
-            en_uzak_bitis = bit
-            son_kayit = kayit
+        # Gece yarısı geçişi kontrolü: grupta hem geç akşam (>=18:00) hem erken sabah (<06:00)
+        # kayıtları var ve gündüz [06:00, 18:00) kaydı yoksa erken sabah saatlerini +24 saat kaydır.
+        gece_var = any(b >= 18.0 for b, _, _ in ham_araliklar)
+        sabah_var = any(b < 6.0 for b, _, _ in ham_araliklar)
+        gunduz_var = any(6.0 <= b < 18.0 for b, _, _ in ham_araliklar)
+        if gece_var and sabah_var and not gunduz_var:
+            araliklar = [
+                (b + 24.0, e + 24.0, kayit) if b < 6.0 else (b, e, kayit)
+                for b, e, kayit in ham_araliklar
+            ]
+        else:
+            araliklar = list(ham_araliklar)
+
+        araliklar.sort(key=lambda x: (x[0], x[1]))
+        en_uzak_bitis = araliklar[0][1]
+        son_kayit = araliklar[0][2]
+
+        for bas, bit, kayit in araliklar[1:]:
+            fark = bas - en_uzak_bitis
+            if fark >= esik_saat:
+                kayit_bosluk = {
+                    "baslangic": _saat_bicimle(en_uzak_bitis),
+                    "bitis": _saat_bicimle(bas),
+                    "sure_metni": _sure_metni(fark),
+                    "sure_saat": round(fark, 2),
+                    "onceki_kayit": f"#{son_kayit['sira']} {son_kayit['konusmaci']}",
+                    "sonraki_kayit": f"#{kayit['sira']} {kayit['konusmaci']}",
+                }
+                if tarih:
+                    kayit_bosluk["tarih"] = tarih
+                bosluklar.append(kayit_bosluk)
+            if bit >= en_uzak_bitis:
+                en_uzak_bitis = bit
+                son_kayit = kayit
 
     return bosluklar
 

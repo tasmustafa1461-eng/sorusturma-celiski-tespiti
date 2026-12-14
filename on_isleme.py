@@ -92,14 +92,16 @@ def konusma_oku(metin):
 _TARIH_YORUM = re.compile(r"^#\s*tarih\s*:\s*(.+?)\s*$", re.IGNORECASE)
 
 
-def tutanak_oku(metin, varsayilan_konusmaci=None, kaynak_dosya=None, baslangic_sira=1):
-    """Çok satırlı resmî tutanak/ifade paragraflarını okur.
+def tutanak_oku_ayrintili(metin, varsayilan_konusmaci=None, kaynak_dosya=None, baslangic_sira=1):
+    """Çok satırlı resmî tutanak/ifade paragraflarını okur ve konuşmacı başlamadan önceki
+    biçimsiz satırları `atlanan` listesinde döndürür.
+    Dönüş: (konusma, atlanan)
     'Konuşmacı:' satırından sonraki başsız devam satırları aktif konuşmacıya bağlanır.
     '# Tarih: YYYY-AA-GG' yorumu varsa sonraki satırlara ifade_tarihi olarak işlenir."""
-    sonuc = []
+    sonuc, atlanan = [], []
     aktif_konusmaci = varsayilan_konusmaci
     aktif_tarih = None
-    for satir in metin.splitlines():
+    for no, satir in enumerate(metin.splitlines(), 1):
         s = satir.strip()
         if not s:
             continue
@@ -114,6 +116,7 @@ def tutanak_oku(metin, varsayilan_konusmaci=None, kaynak_dosya=None, baslangic_s
             icerik = m.group(2)
         else:
             if not aktif_konusmaci:
+                atlanan.append((no, s))
                 continue
             icerik = s
         for c in cumlelere_ayir(icerik):
@@ -127,7 +130,17 @@ def tutanak_oku(metin, varsayilan_konusmaci=None, kaynak_dosya=None, baslangic_s
             if aktif_tarih:
                 kayit["ifade_tarihi"] = aktif_tarih
             sonuc.append(kayit)
-    return sonuc
+    return sonuc, atlanan
+
+
+def tutanak_oku(metin, varsayilan_konusmaci=None, kaynak_dosya=None, baslangic_sira=1):
+    """Çok satırlı resmî tutanak/ifade paragraflarını okur (yalnız konuşma listesini döndürür)."""
+    return tutanak_oku_ayrintili(
+        metin,
+        varsayilan_konusmaci=varsayilan_konusmaci,
+        kaynak_dosya=kaynak_dosya,
+        baslangic_sira=baslangic_sira,
+    )[0]
 
 
 def coklu_dosya_oku(yollar, maskele_fn=None):
@@ -224,12 +237,12 @@ def dosya_oku(yol):
         try:
             return docx_metin_oku(ham), None
         except ValueError as e:
-            raise SystemExit(f"Hata: '{yol}' okunamadı ({e}).")
+            raise ValueError(f"'{yol}' okunamadı ({e}).") from e
     if yol_kucuk.endswith(".udf"):
         try:
             return udf_metin_oku(ham), None
         except ValueError as e:
-            raise SystemExit(f"Hata: '{yol}' okunamadı ({e}).")
+            raise ValueError(f"'{yol}' okunamadı ({e}).") from e
     try:
         return ham.decode("utf-8-sig"), None
     except UnicodeDecodeError:
@@ -237,9 +250,11 @@ def dosya_oku(yol):
     try:
         return ham.decode("cp1254"), ("Uyarı: dosya UTF-8 değil; Türkçe Windows kodlamasıyla (cp1254) "
                                       "okundu. Harfler bozuk görünüyorsa dosyayı UTF-8 olarak kaydedin.")
-    except UnicodeDecodeError:
-        raise SystemExit(f"Hata: '{yol}' okunamadı. Dosya UTF-8 ya da Windows-1254 kodlamasında değil. "
-                         "Not Defteri'nde 'Farklı Kaydet' > Kodlama: UTF-8 seçip yeniden deneyin.")
+    except UnicodeDecodeError as e:
+        raise ValueError(
+            f"'{yol}' okunamadı. Dosya UTF-8 ya da Windows-1254 kodlamasında değil. "
+            "Not Defteri'nde 'Farklı Kaydet' > Kodlama: UTF-8 seçip yeniden deneyin."
+        ) from e
 
 
 def kelimelere_ayir(cumle):

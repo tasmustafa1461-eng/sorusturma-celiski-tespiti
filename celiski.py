@@ -292,8 +292,15 @@ def _yer_olumsuz(onceki, kok):
     return yer, _KISI[m.group(1)], "geçmiş"
 
 
+_AKTARMA_FIILI = re.compile(
+    r"^(?:dedi|demiş|diyor|söyledi|söylemiş|söylüyor|belirtti|belirtmiş|"
+    r"iddia|aktardı|aktarmış|yazdı|yazmış|ekledi|eklemiş|konuştu|konuşmuş|bağırdı|sordu)$"
+)
+
+
 def iddia_cikarilmaz(cumle):
-    """Soru ya da tahmin cümlesi mi? Bunlardan iddia çıkarılmaz. Neden ya da None döndürür."""
+    """Soru, tahmin ya da salt tırnak içi aktarma cümlesi mi? Bunlardan iddia çıkarılmaz.
+    Neden ya da None döndürür."""
     if cumle.rstrip(" \"'”’»)").endswith("?"):
         return "soru"
     kel = [k for k, _ in kelimeler_ekli(cumle)]
@@ -301,6 +308,12 @@ def iddia_cikarilmaz(cumle):
         return "soru"
     if any(k in TAHMIN for k in kel):
         return "tahmin"
+    if TIRNAK.search(cumle):
+        dis_kel = [k for k, _ in kelimeler_ekli(TIRNAK.sub(" ", cumle))]
+        if not dis_kel:
+            return "aktarma"
+        if any(_AKTARMA_FIILI.match(k) for k in dis_kel) and len(dis_kel) <= 5:
+            return "aktarma"
     return None
 
 
@@ -1458,8 +1471,9 @@ def zaman_cizelgesi_olustur(konusma):
             "sira_saat": sira_saat,
             "cumle": s["cumle"],
             "kaynak_dosya": s.get("kaynak_dosya"),
+            "ifade_tarihi": s.get("ifade_tarihi"),
         })
-    kayitlar.sort(key=lambda x: (x["sira_saat"], x["sira"]))
+    kayitlar.sort(key=lambda x: (x.get("ifade_tarihi") or "", x["sira_saat"], x["sira"]))
     return kayitlar
 
 

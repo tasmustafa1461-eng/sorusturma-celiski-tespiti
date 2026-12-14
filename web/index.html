@@ -366,13 +366,15 @@ function renderSonuc(s) {
       <option value="isaretsiz" ${aktifFiltre.durum==='isaretsiz'?'selected':''}>Henüz İncelenmedi</option>
       <option value="degil" ${aktifFiltre.durum==='degil'?'selected':''}>Çelişki Değil</option>
     </select>
-    <button class="btn-kucuk" id="btnKaynakToggle" style="margin-left:auto;">Numaralı Kaynak Metni Göster/Gizle</button>
+    <button class="btn-kucuk" id="btnKaynakToggle" style="margin-left:auto;" ${(!s.cumleler || !s.cumleler.length) ? 'disabled title="Gösterilecek kaynak cümle yok"' : ''}>Numaralı Kaynak Metni Göster/Gizle</button>
   </div>`;
 
   if (s.cumleler && s.cumleler.length) {
     out += `<div id="kaynakMetinPanel" class="kaynak-panel gizli no-print">` +
       s.cumleler.map(x => `<div class="kaynak-satir" id="ks-${x.sira}"><b>#${x.sira} [${esc(x.konusmaci)}]:</b> ${esc(x.cumle)}</div>`).join('') +
       `</div>`;
+  } else {
+    out += `<div id="kaynakMetinPanel" class="kaynak-panel gizli no-print">Analiz edilecek cümle bulunamadı.</div>`;
   }
 
   const bolum = (ad, liste, rozet, sinif) => {
@@ -386,7 +388,11 @@ function renderSonuc(s) {
   bolum('Çapraz İfade Farkları (Tanıklar Arası)', s.capraz, 'ÇAPRAZ FARK', 'kart-capraz');
   bolum('Kendi-İçi Tutarsızlıklar', s.kendi_ici, 'TUTARSIZLIK', 'kart-kendi');
 
-  if (toplam === 0) out += `<p>Desteklenen kalıplarda olası çelişki bulunamadı.</p>`;
+  if (s.cumle_sayisi === 0) {
+    out += `<p>Metinden analiz edilecek konuşma/tutanak cümlesi çıkarılamadı. Satırların <code>Konuşmacı: ifade</code> biçiminde olduğundan emin olun.</p>`;
+  } else if (toplam === 0) {
+    out += `<p>Desteklenen kalıplarda olası çelişki bulunamadı.</p>`;
+  }
 
   if (s.ifade_farklari && s.ifade_farklari.length) {
     out += `<h2>Ön İfade ↔ Ek İfade Karşılaştırması (${s.ifade_farklari.length})</h2>`;
@@ -407,7 +413,10 @@ function renderSonuc(s) {
 
   if (s.zaman_bosluklari && s.zaman_bosluklari.length) {
     out += `<h2>Zaman Boşlukları / Açıklanmamış Aralıklar (${s.zaman_bosluklari.length})</h2><table><thead><tr><th>Aralık</th><th>Süre</th><th>Komşu Kayıtlar</th></tr></thead><tbody>`;
-    for (const b of s.zaman_bosluklari) out += `<tr><td><b>${esc(b.baslangic)} – ${esc(b.bitis)}</b></td><td>${esc(b.sure_metni)}</td><td>${esc(b.onceki_kayit)} → ${esc(b.sonraki_kayit)}</td></tr>`;
+    for (const b of s.zaman_bosluklari) {
+      const tarihOn = b.tarih ? `[${esc(b.tarih)}] ` : '';
+      out += `<tr><td>${tarihOn}<b>${esc(b.baslangic)} – ${esc(b.bitis)}</b></td><td>${esc(b.sure_metni)}</td><td>${esc(b.onceki_kayit)} → ${esc(b.sonraki_kayit)}</td></tr>`;
+    }
     out += `</tbody></table>`;
   }
 
@@ -448,9 +457,13 @@ function renderSonuc(s) {
   document.getElementById('fltKisi').onchange = (e) => { aktifFiltre.kisi = e.target.value; renderSonuc(sonSonuc); };
   document.getElementById('fltGuc').onchange = (e) => { aktifFiltre.guc = e.target.value; renderSonuc(sonSonuc); };
   document.getElementById('fltDurum').onchange = (e) => { aktifFiltre.durum = e.target.value; renderSonuc(sonSonuc); };
-  document.getElementById('btnKaynakToggle').onclick = () => {
-    document.getElementById('kaynakMetinPanel').classList.toggle('gizli');
-  };
+  const btnKaynak = document.getElementById('btnKaynakToggle');
+  if (btnKaynak) {
+    btnKaynak.onclick = () => {
+      const panel = document.getElementById('kaynakMetinPanel');
+      if (panel) panel.classList.toggle('gizli');
+    };
+  }
 }
 
 document.getElementById('btnAnaliz').onclick = async () => {

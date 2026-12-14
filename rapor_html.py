@@ -108,11 +108,14 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
         )
 
     if sonuc.get("zaman_bosluklari"):
-        b_satir = "".join(
-            f"<tr><td><b>{_esc(b['baslangic'])} – {_esc(b['bitis'])}</b></td>"
-            f"<td>{_esc(b['sure_metni'])}</td><td>{_esc(b['onceki_kayit'])} → {_esc(b['sonraki_kayit'])}</td></tr>"
-            for b in sonuc["zaman_bosluklari"]
-        )
+        b_satir_liste = []
+        for b in sonuc["zaman_bosluklari"]:
+            tarih_on = f"[{_esc(b['tarih'])}] " if b.get("tarih") else ""
+            b_satir_liste.append(
+                f"<tr><td>{tarih_on}<b>{_esc(b['baslangic'])} – {_esc(b['bitis'])}</b></td>"
+                f"<td>{_esc(b['sure_metni'])}</td><td>{_esc(b['onceki_kayit'])} → {_esc(b['sonraki_kayit'])}</td></tr>"
+            )
+        b_satir = "".join(b_satir_liste)
         bolumler.append(
             f"<h2>Zaman Boşlukları / Açıklanmamış Aralıklar ({len(sonuc['zaman_bosluklari'])})</h2>"
             f"<table><thead><tr><th>Aralık</th><th>Süre</th><th>Komşu Kayıtlar</th></tr></thead>"

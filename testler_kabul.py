@@ -135,7 +135,7 @@ class C_OkumaVeGovde(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             yol = os.path.join(d, "k.txt")
             with open(yol, "w", encoding="utf-8") as f:
-                f.write("A: Merhaba.\nbiçimsiz satır\nB: İyiyim.\n")
+                f.write("biçimsiz satır\nA: Merhaba.\nB: İyiyim.\n")
             cikti = _calistir(yol)
         self.assertEqual(cikti.returncode, 0)
         self.assertIn("atlandı", cikti.stdout)

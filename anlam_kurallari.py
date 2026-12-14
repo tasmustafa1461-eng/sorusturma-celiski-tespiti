@@ -15,17 +15,34 @@ from itertools import combinations
 from on_isleme import kucult
 from zaman import zaman_anahtari, zaman_kelimelerden
 
+_TIRNAK = re.compile(r"(?:(?<=\s)|^)[\"“”‘'«](.+?)[\"“”’'»](?=[\s.,!?;:]|$)")
+
 _ERKEN_CIKIS = re.compile(r"\b(?:işten|ofisten|okuldan|toplantıdan)\s+erken\s+(?:çıktım|ayrıldım)\b")
 _SONUNA_KADAR = re.compile(r"\b(?:mesai\s+bitene|kapanışa|sonuna)\s+kadar\s+(?:işteydim|ofisteydim|oradaydım|okuldaydım)\b")
 
 _BEN_SURUCU = re.compile(r"\b(?:arabayı|aracı)\s+ben\s+(?:kullanıyordum|sürüyordum|kullandım|sürdüm)\b|\bdireksiyonda\s+ben\s+vardım\b")
-_BASKASI_SURUCU = re.compile(
-    r"\bdireksiyonda\s+(?!ben\b)([a-zçğıöşü]{2,})\s+(?:vardı|oturuyordu)\b"
-    r"|\b(?:arabayı|aracı)\s+(?!ben\b)([a-zçğıöşü]{2,})\s+(?:kullanıyordu|sürüyordu|kullandı|sürdü)\b"
+
+_SURUCU_KISI_KELIMELER = {
+    "o", "kendisi", "biri", "birisi", "başkası", "şahıs", "adam", "kadın", "kişi",
+    "şoför", "sürücü", "arkadaşım", "arkadaşı", "arkadaş", "kardeşim", "kardeşi",
+    "abim", "ağabeyim", "ablam", "babam", "annem", "eşim", "karım", "kocam",
+    "oğlum", "kızım", "dayım", "amcam", "teyzem", "halam", "kuzenim", "komşum",
+    "patronum", "müdürüm", "ortağım", "tanıdığım", "tanık", "şüpheli", "sanık",
+    "yeğenim", "eniştem", "kayınbiraderim",
+}
+_DIREKSIYON_BASKASI = re.compile(
+    r"\b[Dd]ireksiyonda\s+(\[KİŞİ(?:_\d+)?\]|[A-Za-zÇĞİÖŞÜçğıöşü]{2,}(?:\s+[A-Za-zÇĞİÖŞÜçğıöşü]{2,})?)\s+(?:vardı|oturuyordu)\b"
+)
+_ARAC_BASKASI = re.compile(
+    r"\b(?:[Aa]rabayı|[Aa]racı)\s+(\[KİŞİ(?:_\d+)?\]|[A-Za-zÇĞİÖŞÜçğıöşü]{2,}(?:\s+[A-Za-zÇĞİÖŞÜçğıöşü]{2,})?)\s+(?:kullanıyordu|sürüyordu|kullandı|sürdü)\b"
 )
 
 _KURUM_ARIYORUM = re.compile(r"\b(banka\w*|emniyet\w*|polis\w*|savcılı\w*|kargo\w*|operatör\w*)\s+(?:genel\s+müdürlüğünden\s+)?arıyor(?:um|uz)\b|\b(banka)dan\s+arıyor(?:um|uz)\b")
-_KURUM_ILGI_YOK = re.compile(r"\b(banka|emniyet|polis|savcılık|kargo)\w*\s+(?:bir\s+)?ilgim\s+yok\b|\bhangi\s+(banka)\w*\s+çalıştığınızı\s+bilmiyorum\b")
+_KURUM_ILGI_YOK = re.compile(
+    r"\b(banka|emniyet|polis|savcılık|kargo|operatör)\w*\s+"
+    r"(?:(?:hiçbir|hiç|herhangi\s+bir|bir)\s+)?(?:ilgim|alakam|bağlantım|bağım)\s+yok\b"
+    r"|\bhangi\s+(banka)\w*\s+çalıştığınızı\s+bilmiyorum\b"
+)
 
 _ACIL_ISLEM = re.compile(r"\b(?:bugün\s+içinde|hemen|derhal|acil\s+olarak)\s+(?:işlem\s+)?yapmalısınız\b|\bhemen\s+işlem\s+yapmanız\s+(?:lazım|gerekiyor)\b")
 _ACELESI_YOK = re.compile(r"\bacelesi\s+yok\b|\bne\s+zaman\s+isterseniz\b")
@@ -54,6 +71,34 @@ def _zaman_celismiyor(c1, c2):
 
 def _konusmaci_anahtari(ad):
     return " ".join(kucult(ad or "").split())
+
+
+def _gecerli_surucu_adayi(aday):
+    """Direksiyon/sürücü kalıbında yakalanan adayın gerçek bir kişi göstergesi olup olmadığını kontrol eder.
+    Nesne adlarını ('kılıf', 'leke', 'çizik' vb.) eler; özel adları, [KİŞİ] maskesini ve kişi/rol sözcüklerini kabul eder."""
+    temiz = (aday or "").strip()
+    if not temiz:
+        return False
+    k = kucult(temiz)
+    if k == "ben":
+        return False
+    if re.fullmatch(r"\[kişi(?:_\d+)?\]", k):
+        return True
+    # Cümle içi özel ad (ilk harfi büyük, tamamı büyük değil — örn. Ali, Ahmet, Mehmet Bey)
+    ilk_kelime = temiz.split()[0]
+    if ilk_kelime[0].isupper() and not ilk_kelime.isupper():
+        return True
+    parcalar = re.findall(r"[a-zçğıöşü]+", k)
+    return any(p in _SURUCU_KISI_KELIMELER for p in parcalar)
+
+
+def _baskasi_surucu_mu(metin_orijinal):
+    """Tırnaksız orijinal metinde aracı/direksiyonu başkasının kullandığına dair kişi göstergesi var mı?"""
+    for kalip in (_DIREKSIYON_BASKASI, _ARAC_BASKASI):
+        for m in kalip.finditer(metin_orijinal):
+            if _gecerli_surucu_adayi(m.group(1)):
+                return True
+    return False
 
 
 def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
@@ -85,8 +130,10 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
 
     for k_anahtar, satirlar in gruplar.items():
         for sa, sb in combinations(satirlar, 2):
-            ca = kucult(sa["cumle"])
-            cb = kucult(sb["cumle"])
+            ma_orij = _TIRNAK.sub(" ", sa["cumle"])
+            mb_orij = _TIRNAK.sub(" ", sb["cumle"])
+            ca = kucult(ma_orij)
+            cb = kucult(mb_orij)
             if not _zaman_celismiyor(ca, cb):
                 continue
 
@@ -103,8 +150,8 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                     continue
 
                 # 2. Sürücü / direksiyon çakışması
-                if (_BEN_SURUCU.search(ca) and _BASKASI_SURUCU.search(cb)) or (
-                        _BEN_SURUCU.search(cb) and _BASKASI_SURUCU.search(ca)):
+                if (_BEN_SURUCU.search(ca) and _baskasi_surucu_mu(mb_orij)) or (
+                        _BEN_SURUCU.search(cb) and _baskasi_surucu_mu(ma_orij)):
                     ekle(k_anahtar, sa, sb, "durum", "yüksek",
                          "aracı kendisinin kullandığı beyanı ile direksiyonda başka birinin olduğu beyanı çelişiyor")
                     continue

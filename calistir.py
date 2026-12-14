@@ -53,12 +53,15 @@ def main(argv=None):
         if not os.path.isfile(yol):
             sys.exit(f"Hata: '{yol}' bulunamadı.")
 
-    sonuc = dosyalari_analiz_et(
-        yollar,
-        maskele_acik=not maskesiz,
-        ai_acik=ai_acik,
-        kisi_adlari=kisi_adlari,
-    )
+    try:
+        sonuc = dosyalari_analiz_et(
+            yollar,
+            maskele_acik=not maskesiz,
+            ai_acik=ai_acik,
+            kisi_adlari=kisi_adlari,
+        )
+    except (ValueError, OSError) as e:
+        sys.exit(f"Hata: {e}")
 
     dosya_ozet = ", ".join(os.path.basename(y) for y in yollar)
     print(f"Dosya: {dosya_ozet} | {sonuc['cumle_sayisi']} cümle")
@@ -144,7 +147,8 @@ def main(argv=None):
     if sonuc["zaman_bosluklari"]:
         print(f"\n=== ZAMAN BOŞLUKLARI ({len(sonuc['zaman_bosluklari'])}) ===")
         for b in sonuc["zaman_bosluklari"]:
-            print(f"   {b['baslangic']} – {b['bitis']} ({b['sure_metni']}) | {b['onceki_kayit']} -> {b['sonraki_kayit']}")
+            tarih_on = f"[{b['tarih']}] " if b.get("tarih") else ""
+            print(f"   {tarih_on}{b['baslangic']} – {b['bitis']} ({b['sure_metni']}) | {b['onceki_kayit']} -> {b['sonraki_kayit']}")
 
     riskler = sonuc["riskler"]
     print(f"\n=== RİSKLİ KALIPLAR ({len(riskler)} cümle) ===")

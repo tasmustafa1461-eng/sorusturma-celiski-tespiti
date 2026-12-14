@@ -17,6 +17,7 @@ _TABAN_YOLU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bilgi_ta
 _ONBELLEK = None
 
 _YAN_BAGLAC = re.compile(r"\b(?:ama|fakat|ancak|lakin|oysa|oysaki)\b|[,;:]")
+_TIRNAK = re.compile(r"(?:(?<=\s)|^)[\"“”‘'«](.+?)[\"“”’'»](?=[\s.,!?;:]|$)")
 _OLUMSUZ_IPUCU = re.compile(r"\b\w+(?:ma|me|mı|mi|mu|mü)(?:d[ıiuü]|y?acak|y?ecek|yor|m|z)\w*\b|\bdeğil\w*\b|\byok\w*\b")
 
 
@@ -35,9 +36,10 @@ def bilgi_tabani_yukle(yol=None):
 
 
 def _yan_parcalar(cumle):
-    """Cümleyi 'ama/fakat/virgül' noktalarından yan parçalara böler."""
-    parcalar = [p.strip() for p in _YAN_BAGLAC.split(cumle) if p.strip()]
-    return parcalar or [cumle]
+    """Cümleyi tırnak içi aktarmalardan arındırıp 'ama/fakat/virgül' noktalarından yan parçalara böler."""
+    temiz = _TIRNAK.sub(" ", cumle)
+    parcalar = [p.strip() for p in _YAN_BAGLAC.split(temiz) if p.strip()]
+    return parcalar or [temiz]
 
 
 def _sayisal_eslesir(val, op, esik):

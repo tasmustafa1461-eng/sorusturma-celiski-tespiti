@@ -11,7 +11,7 @@ from anlamsal import anlamsal_analiz
 from celiski import tum_celiskileri_bul, zaman_cizelgesi_olustur
 from duzeltme import etiketle
 from maskeleme import maskele
-from on_isleme import coklu_dosya_oku, dosya_oku, konusma_oku_ayrintili, tutanak_oku
+from on_isleme import coklu_dosya_oku, dosya_oku, tutanak_oku_ayrintili
 from risk import konusmayi_tara
 from sorusturma_ek import (
     bulgulari_zenginlestir,
@@ -120,6 +120,13 @@ def konusma_analiz_et(
     }
 
 
+def metni_ayristir(metin, kaynak_dosya=None):
+    """Hem Web hem CLI tek-dosya analizinde aynı ayrıştırma stratejisini uygular.
+    Çok satırlı tutanak devam satırlarını aktif konuşmacıya bağlar; konuşmacı başlamadan
+    önce gelen biçimsiz satırları `atlanan` listesinde döndürür."""
+    return tutanak_oku_ayrintili(metin, kaynak_dosya=kaynak_dosya)
+
+
 def analiz_et(
     metin,
     maskele_acik=True,
@@ -136,10 +143,7 @@ def analiz_et(
     if maskele_acik:
         islenen, sayac = maskele(islenen, kisi_adlari=temiz_adlar)
 
-    konusma = tutanak_oku(islenen)
-    atlanan = []
-    if not konusma:
-        konusma, atlanan = konusma_oku_ayrintili(islenen)
+    konusma, atlanan = metni_ayristir(islenen)
 
     return konusma_analiz_et(
         konusma,
@@ -170,10 +174,7 @@ def dosyalari_analiz_et(
             uyarilar.append(uyari)
         if maskele_acik:
             metin, sayac = maskele(metin, kisi_adlari=temiz_adlar)
-        konusma, atlanan = konusma_oku_ayrintili(metin)
-        if not konusma and metin.strip():
-            konusma = tutanak_oku(metin)
-            atlanan = []
+        konusma, atlanan = metni_ayristir(metin)
     else:
         maske_fn = (lambda m: maskele(m, kisi_adlari=temiz_adlar)) if maskele_acik else None
         konusma, uyarilar, sayac = coklu_dosya_oku(yollar, maskele_fn=maske_fn)

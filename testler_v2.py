@@ -180,5 +180,137 @@ class TestV20Yenilikler(unittest.TestCase):
             sunucu1.server_close()
 
 
+class TestV20HataGidermeRegresyon(unittest.TestCase):
+    """v2.0 doğrulama testlerinde yakalanan 9 kritik ve orta öncelikli hatanın regresyon testleri."""
+
+    def test_web_ve_cli_cok_satirli_tutanakta_ayni_sonuc(self):
+        metin = (
+            "Şüpheli: Dün akşam evdeydim.\n"
+            "Hiç dışarı çıkmadım.\n"
+            "Yanımda bıçak yoktu.\n"
+            "Şüpheli: Dün akşam bankaya gittim.\n"
+            "Yanımda bıçak vardı.\n"
+        )
+        web_sonuc = boru_hatti.analiz_et(metin, maskele_acik=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            yol = os.path.join(tmp, "tutanak.txt")
+            with open(yol, "w", encoding="utf-8") as f:
+                f.write(metin)
+            cli_sonuc = boru_hatti.dosyalari_analiz_et([yol], maskele_acik=False)
+
+        self.assertEqual(web_sonuc["cumle_sayisi"], 5)
+        self.assertEqual(cli_sonuc["cumle_sayisi"], web_sonuc["cumle_sayisi"])
+        self.assertEqual(len(cli_sonuc["kendi_ici"]), len(web_sonuc["kendi_ici"]))
+        self.assertGreaterEqual(len(cli_sonuc["kendi_ici"]), 2)
+        self.assertEqual(cli_sonuc["atlanan"], [])
+
+    def test_bozuk_docx_ve_udf_value_error_firlatir_system_exit_degil(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bozuk_docx = os.path.join(tmp, "bozuk.docx")
+            bozuk_udf = os.path.join(tmp, "bozuk.udf")
+            with open(bozuk_docx, "wb") as f:
+                f.write(b"bu gecerli bir zip degil")
+            with open(bozuk_udf, "wb") as f:
+                f.write(b"bu da gecerli bir udf degil")
+            with self.assertRaises(ValueError):
+                boru_hatti.dosyalari_analiz_et([bozuk_docx])
+            with self.assertRaises(ValueError):
+                boru_hatti.dosyalari_analiz_et([bozuk_udf])
+
+    def test_baslat_bat_python_yedegi_iceriyor(self):
+        bat_yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Baslat.bat")
+        with open(bat_yol, "r", encoding="utf-8") as f:
+            icerik = f.read()
+        self.assertIn("py -3 --version", icerik)
+        self.assertIn("python --version", icerik)
+        self.assertIn("PY_CMD=python", icerik)
+
+    def test_kisi_maskeleme_ile_direksiyon_kurali_ve_zamir_cozumleme(self):
+        metin = (
+            "Şüpheli: Arabayı ben kullanıyordum.\n"
+            "Şüpheli: Direksiyonda Ahmet vardı.\n"
+        )
+        sonuc = boru_hatti.analiz_et(metin, maskele_acik=True, kisi_adlari="Ahmet")
+        self.assertEqual(sonuc["maske_sayac"].get("KİŞİ"), 1)
+        self.assertGreaterEqual(len(sonuc["kendi_ici"]), 1)
+
+        # Zamir çözümleme de [KİŞİ] etiketini özel ad olarak tanımalı
+        konusma = [
+            {"sira": 1, "konusmaci": "Tanık", "cumle": "Dün akşam [KİŞİ] parkta bekliyordu."},
+            {"sira": 2, "konusmaci": "Tanık", "cumle": "Onu saat 22:00'de bankada gördüm."},
+        ]
+        cozulmus, cozumler = sorusturma_ek.zamir_coz(konusma)
+        self.assertEqual(len(cozumler), 1)
+        self.assertIn("[KİŞİ]", cozulmus[1]["cumle"])
+
+    def test_direksiyon_kurali_nesnelerde_yanlis_alarm_vermez(self):
+        for nesne in ("kılıf", "leke", "kan", "çizik", "boşluk"):
+            konusma = [
+                {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Arabayı ben kullanıyordum."},
+                {"sira": 2, "konusmaci": "Şüpheli", "cumle": f"Direksiyonda {nesne} vardı."},
+            ]
+            bulgular = celiski.celiskileri_bul(konusma)
+            self.assertEqual(bulgular, [], f"Nesne için yanlış alarm: {nesne}")
+
+    def test_tirnak_ici_aktarma_yanlis_alarm_vermez(self):
+        self.assertEqual(celiski.iddia_cikarilmaz('Ali "işten erken çıktım" dedi.'), "aktarma")
+        konusma = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Mesai bitene kadar işteydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": 'Ali "işten erken çıktım" dedi.'},
+        ]
+        bulgular = celiski.celiskileri_bul(konusma)
+        self.assertEqual(bulgular, [])
+
+    def test_kurum_aidiyeti_hicbir_ilgim_yok_yakalar(self):
+        konusma = [
+            {"sira": 1, "konusmaci": "Arayan", "cumle": "BANKADAN ARIYORUZ, hesabınız risk altında."},
+            {"sira": 2, "konusmaci": "Arayan", "cumle": "Bankayla hiçbir ilgim yok."},
+        ]
+        bulgular = celiski.celiskileri_bul(konusma)
+        self.assertGreaterEqual(len(bulgular), 1)
+
+    def test_zaman_bosluklari_gece_yarisi_ve_farkli_tarih(self):
+        # 1) Gece yarısı geçişi: 23:30 -> 00:15 yalnızca 45 dk (sahte 23 saat 15 dk boşluk üretmemeli)
+        gece_metin = (
+            "Kamera: Saat 23:30'da sokaktan geçti.\n"
+            "Kamera: Saat 00:15'te geri döndü.\n"
+        )
+        s_gece = boru_hatti.analiz_et(gece_metin, maskele_acik=False)
+        self.assertEqual(s_gece["zaman_bosluklari"], [])
+
+        # Gece yarısı geçişinde gerçek 2 saat 30 dk boşluk doğru yönde (23:30 -> 02:00) raporlanmalı
+        gece_bosluk_metin = (
+            "Kamera: Saat 23:30'da sokaktan geçti.\n"
+            "Kamera: Saat 02:00'de geri döndü.\n"
+        )
+        s_gece2 = boru_hatti.analiz_et(gece_bosluk_metin, maskele_acik=False)
+        self.assertEqual(len(s_gece2["zaman_bosluklari"]), 1)
+        self.assertEqual(s_gece2["zaman_bosluklari"][0]["baslangic"], "23:30")
+        self.assertEqual(s_gece2["zaman_bosluklari"][0]["bitis"], "02:00")
+        self.assertEqual(s_gece2["zaman_bosluklari"][0]["sure_metni"], "2 saat 30 dk")
+
+        # 2) Farklı tarihler: 2026-12-10 09:00 ile 2026-12-12 22:00 aynı günmüş gibi boşluk üretmemeli
+        tarih_metin = (
+            "# Tarih: 2026-12-10\n"
+            "Tanık: Saat 09:00'da evden çıktım.\n"
+            "# Tarih: 2026-12-12\n"
+            "Tanık: Saat 22:00'de eve döndüm.\n"
+        )
+        s_tarih = boru_hatti.analiz_et(tarih_metin, maskele_acik=False)
+        self.assertEqual(s_tarih["zaman_bosluklari"], [])
+
+    def test_web_index_sifir_cumle_kaynak_panel_korumasi(self):
+        html_yol = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
+        with open(html_yol, "r", encoding="utf-8") as f:
+            html_icerik = f.read()
+        # 0 cümlede kaynakMetinPanel null hatası vermemeli ve null kontrolü bulunmalı
+        self.assertIn("if (panel) panel.classList.toggle('gizli')", html_icerik)
+        self.assertIn("Analiz edilecek cümle bulunamadı.", html_icerik)
+        # Boş/yalnız yorum metni API'den 0 cümle ile hatasız dönmeli
+        sonuc = boru_hatti.analiz_et("# Yalnızca yorum satırı\n", maskele_acik=False)
+        self.assertEqual(sonuc["cumle_sayisi"], 0)
+        self.assertEqual(sonuc["cumleler"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
