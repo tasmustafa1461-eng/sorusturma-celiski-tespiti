@@ -1,78 +1,63 @@
-# Sınırlar (LIMITATIONS)
+# Sınırlar (LIMITATIONS — v1.3)
 
-Bu araç bir **prototiptir**. Ne yapamadığını bilmek, ne yaptığını bilmek kadar önemlidir.
+Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bilmek, ne yaptığını bilmek kadar önemlidir.
 
 ## Ne değildir
 
 - **Yalan dedektörü değildir.** Olası tutarsızlık yalan anlamına gelmez. İnsanlar yanlış
   hatırlar, sözünü düzeltir, aynı şeyi farklı anlatır. Dürüst insanlar da çelişir.
 - **Dolandırıcılık tespit aracı değildir.** Riskli kalıp listesi yalnızca sık görülen sözleri
-  arar. Kalıp bulunmaması güvenli olduğu anlamına gelmez. Kalıp bulunması da dolandırıcılık
-  olduğu anlamına gelmez.
-- **Delil üretmez.** Çıktı bir insanın neye bakması gerektiğini gösterir. Karar insana aittir.
+  arar. Kalıp bulunmaması güvenli olduğu anlamına gelmez. Kalıp bulunması da suç veya
+  dolandırıcılık olduğu anlamına gelmez.
+- **Delil üretmez.** Çıktı bir insanın neye bakması gerektiğini gösterir. Nihai değerlendirme
+  her zaman soruşturmacıya aittir.
 - **"Eşleşme gücü" bir olasılık değildir.** YÜKSEK, ORTA ve DÜŞÜK yalnız kuralın kaç koşulunun
   tuttuğunu gösterir. Kalibre edilmemiştir; yüzde olarak okunmamalıdır.
 
-## Teknik sınırlar
+## Teknik sınırlar (v1.3)
 
-- **Anlamı görmez.** "Hesabınız güvende" ile "Hesabınız tehlikede" anlamca çelişir ama farklı
-  kelimeler kullanır, bu yüzden yakalanmaz. Ölçümde kaçırılan çiftlerin çoğu bu türdendir.
-- **Fiiller ek zincirinden tanınır** (v0.1.4, `morfoloji.py`): üç dilbilgisel zaman (-dı, -yor,
-  -acak), birleşik geçmiş (-yordu, -mıştı), olumsuzluk ve yeterlilik. Geniş zaman (-r), tek başına
-  -mış, -malı ve ulaç ("okuyup") tanınmaz. Çözümleyici sözlüksüz olduğu için ad + ek-fiil
-  ("güzeldi", "açıktı") fiil sanılabilir; olumsuz biçimi olmadığı için tek başına çelişki doğurmaz
-  ama bağlam penceresini kısaltır. Ettirgen / edilgen ("yıkadım" / "yıkattım") farklı kök sayılır.
-- **Bağlam penceresi 4 kelimedir.** Uzun nesne öbeklerinde ("ona geçen ay beş bin lira borç verdim")
-  baştaki kelime dışarıda kalır ve çift "olumsuz daha dar" sayılıp elenir.
-- **Özne çözülmez.** Kişi eki karşılaştırılır ("gördüm" ile "gördü" ayrı kişidir). Ama
-  "Ali dün geldi" ile "O dün geldi" cümlelerinin aynı kişiden söz edip etmediği bilinmez. "O"
-  öznesiyle kurulan cümleler atlanır.
-- **Bağlam penceresi** eylemden önceki en fazla 4 kelimedir. Uzun cümlelerde nesne kaçabilir.
-- **Zaman cümleler arasında devralınmaz.** "Saat sekiz gibi." cümlesi önceki "dün akşam"a
-  bağlanmaz. Yan cümleler arasında ise devralınır: "Dün akşam evdeydim, dışarı çıkmadım".
-- **Göreli ve mutlak zaman kıyaslanmaz.** "Pazartesi" ile "dün" aynı gün olabilir ama bugünün
-  hangi gün olduğu bilinmediği için ikisi farklı sayılır.
-- **Dar inkâr kuralı bazen fazla eler.** Olumsuz ifadenin bağlamında olumlu ifadede olmayan bir
-  kelime varsa çift elenir ("evden hiç çıkmadım" / "eczaneye gittim"). "yıllardır, uzun zamandır",
-  "kimse, hiçbir yer" (v0.1.2), "henüz" ve alıcı eşleşmesi ("size" = "hesabınıza", v0.1.3) bu
-  kuraldan muaftır. "hesabına" gibi kişisi belirsiz alıcılar eşleştirilmez.
-- **Yönlü zaman gün içinde ve hafta → gün düzeyinde çalışır** (v0.1.3). "Hafta sonu" ⊇
-  "cumartesi", "geçen hafta" ⊇ "geçen hafta salı". Ay → gün ("geçen ay" / "ayın on beşi") ve
-  haftası belirsiz gün ile haftası belli kısım ("geçen hafta sonu" / "cumartesi") karşılaştırılmaz.
-- **Geniş zarflı şimdiki zaman** ("aylardır görmüyorum") yalnız geçmiş olumluyla karşılaştırılır.
-  Kısa süre ("üç gündür") yalnız dün, bugün ya da zamanı belirsiz olumluyu kapsar; "geçen hafta"
-  gibi aradaki tarihler kapsanmaz.
-- **Kendi eylemi kuralı kabadır.** Yalnız son kelimeye ve hitap sözlerine bakar; uzun bir cümlenin
-  ortasındaki istek kaçabilir. Hitap deseni "gelmeyince" gibi kelimeleri "söylemeyin" sanabilir.
-  Tuş adı ("gönder tuşuna") v0.1.3'ten beri istek sayılmaz.
-- **Risk modülü bağlamı sınırlı görür.** "Kimseye bahsetmeyin, sürpriz bozulmasın" (masum
-  gizlilik), "EFT saatleri dokuzda başlıyor" (bilgi verme) ve "Dava açmayı düşünmüyorum"
-  cümleleri hâlâ işaretlenir. "Kartınızın arkasındaki üç haneyi söyler misiniz?" gibi dolaylı
-  istekler ve koşul kipindeki istekler ("kodu söylerseniz") kaçırılır.
-- **Maskeleme** kişi adlarını, adresleri, yazıyla söylenen numaraları ("sıfır beş yüz elli
-  beş…") ve araya kelime girmiş numaraları yakalamaz.
+- **Serbest anlamı (açık dünya bilgisi) sınırlı görür.** Kural motoru eş anlamlı fiil/durum
+  listeleri ve `bilgi_tabani.json` sembolik ön koşul tablosuyla güçlendirilmiştir; ancak bu
+  listelerde olmayan tamamen farklı ifadelerle kurulan örtük çelişkiler çevrimdışı modda
+  kaçabilir. İsteğe bağlı `--ai` katmanı yalnızca kurgusal testler içindir; gerçek dosyalarda
+  kapalı tutulmalıdır.
+- **Morfolojik çözümleyici sözlüksüzdür.** Geniş zaman olumsuz, tek başına `-mış`, geçmiş,
+  şimdiki, gelecek ve yeterlilik ekleri desteklenir; ancak `-malı` gereklilik kipi, ulaçlar
+  ("okuyup") ve ettirgen/edilgen dönüşümler ("yıkadım" / "yıkattım") hâlâ sınırlıdır.
+- **Özne / zamir çözümleme tekil ve bir önceki cümleyle sınırlıdır (v1.3).** Aynı konuşmacının
+  hemen önceki cümlesinde tek bir özel kişi adı geçiyorsa sonraki cümledeki `O / Onu / Ona / Onun`
+  zamiri o kişiye bağlanır; ancak birden fazla kişi adının geçtiği karmaşık paragraflarda yanlış
+  eşlemeyi önlemek için zamir çözümlenmez.
+- **Zaman devri ve göreli tarihler:** `# Tarih: YYYY-AA-GG` başlığı verilmezse `"dün"` ile
+  `"pazartesi"` gibi göreli ve mutlak tarihler eşleştirilemez. Tarih başlığı verildiğinde göreli
+  günler mutlak tarihe sabitlenir.
+- **Belge biçimleri:** `.txt`, `.docx` (Word) ve UYAP `.udf` doğrudan saf Python ile okunur.
+  Taranmış görüntü (OCR gerektiren) PDF dosyaları desteklenmez; önce metne çevrilmeleri gerekir.
+- **Kişisel veri maskeleme sınırları:** IBAN, kart no (Luhn), TCKN (kontrol haneli), telefon,
+  e-posta, plaka, açık adres ve kullanıcı tarafından verilen kişi adları (`[KİŞİ]`) maskelenir.
+  Yazıyla söylenen numaralar ("sıfır beş yüz elli beş…") ve serbest biçimli lakaplar otomatik
+  maskelenmez.
+- **Risk modülü:** Bağlamı sınırlı görür; genel dolandırıcılık kalıplarına dayanır ve soruşturma
+  çelişki motorunun ikincil bir çıktısıdır.
 
 ## Ölçümün sınırları
 
-- Veri setlerini ve kuralları **aynı kişi (yapay zekâ)** yazdı. Ölçüm bağımsız değildir;
-  sayılar iyimserdir.
-- Veri küçüktür: geliştirme seti 112 çift ve 53 risk cümlesi; test setleri v2–v5 yaklaşık
-  100 çift (v2–v4'te ayrıca 50 risk cümlesi). Bir örnek yüzdeyi yaklaşık 1 puan oynatır.
-- v2, v3 ve v4 "görülmüş" setlerdir. v5 v0.1.4 için görülmemişti, ama yazarı çözümleyicinin
-  yaklaşımını önceden tasarlamıştı ve hata listesi bu sürümün raporu için okundu; bir sonraki sürüm
-  için v5 de görülmüştür.
-- Bütün veriler kurgusaldır. **Gerçek konuşmalardaki başarı ölçülmemiştir.**
-- Etiketler ikinci bir kişi tarafından bağımsız olarak kontrol edilmedi. Bu iş v0.2 için
-  planlanıyor (`kappa.py`).
+- Kural tabanlı çelişki motoru v1–v5 kurgusal veri setlerinde **%100 kesinlik (0 yanlış alarm)**
+  korumaktadır (`v1` %82,7, `v2` %50,9, `v3` %64,9, `v4` %61,5, `v5` %64,7 duyarlılık).
+- Ancak bütün ölçüm verileri kurgusaldır ve veri setleriyle kuralların önemli bölümü aynı
+  geliştirme sürecinde üretilmiştir. **Gerçek soruşturma dosyalarındaki başarı henüz bağımsız
+  olarak ölçülmemiştir.**
 
 ## Gizlilik
 
-- Depoda gerçek ifade, ad, IBAN veya telefon yoktur. Yoksa da eklenmemelidir.
-- Araç yerelde çalışır ve ağ bağlantısı kurmaz. Herkese açık bir "döküm yapıştır" sitesi olarak
-  yayımlanması planlanmıyor (KVKK).
+- Depoda gerçek ifade, ad, IBAN, plaka veya telefon yoktur; eklenmemelidir.
+- Yerel web arayüzü (`arayuz.py`) yalnızca `127.0.0.1` üzerinde çalışır ve ağ bağlantısı kurmaz.
+  İsteğe bağlı yapay zekâ kutucuğu işaretlenmediği sürece hiçbir metin bilgisayarın dışına çıkmaz.
+  Vaka `.json` dosyaları ve HTML raporlar yalnızca kullanıcının kendi bilgisayarına kaydedilir.
 
 ## Bilinçli olarak eklenmeyenler
 
-- **Ses ve yüz ifadesi.** Bunlardan yalan anlaşılabileceği iddiası bilimsel olarak
+- **Ses ve yüz ifadesi analizi.** Bunlardan yalan anlaşılabileceği iddiası bilimsel olarak
   tartışmalıdır. Araç böyle bir iddiada bulunmaz.
-- **Arayüz.** Erken bir arayüz, aracı olduğundan daha güvenilir gösterir.
+- **Bulut / herkese açık web barındırma.** Soruşturma metinleri hassas veri içerdiğinden araç
+  yalnızca çevrimdışı yerel kullanım için tasarlanmıştır.

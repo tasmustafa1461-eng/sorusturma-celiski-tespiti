@@ -90,7 +90,7 @@ YER_DISLA = {
     "esna", "sıra", "an", "konu", "durum", "hal", "şekil", "tarz", "yüz", "el", "akıl",
     "zaman", "saat", "gün", "ay", "yıl", "hafta", "sabah", "akşam", "gece", "öğle", "öğlen",
     "ara", "baş", "son", "orta", "kenar", "yan", "iç", "üst", "alt", "ön", "arka",
-    "hesap", "kart", "telefon", "mesaj", "mail", "ekran", "banka",
+    "hesap", "kart", "telefon", "mesaj", "mail", "ekran", "banka", "birlik",
 }
 BILINEN_MEKANLAR = {
     "ev", "iş", "okul", "kafe", "market", "park", "hastane", "sinema", "restoran", "lokanta",
@@ -269,7 +269,9 @@ def _yer_olumlu(kok, ek):
         m = YER_EKI_OLUMLU.match(ek)
         return (kok, _KISI[m.group(1)]) if m else None
     m = YER_OLUMLU.match(kok)
-    return (m.group(1), _KISI[m.group(2)]) if m else None
+    if m and m.group(1) not in ("birlik", "beraber", "yanım", "yanın", "yanın"):
+        return (m.group(1), _KISI[m.group(2)])
+    return None
 
 
 def _yer_olumsuz(onceki, kok):
@@ -534,7 +536,7 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
     if yalniz_var:
         ekler.append({"tur": "refakat", "anahtar": "birliktelik", "olumlu": False,
                       "kip": "geçmiş", "kisi": "1t", "baglam": set(), **ortak})
-    elif (any(k in ("birlikteydik", "beraberdik") for k in sozler)
+    elif (any(k in ("birlikteydik", "beraberdik", "birlikteydim", "beraberdim") for k in sozler)
           or ("yanımda" in sozler and any(x in ("vardı", "var", "oturuyordu", "duruyordu") for x in sozler))
           or (any(k in ("birlikte", "beraber") for k in sozler) and not any(x in ("değil", "değildim", "yoktu") for x in sozler))):
         ekler.append({"tur": "refakat", "anahtar": "birliktelik", "olumlu": True,

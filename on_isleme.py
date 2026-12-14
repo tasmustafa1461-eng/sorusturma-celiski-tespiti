@@ -171,14 +171,54 @@ def docx_metin_oku(ham_bytes):
     return "\n".join(paragraflar)
 
 
+def udf_metin_oku(ham_bytes):
+    """UYAP (.udf) belgesinin ham baytlarından ek kütüphane olmadan düz metin çıkarır.
+    UYAP .udf dosyaları içinde content.xml barındıran standart ZIP arşivleridir."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(ham_bytes)) as zf:
+            xml_ad = None
+            for ad in zf.namelist():
+                if ad.lower().endswith("content.xml"):
+                    xml_ad = ad
+                    break
+            if not xml_ad:
+                raise KeyError("content.xml bulunamadı")
+            xml_veri = zf.read(xml_ad)
+    except (zipfile.BadZipFile, KeyError) as e:
+        raise ValueError(f"Geçerli bir UYAP .udf belgesi değil: {e}") from e
+    try:
+        kok = ET.fromstring(xml_veri)
+    except ET.ParseError as e:
+        raise ValueError(f"UYAP .udf XML içeriği bozuk: {e}") from e
+
+    for el in kok.iter():
+        if el.tag == "content" or el.tag.endswith("}content"):
+            if el.text and el.text.strip():
+                satirlar = [s.rstrip() for s in el.text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+                return "\n".join(satirlar).strip()
+
+    # Yedek: content etiketi boşsa metin düğümlerini topla
+    parcalar = []
+    for el in kok.iter():
+        if el.text and el.text.strip() and el.tag not in ("properties", "styles"):
+            parcalar.append(el.text.strip())
+    return "\n".join(parcalar).strip()
+
+
 def dosya_oku(yol):
-    """Dosyayı (.txt veya .docx) okur. Dönüş: (metin, uyarı ya da None).
+    """Dosyayı (.txt, .docx veya UYAP .udf) okur. Dönüş: (metin, uyarı ya da None).
     UTF-8 değilse Türkçe Windows kodlamasıyla (cp1254) okur ve bunu açıkça söyler."""
     with open(yol, "rb") as f:
         ham = f.read()
-    if yol.lower().endswith(".docx"):
+    yol_kucuk = yol.lower()
+    if yol_kucuk.endswith(".docx"):
         try:
             return docx_metin_oku(ham), None
+        except ValueError as e:
+            raise SystemExit(f"Hata: '{yol}' okunamadı ({e}).")
+    if yol_kucuk.endswith(".udf"):
+        try:
+            return udf_metin_oku(ham), None
         except ValueError as e:
             raise SystemExit(f"Hata: '{yol}' okunamadı ({e}).")
     try:

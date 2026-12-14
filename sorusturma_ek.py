@@ -1,0 +1,512 @@
+"""Soruşturma çalışma tezgâhı ek analiz modülü (v1.3 — saf Python, çevrimdışı).
+
+İçerik:
+  1. kart_kimligi / takip_sorusu_uret / bulgulari_zenginlestir:
+     Her çelişki kartına sabit kimlik (kart_id) ve kural tabanlı nötr doğrulama soruları ekler.
+  2. zamir_coz:
+     Aynı konuşmacının bir önceki cümlesinde tekil kişi adı geçtiyse sonraki cümledeki
+     'O / Onun / Onu / Ona' zamirlerini analiz kopyasında çözümler (orijinal cümleyi değiştirmez).
+  3. ifade_fark_analizi:
+     Aynı kişinin farklı tarihli veya etiketli ifadelerini (Ön İfade <-> Ek İfade)
+     karşılaştırıp sonradan eklenen, çıkarılan ve değişen detayları listeler.
+  4. zaman_bosluklari_bul:
+     Kronolojik zaman çizelgesinde açıklanmamış saat boşluklarını (karanlık aralıkları) tespit eder.
+  5. varlik_iliski_ozeti:
+     Tutanaklarda geçen kişi, plaka, mekân ve saat bağlarını özetler.
+"""
+import hashlib
+import re
+
+from celiski import (
+    BILINEN_MEKANLAR,
+    _saat_araligi_bul,
+    _saat_noktali_bul,
+    _tutanak_norm,
+    govde,
+    iddialari_cikar,
+    konusmaci_adlari,
+    konusmaci_anahtari,
+    konusmaci_rolu,
+)
+from on_isleme import kelimeler_ekli, kucult
+
+
+# ---------------------------------------------------------------------------
+# 1. Kart kimliği ve nötr takip / doğrulama soruları
+# ---------------------------------------------------------------------------
+
+def kart_kimligi(kategori, kayit):
+    """Vaka kaydet/yükle ve 'YENİ' bulgu farkı için satır numarasından bağımsız kararlı kimlik."""
+    a_c = kucult(kayit.get("ifade_a", {}).get("cumle", "")).strip()
+    b_c = kucult(kayit.get("ifade_b", {}).get("cumle", "")).strip()
+    sirali = sorted([a_c, b_c])
+    ham = f"{kategori}|{konusmaci_anahtari(kayit.get('konusmaci', ''))}|{kayit.get('tur', '')}|{sirali[0]}|{sirali[1]}"
+    return hashlib.sha1(ham.encode("utf-8")).hexdigest()[:12]
+
+
+def takip_sorusu_uret(kayit, kategori=""):
+    """Yakalanan çelişki için nötr, yönlendirici olmayan 1-2 doğrulama sorusu üretir."""
+    tur = kayit.get("tur", "")
+    gerekce = kayit.get("gerekce", "")
+    konusmaci = kayit.get("konusmaci", "")
+
+    if tur == "delil_ifade_alibi":
+        return [
+            "Belirtilen zaman aralığında bulunduğunuz yeri doğrulayabilecek kamera kaydı, telefon/baz bilgisi veya tanık var mı?",
+            "Kayıtta geçen konumda aynı saatlerde sizinle aynı kişi veya araç bulunmuş olabilir mi; bu farkı nasıl açıklarsınız?",
+        ]
+    if tur == "delil_ifade_eskal":
+        return [
+            "Fiziksel kayıtlardaki detay ile ifadenizdeki tarif arasındaki fark ışık, mesafe veya zaman karışıklığından kaynaklanıyor olabilir mi?",
+        ]
+    if tur == "delil_ifade_durum":
+        return [
+            "Olay yerinde/kayıtlarda tespit edilen cisim veya bulgunun orada bulunma nedeni hakkında bilginiz var mı?",
+        ]
+    if tur == "delil_ifade_refakat":
+        return [
+            "Kayıtlarda birden fazla kişi göründüğü belirtiliyor; o esnada yanınızda veya yakınınızda kimler vardı?",
+        ]
+    if tur.startswith("tanik_supheli_"):
+        if "alibi" in tur:
+            return [
+                "Tanık beyanındaki konum ve saat ile sizin anlattığınız zaman çizelgesi arasındaki farkı nasıl açıklarsınız?",
+                "O saatte bulunduğunuz yerde sizi gören başka bir kişi veya kayıt mevcut mu?",
+            ]
+        if "eylem" in tur:
+            return [
+                "Tanığın aktardığı bu eylemle ilgili olay anında başka bir kişiyle karışıklık yaşanmış olabilir mi?",
+            ]
+        return [
+            "Tanık ifadesiyle çelişen bu detayda (eşkal, araç veya nesne) olayı kendi gördüğünüz şekliyle adım adım tekrar anlatır mısınız?",
+        ]
+    if tur.startswith("capraz_"):
+        if "refakat" in tur or "alibi" in tur:
+            return [
+                "Diğer ifadede belirtilen birliktelik/konum bilgisiyle aradaki fark neden kaynaklanıyor; saat veya gün karışıklığı var mı?",
+            ]
+        return [
+            "İki tanığın aktardığı bu detay (renk, sayı, araç veya silah) farklı açılardan veya farklı anlardan kaynaklanıyor olabilir mi?",
+        ]
+    if tur == "yer":
+        return [
+            "Aynı zaman dilimi için belirtilen iki farklı konum arasındaki geçiş saatlerinizi ve nasıl gittiğinizi netleştirir misiniz?",
+        ]
+    if tur == "eylem":
+        return [
+            "İki ifadenizde aynı eylem hakkında farklı anlatım bulunuyor; hangi ifadenizin doğru olduğunu ve farkın nedenini açıklar mısınız?",
+        ]
+    if tur in ("refakat", "eskal", "durum", "varlik"):
+        return [
+            "İfadenizdeki bu detayda (yanınızdaki kişi, nesne veya durum) sonradan hatırladığınız ya da düzeltmek istediğiniz bir nokta var mı?",
+        ]
+    if tur == "kimlik":
+        return [
+            "İfadelerde geçen farklı görev/kimlik bilgisinin hangisi geçerlidir; bunu belgeleyen bir kayıt var mı?",
+        ]
+    if tur == "mantik":
+        return [
+            "Anlatılan iki durumun aynı anda gerçekleşmesi teknik/fiziksel olarak nasıl mümkün oldu; adım adım açıklar mısınız?",
+        ]
+    if "duyum" in gerekce:
+        return [
+            "Bu bilgiyi doğrudan kendiniz mi gördünüz, yoksa kimden ve ne zaman duydunuz?",
+        ]
+    return [
+        f"{konusmaci} için işaretlenen bu tutarsızlığı zaman ve detay vererek netleştirir misiniz?",
+    ]
+
+
+def bulgulari_zenginlestir(tum_bulgular, onceki_id_kumesi=None):
+    """Her çelişki kaydına kart_id, takip_sorulari ve (varsa) yeni_mi bayrağını ekler."""
+    onceki = set(onceki_id_kumesi or [])
+    yeni_sayisi = 0
+    for kat in ("delil_ifade", "tanik_supheli", "capraz", "kendi_ici"):
+        for kayit in tum_bulgular.get(kat, []):
+            kid = kart_kimligi(kat, kayit)
+            kayit["kart_id"] = kid
+            kayit["takip_sorulari"] = takip_sorusu_uret(kayit, kat)
+            if onceki:
+                yeni = kid not in onceki
+                kayit["yeni_mi"] = yeni
+                if yeni:
+                    yeni_sayisi += 1
+            else:
+                kayit["yeni_mi"] = False
+    return yeni_sayisi
+
+
+# ---------------------------------------------------------------------------
+# 2. Temel Özne / Zamir Çözümleme (bir önceki cümleden tekil özel ad bağlama)
+# ---------------------------------------------------------------------------
+
+_OZEL_AD_ATLA = {
+    "dün", "bugün", "yarın", "sabah", "öğle", "öğlen", "akşam", "gece",
+    "pazartesi", "salı", "çarşamba", "perşembe", "cuma", "cumartesi", "pazar",
+    "ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos",
+    "eylül", "ekim", "kasım", "aralık", "saat", "olay", "şahıs", "şüpheli",
+    "tanık", "görgü", "kamera", "kayıt", "rapor", "ben", "sen", "biz", "siz",
+    "onlar", "ama", "fakat", "ancak", "sonra", "önce", "ayrıca", "daha",
+    "herhangi", "hiçbir", "bütün", "tüm", "aynı", "diğer", "başka", "kendi",
+    "duyduğuma", "gördüğüme", "bildiğime", "sanırım", "belki", "galiba",
+    "evet", "hayır", "yok", "var", "burada", "orada", "şurada", "bunu", "şunu",
+    "o", "onu", "ona", "onun", "onda", "ondan", "kendisi",
+    "maskeliydi", "tek", "yalnız", "hiç", "asla",
+}
+
+_ZAMIR_KALIPLAR = [
+    # Yalnız cümle başı veya bağımsız kelime olarak tekil 3. şahıs zamiri ("o sırada / o gün / o gece" hariç)
+    (re.compile(r"\bO\b(?!\s+(?:sırada|esnada|zaman|gün|gece|akşam|sabah|saat|saatte|arada|anda|yüzden|nedenle|sebeple|kadar|yerde|tarafta))"), "{ad}"),
+    (re.compile(r"\bo\b(?!\s+(?:sırada|esnada|zaman|gün|gece|akşam|sabah|saat|saatte|arada|anda|yüzden|nedenle|sebeple|kadar|yerde|tarafta))"), "{ad}"),
+    (re.compile(r"\b[Oo]nu\b"), "{ad}'yi"),
+    (re.compile(r"\b[Oo]na\b"), "{ad}'ye"),
+    (re.compile(r"\b[Oo]nun\b"), "{ad}'nin"),
+    (re.compile(r"\b[Oo]ndan\b"), "{ad}'den"),
+    (re.compile(r"\b[Oo]nda\b"), "{ad}'de"),
+    (re.compile(r"\b[Kk]endisi\b"), "{ad}"),
+]
+
+_BUYUK_AD = re.compile(r"\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:['’][a-zçğıöşü]+)?\b")
+
+
+_CUMLE_BASI_EK_ATLA = re.compile(
+    r"(?:mda|mde|mla|mle|ydım|ydim|ydum|ydüm|ydık|ydik|yım|yim|yum|yüm|dım|dim|dum|düm|tım|tim|tum|tüm|mız|miz|muz|müz)$"
+)
+
+
+def _cumlede_ozel_adlar(cumle):
+    """Cümlede geçen olası tekil kişi adlarını (mekân, gün, bağlaç ve cümle başı çekimli kelimeler hariç) döndürür."""
+    bulunan = []
+    for m in _BUYUK_AD.finditer(cumle):
+        ad = m.group(1)
+        tam = m.group(0)
+        k = kucult(ad)
+        if k in _OZEL_AD_ATLA or k in BILINEN_MEKANLAR or govde(k) in BILINEN_MEKANLAR:
+            continue
+        # Cümle başındaki kesmesiz çekimli kelimeleri ("Yanımda", "Arkadaşımla", "Evdeydim") özel ad sanma
+        if m.start() == 0 and "'" not in tam and "’" not in tam and _CUMLE_BASI_EK_ATLA.search(k):
+            continue
+        if ad not in bulunan:
+            bulunan.append(ad)
+    return bulunan
+
+
+def zamir_coz(konusma):
+    """Aynı konuşmacının bir önceki cümlesinde tek bir özel kişi adı geçtiyse,
+    sonraki cümledeki 'O / Onu / Ona / Onun / Kendisi' zamirlerini çözer.
+    Dönüş: (cozulmus_konusma, cozumler)
+    Orijinal konuşma listesi değiştirilmez."""
+    sonuc = []
+    cozumler = []
+    son_ad_kisiye = {}
+
+    for s in konusma:
+        anahtar = konusmaci_anahtari(s["konusmaci"])
+        cumle = s["cumle"]
+        yeni_cumle = cumle
+        onceki_ad = son_ad_kisiye.get(anahtar)
+
+        # Önce bu cümlede yeni özel ad geçiyorsa onu kaydet (ama zamir çözümünü önceki ada göre yap)
+        bu_adlar = _cumlede_ozel_adlar(cumle)
+
+        if onceki_ad and not bu_adlar:
+            degisti = False
+            for kalip, sablon in _ZAMIR_KALIPLAR:
+                if kalip.search(yeni_cumle):
+                    yeni_cumle = kalip.sub(sablon.format(ad=onceki_ad), yeni_cumle)
+                    degisti = True
+            if degisti:
+                cozumler.append({
+                    "sira": s["sira"],
+                    "konusmaci": s["konusmaci"],
+                    "onceki_ad": onceki_ad,
+                    "orijinal": cumle,
+                    "cozulmus": yeni_cumle,
+                })
+
+        if len(bu_adlar) == 1:
+            son_ad_kisiye[anahtar] = bu_adlar[0]
+        elif len(bu_adlar) > 1:
+            # Birden fazla kişi adı varsa belirsizlik olur; yanlış eşlemeyi önlemek için sıfırla
+            son_ad_kisiye.pop(anahtar, None)
+
+        kopya = dict(s)
+        kopya["cumle"] = yeni_cumle
+        kopya["orijinal_cumle"] = cumle
+        sonuc.append(kopya)
+
+    return sonuc, cozumler
+
+
+# ---------------------------------------------------------------------------
+# 3. Ön İfade <-> Ek İfade Karşılaştırması
+# ---------------------------------------------------------------------------
+
+_IFADE_SURUM_RE = re.compile(
+    r"\s*(?:\(|-|–)?\s*(?:ön\s*ifade|ek\s*ifade|ilk\s*ifade|ikinci\s*ifade|\d+\.\s*ifade|ifade\s*\d+)\s*\)?\s*$",
+    re.IGNORECASE,
+)
+
+
+def _temel_konusmaci_ve_etiket(s):
+    """Konuşmacı etiketinden temel kişiyi ve ifade sürüm etiketini ayırır.
+    Örn: 'Şüpheli (Ön İfade)' -> ('şüpheli', 'Şüpheli', 'Ön İfade')
+         Aynı konuşmacı farklı '# Tarih:' ile gelmişse tarih sürüm etiketi olur."""
+    ad = s["konusmaci"].strip()
+    m = _IFADE_SURUM_RE.search(ad)
+    if m:
+        temel_ad = ad[:m.start()].strip() or ad
+        surum = m.group(0).strip(" ()-–")
+        if s.get("ifade_tarihi"):
+            surum = f"{surum} ({s['ifade_tarihi']})"
+        return konusmaci_anahtari(temel_ad), temel_ad, surum
+    if s.get("ifade_tarihi"):
+        return konusmaci_anahtari(ad), ad, f"Tarih: {s['ifade_tarihi']}"
+    if s.get("kaynak_dosya"):
+        return konusmaci_anahtari(ad), ad, f"Dosya: {s['kaynak_dosya']}"
+    return konusmaci_anahtari(ad), ad, "Tek İfade"
+
+
+def _ifade_gercekleri(satirlar):
+    """Bir ifade bloğundan yapılandırılmış detay haritası çıkarır: {anahtar: (deger, ornek_cumle, sira)}."""
+    harita = {}
+    for s in satirlar:
+        c = s["cumle"]
+        for iddia in iddialari_cikar(c, ifade_tarihi=s.get("ifade_tarihi")):
+            tur = iddia["tur"]
+            if tur == "yer":
+                k = f"Yer: {iddia['anahtar']}"
+                v = "oradaydı" if iddia["olumlu"] else "orada değildi"
+            elif tur == "eskal":
+                k = f"Detay ({iddia['anahtar']})"
+                v = str(iddia["deger"])
+            elif tur == "durum":
+                k = f"Durum ({iddia['anahtar']})"
+                v = "var/evet" if iddia["olumlu"] else "yok/hayır"
+            elif tur == "refakat":
+                k = "Refakat"
+                v = "birlikte" if iddia["olumlu"] else "yalnız"
+            elif tur == "eylem":
+                bag = ", ".join(sorted(iddia["baglam"])) if iddia.get("baglam") else ""
+                k = f"Eylem: {iddia['anahtar']}" + (f" ({bag})" if bag else "")
+                v = "yaptı" if iddia["olumlu"] else "yapmadı"
+            elif tur == "varlik":
+                k = f"Varlık ({iddia['anahtar']})"
+                v = "var" if iddia["olumlu"] else "yok"
+            else:
+                continue
+            harita[k] = {"deger": v, "cumle": c, "sira": s["sira"]}
+    return harita
+
+
+def ifade_fark_analizi(konusma):
+    """Aynı kişinin 2 veya daha fazla ifade sürümü (Ön İfade / Ek İfade, farklı # Tarih veya farklı dosya)
+    varsa bunları karşılaştırıp eklenen, çıkarılan ve değişen detayları döndürür."""
+    gruplar = {}
+    ad_harita = {}
+    for s in konusma:
+        if konusmaci_rolu(s["konusmaci"]) == "delil":
+            continue
+        temel_k, temel_ad, surum = _temel_konusmaci_ve_etiket(s)
+        ad_harita.setdefault(temel_k, temel_ad)
+        kisi_surumler = gruplar.setdefault(temel_k, [])
+        if not kisi_surumler or kisi_surumler[-1]["surum"] != surum:
+            # Aynı sürüm daha önce açıldıysa ona ekle
+            mevcut = next((g for g in kisi_surumler if g["surum"] == surum), None)
+            if mevcut:
+                mevcut["satirlar"].append(s)
+            else:
+                kisi_surumler.append({"surum": surum, "satirlar": [s]})
+        else:
+            kisi_surumler[-1]["satirlar"].append(s)
+
+    raporlar = []
+    for temel_k, surumler in gruplar.items():
+        if len(surumler) < 2:
+            continue
+        for i in range(len(surumler) - 1):
+            ilk, sonra = surumler[i], surumler[i + 1]
+            g1 = _ifade_gercekleri(ilk["satirlar"])
+            g2 = _ifade_gercekleri(sonra["satirlar"])
+            degisen, eklenen, cikarilan = [], [], []
+            for k, v2 in g2.items():
+                if k not in g1:
+                    eklenen.append({"alan": k, "deger": v2["deger"], "sira": v2["sira"], "cumle": v2["cumle"]})
+                elif g1[k]["deger"] != v2["deger"]:
+                    degisen.append({
+                        "alan": k,
+                        "once": g1[k]["deger"],
+                        "sonra": v2["deger"],
+                        "once_sira": g1[k]["sira"],
+                        "sonra_sira": v2["sira"],
+                        "once_cumle": g1[k]["cumle"],
+                        "sonra_cumle": v2["cumle"],
+                    })
+            for k, v1 in g1.items():
+                if k not in g2:
+                    cikarilan.append({"alan": k, "deger": v1["deger"], "sira": v1["sira"], "cumle": v1["cumle"]})
+            if degisen or eklenen or cikarilan:
+                raporlar.append({
+                    "konusmaci": ad_harita[temel_k],
+                    "ilk_surum": ilk["surum"],
+                    "sonraki_surum": sonra["surum"],
+                    "degisen": degisen,
+                    "eklenen": eklenen,
+                    "cikarilan": cikarilan,
+                })
+    return raporlar
+
+
+# ---------------------------------------------------------------------------
+# 4. Zaman Boşlukları (Karanlık Saat Aralıkları)
+# ---------------------------------------------------------------------------
+
+def _saat_bicimle(deger):
+    saat = int(deger) % 24
+    dk = int(round((deger - int(deger)) * 60))
+    if dk == 60:
+        saat = (saat + 1) % 24
+        dk = 0
+    return f"{saat:02d}:{dk:02d}"
+
+
+def _sure_metni(saat_farki):
+    toplam_dk = int(round(saat_farki * 60))
+    s, d = divmod(toplam_dk, 60)
+    if s and d:
+        return f"{s} saat {d} dk"
+    if s:
+        return f"{s} saat"
+    return f"{d} dk"
+
+
+def zaman_bosluklari_bul(zaman_cizelgesi, esik_saat=1.0):
+    """Zaman çizelgesindeki kesin saat kayıtları arasında 'esik_saat' (varsayılan 1 saat) ve
+    üzeri açıklanmamış boşlukları bulur. Saat aralıklarını (20:00-23:00) kapsama olarak hesaba katar."""
+    araliklar = []
+    for k in zaman_cizelgesi:
+        sira_saat = k.get("sira_saat", 99.0)
+        if sira_saat >= 99.0:
+            continue
+        bas = sira_saat
+        bit = sira_saat
+        zm = k.get("zaman_metni", "")
+        m = re.match(r"^(\d{2}):(\d{2})-(\d{2}):(\d{2})$", zm)
+        if m:
+            bas = int(m.group(1)) + int(m.group(2)) / 60.0
+            bit = int(m.group(3)) + int(m.group(4)) / 60.0
+            if bit < bas:
+                bit = bas
+        araliklar.append((bas, bit, k))
+
+    if len(araliklar) < 2:
+        return []
+
+    araliklar.sort(key=lambda x: (x[0], x[1]))
+    bosluklar = []
+    en_uzak_bitis = araliklar[0][1]
+    son_kayit = araliklar[0][2]
+
+    for bas, bit, kayit in araliklar[1:]:
+        fark = bas - en_uzak_bitis
+        if fark >= esik_saat:
+            bosluklar.append({
+                "baslangic": _saat_bicimle(en_uzak_bitis),
+                "bitis": _saat_bicimle(bas),
+                "sure_metni": _sure_metni(fark),
+                "sure_saat": round(fark, 2),
+                "onceki_kayit": f"#{son_kayit['sira']} {son_kayit['konusmaci']}",
+                "sonraki_kayit": f"#{kayit['sira']} {kayit['konusmaci']}",
+            })
+        if bit >= en_uzak_bitis:
+            en_uzak_bitis = bit
+            son_kayit = kayit
+
+    return bosluklar
+
+
+# ---------------------------------------------------------------------------
+# 5. Kişi / Plaka / Mekân İlişki Özeti
+# ---------------------------------------------------------------------------
+
+_PLAKA_RE = re.compile(r"\b(?:0[1-9]|[1-7]\d|8[01])\s+[A-ZÇĞİÖŞÜ]{1,3}\s+\d{2,4}\b")
+_MASKELI_PLAKA_RE = re.compile(r"\[PLAKA\]")
+
+
+def varlik_iliski_ozeti(konusma):
+    """Her konuşmacı/kaynak için geçen mekân, plaka, saat ve kişi adlarını çıkarır;
+    birden fazla kaynakta ortak geçen varlıkları bağlantı listesi olarak döndürür."""
+    kaynak_varlik = {}
+    ortak_harita = {}  # (tur, deger) -> set(konusmaci)
+
+    for s in konusma:
+        kon = s["konusmaci"]
+        cumle = s.get("orijinal_cumle", s["cumle"])
+        kutu = kaynak_varlik.setdefault(kon, {
+            "konusmaci": kon,
+            "rol": konusmaci_rolu(kon),
+            "mekanlar": set(),
+            "plakalar": set(),
+            "saatler": set(),
+            "kisiler": set(),
+        })
+
+        # Konuşmacı etiketindeki kişi adları
+        for ad in konusmaci_adlari(kon):
+            kutu["kisiler"].add(ad.capitalize())
+
+        # Mekânlar
+        norm = _tutanak_norm(cumle)
+        for k, _ in kelimeler_ekli(norm):
+            g = govde(k)
+            if g in BILINEN_MEKANLAR:
+                kutu["mekanlar"].add(g)
+                ortak_harita.setdefault(("Mekân", g), set()).add(kon)
+
+        # Plakalar
+        for pm in _PLAKA_RE.findall(cumle):
+            pl = " ".join(pm.split())
+            kutu["plakalar"].add(pl)
+            ortak_harita.setdefault(("Plaka", pl), set()).add(kon)
+        if _MASKELI_PLAKA_RE.search(cumle):
+            kutu["plakalar"].add("[PLAKA]")
+            ortak_harita.setdefault(("Plaka", "[PLAKA]"), set()).add(kon)
+
+        # Saatler
+        c_kucuk = kucult(norm)
+        aralik = _saat_araligi_bul(c_kucuk)
+        saat = _saat_noktali_bul(c_kucuk)
+        if aralik is not None:
+            sm = f"{_saat_bicimle(aralik[0])}-{_saat_bicimle(aralik[1])}"
+            kutu["saatler"].add(sm)
+        elif saat is not None:
+            sm = _saat_bicimle(saat)
+            kutu["saatler"].add(sm)
+            ortak_harita.setdefault(("Saat", sm), set()).add(kon)
+
+        # Cümlede geçen özel kişi adları
+        for ad in _cumlede_ozel_adlar(cumle):
+            kutu["kisiler"].add(ad)
+            ortak_harita.setdefault(("Kişi", ad), set()).add(kon)
+
+    kaynaklar = []
+    for v in kaynak_varlik.values():
+        kaynaklar.append({
+            "konusmaci": v["konusmaci"],
+            "rol": v["rol"],
+            "mekanlar": sorted(v["mekanlar"]),
+            "plakalar": sorted(v["plakalar"]),
+            "saatler": sorted(v["saatler"]),
+            "kisiler": sorted(v["kisiler"]),
+        })
+
+    ortaklar = []
+    for (tur, deger), kisiler in sorted(ortak_harita.items()):
+        if len(kisiler) >= 2:
+            ortaklar.append({
+                "tur": tur,
+                "deger": deger,
+                "kaynaklar": sorted(kisiler),
+            })
+
+    return {"kaynaklar": kaynaklar, "ortak_baglar": ortaklar}

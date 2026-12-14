@@ -1,26 +1,27 @@
-# sorusturma-celiski-tespiti (v1.2)
+# sorusturma-celiski-tespiti (v1.3)
 
 Polis soruşturmalarında **delil, görgü tanığı, şüpheli ifadeleri ve tutanak bulgularını**
 özel kişisel veri sızdırmadan ve tamamen **çevrimdışı (saf Python)** olarak karşılaştıran,
-olası tutarsızlıkları gerekçeleriyle işaretleyen insan incelemesine yardımcı analiz aracı.
+olası tutarsızlıkları gerekçeleriyle ve doğrulama sorusu önerileriyle işaretleyen insan incelemesine yardımcı çalışma tezgâhı.
 
 Bu araç yalan tespit etmez. Çıktısı delil değildir; nihai değerlendirme soruşturmacıya aittir.
 Sınırlar için [LIMITATIONS.md](LIMITATIONS.md) dosyasına bakın.
 
 ## Çalıştırma (Windows)
 
-Python 3.9 veya üstü yeterlidir. Ek kütüphane gerekmez. Proje klasöründe bir terminal açın:
+Python 3.9 veya üstü yeterlidir. Ek kütüphane gerekmez.
+Terminal açmadan başlatmak için klasördeki **`Baslat.bat`** dosyasına çift tıklayabilirsiniz; veya terminalden:
 
 ```
 py -3 arayuz.py                                       # yerel web arayüzü (127.0.0.1:8765) + HTML rapor
 py -3 calistir.py                                     # örnek ifade
-py -3 calistir.py delil.txt tanik.docx supheli.txt    # çoklu .txt/.docx tutanak/delil karşılaştırma
+py -3 calistir.py delil.txt tanik.docx ifade.udf      # çoklu .txt/.docx/.udf tutanak/delil karşılaştırma
 py -3 calistir.py dosyam.txt --maskesiz               # kişisel veri maskelemesini kapatır
 py -3 calistir.py dosyam.txt --ai                     # isteğe bağlı Gemini anlamsal katman (yalnız kurgusal test)
 py -3 cizelge.py dosyam.txt                           # konuşmacı zaman çizelgesi (inceleme yardımı)
 py -3 maskeleme.py girdi.txt cikti.txt                # yalnız maskeleme
 py -3 degerlendir.py                                  # etiketli veri setlerinde ölçüm
-py -3 -m unittest testler testler_ekler testler_kabul testler_v012 testler_kit testler_v013 testler_saf_python testler_sorusturma testler_anlamsal testler_arayuz -v
+py -3 -m unittest testler testler_ekler testler_kabul testler_v012 testler_kit testler_v013 testler_saf_python testler_sorusturma testler_anlamsal testler_arayuz testler_v13 -v
 ```
 
 **Soruşturma rolleri ve çok satırlı tutanaklar.** Satır başındaki etiketlerden rol otomatik tanınır:
@@ -28,12 +29,20 @@ py -3 -m unittest testler testler_ekler testler_kabul testler_v012 testler_kit t
 - **Görgü Tanığı:** `Görgü Tanığı`, `Tanık`, `Mağdur`, `Müşteki`, `Şikayetçi`
 - **Şüpheli:** `Şüpheli`, `Sanık`, `Zanlı`, `Fail`
 
-Çok satırlı paragraf tutanakları, **`.docx` (Word) dosyaları** ve `# Tarih: YYYY-AA-GG` başlıkları desteklenir.
+Çok satırlı paragraf tutanakları, **`.docx` (Word)**, **UYAP `.udf`** dosyaları ve `# Tarih: YYYY-AA-GG` başlıkları desteklenir.
 İfade tarihi verildiğinde `"dün"`, `"evvelsi gün"` gibi göreli zamanlar mutlak takvim gününe sabitlenir.
 Resmî ve dağınık tutanak dili (`müşahade ettim`, `ikametimdeydim`, `saat 22 sularında`, `yanlızdım`, `cıkmadım`)
 otomatik tanınır; *"duyduğuma göre / bana söylediler"* gibi ikinci el duyum cümleleri `DÜŞÜK` güç ve
 `[not: duyum ifadesi]` etiketiyle ayrılır. `Şüpheli (Ahmet Yılmaz)` gibi parantez içi özel adlar tanık
 cümlelerindeki kişi adlarıyla eşleştirilir; büyük şehir ve yaygın ilçe/semt adları alibi karşılaştırmasına dahildir.
+
+**v1.3 Çalışma Tezgâhı Özellikleri (`arayuz.py` + `sorusturma_ek.py`):**
+- **UYAP `.udf` Okuma:** Ek kütüphane olmadan UYAP `.udf` tutanaklarını doğrudan okur.
+- **Vaka Kaydet / Yükle (`.json`):** Metni, inceleme notlarını ve önceki bulguları yerelde kaydeder; sonradan yeni ifade eklendiğinde yeni çıkan çelişkileri **`YENİ`** etiketiyle ayırır.
+- **Doğrulama / Takip Sorusu Önerisi:** Her çelişki kartı için nötr, yönlendirici olmayan takip soruları üretir.
+- **İnceleme Durumu, Not ve Filtreleme:** Kartları *Önemli / İncelendi / Çelişki Değil* olarak işaretleme, soruşturmacı notu ekleme (HTML rapora yansır), kaynak/güç/durum filtresi ve karttan numaralı kaynak metne tıklayıp cümle vurgulama.
+- **Ön İfade ↔ Ek İfade Karşılaştırması:** Aynı kişinin farklı tarihli veya etiketli ifadeleri arasındaki *değişen, sonradan eklenen ve çıkarılan* detayları listeler.
+- **Zaman Boşlukları & Varlık Özeti & Temel Zamir Çözümleme:** Zaman çizelgesindeki açıklanmamış saat aralıklarını, kişi–plaka–mekân ortak bağlarını ve tekil kişi adından sonraki `O / Onu / Ona` zamir bağlantılarını çıkarır.
 
 **Kişisel veri.** IBAN, kart numarası (Luhn kontrollü), TC kimlik no (kontrol haneli), telefon,
 e-posta, **araç plakası (`[PLAKA]`)**, **açık adres (`[ADRES]`)** ve isteğe bağlı verilen kişi adları (`[KİŞİ]`)
