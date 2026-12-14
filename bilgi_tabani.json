@@ -40,7 +40,7 @@
       "gerekce": "su kesintisi beyanı"
     },
     {
-      "ifade": ["telefonum kapalı", "telefon kapalı", "şarjım bitti", "şarjı bitti", "telefonum yok"],
+      "ifade": ["telefonum kapalı", "telefon kapalı", "telefonum tamamen kapalı", "telefon tamamen kapalı", "şarjım bitti", "şarjı bitti", "telefonum yok"],
       "etki": {"telefon_acik": false},
       "gerekce": "telefonun kapalı/ulaşılamaz olması beyanı"
     },
@@ -90,7 +90,7 @@
       "gerekce": "gözlüksüz net görememe beyanı"
     },
     {
-      "ifade": ["kamera bozuk", "kameralar çalışmıyor", "kamera kaydı yok"],
+      "ifade": ["kamera bozuk", "kamerası bozuk", "kameralar çalışmıyor", "kamerası çalışmıyor", "kamera kaydı yok", "kamera arızalı", "kamerası arızalı", "kamerası kapalı"],
       "etki": {"kamera_calisir": false},
       "gerekce": "kameranın bozuk/kayıtsız olması beyanı"
     }
@@ -123,7 +123,7 @@
     {
       "kosul": "telefon_acik",
       "beklenen": true,
-      "eylemler": ["telefonumdan ara", "telefondan ara", "mesaj attım", "mesaj gönderdim", "telefonla konuş", "konum attım", "konum gönderdim"],
+      "eylemler": ["telefonumdan ara", "telefondan ara", "telefonla ara", "mesaj attım", "mesaj gönderdim", "telefonla konuş", "konum attım", "konum gönderdim"],
       "aciklama": "açık telefon gerektiren eylem"
     },
     {
@@ -153,7 +153,7 @@
     {
       "kosul": "uyanik",
       "beklenen": true,
-      "eylemler": ["telefonla konuş", "dışarıdaydım", "yürüyüş yap", "alışveriş yap", "araba sürdüm"],
+      "eylemler": ["telefonla konuş", "dışarıdaydım", "yürüyüş yap", "alışveriş yap", "araba sürdüm", "markete git", "dışarı çık", "dışarıya çık", "evden çık", "kafeye git", "bankaya git", "okula git", "işe git", "hastaneye git", "restorana git", "parka git", "çarşıya git", "alışverişe git", "alışverişe çık"],
       "aciklama": "uyanık olmayı gerektiren eylem"
     },
     {
@@ -171,7 +171,7 @@
     {
       "kosul": "kamera_calisir",
       "beklenen": true,
-      "eylemler": ["kamerada net görün", "kamera görüntüsünde var", "kamera kaydında görün"],
+      "eylemler": ["kamerada net görün", "kamera görüntüsünde var", "kamera kaydında görün", "kamera kaydını izle", "kamerası kaydını izle", "kamera görüntüsünü izle", "kamerası görüntüsünü izle", "kamera kaydını gör", "kamerası kaydını gör"],
       "aciklama": "çalışan kamera kaydı gerektiren beyan"
     }
   ]

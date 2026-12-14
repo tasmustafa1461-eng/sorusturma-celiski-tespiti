@@ -13,7 +13,7 @@ Kullanım: python maskeleme.py girdi.txt cikti.txt
 import re
 import sys
 
-from on_isleme import dosya_oku
+from on_isleme import dosya_oku, kucult
 
 IBAN = re.compile(r"\bTR\s?\d{2}(?:\s?\d{4}){5}\s?\d{2}\b", re.IGNORECASE)
 KART = re.compile(r"(?<!\d)(?:\d{4}[\s-]?){3}\d{4}(?!\d)")
@@ -50,19 +50,58 @@ def tckn_gecerli(n):
     return d[9] == on and d[10] == sum(d[:10]) % 10
 
 
-def maskele(metin, kisi_adlari=None):
+def _varlik_anahtari(etiket, deger):
+    """Aynı gerçek varlığın farklı yazımlarını (ekli/eksiz, boşluklu/boşluksuz) aynı kimliğe eşler."""
+    if etiket == "TELEFON":
+        rakam = re.sub(r"\D", "", deger)
+        return rakam[-10:] if len(rakam) >= 10 else rakam
+    if etiket in ("IBAN", "PLAKA"):
+        return re.sub(r"\s+", "", deger).upper()
+    if etiket in ("KART", "TCKN"):
+        return re.sub(r"\D", "", deger)
+    if etiket == "E-POSTA":
+        return deger.strip().lower()
+    if etiket == "KİŞİ":
+        temel = re.split(r"['’]", deger, maxsplit=1)[0]
+        return " ".join(kucult(temel).split())
+    return " ".join(kucult(deger).split())
+
+
+def maskele(metin, kisi_adlari=None, harita=None):
     """Döndürür: (maskelenmiş metin, {etiket: adet}).
-    kisi_adlari verilirse (ör. ['Ahmet', 'Yılmaz']) bu adlar ekleriyle birlikte [KİŞİ] yapılır."""
+    Aynı türde birden fazla farklı varlık geçtiğinde çarpışmayı önlemek için ayrı kimlik
+    verir ([KİŞİ_1]/[KİŞİ_2], [TELEFON_1]/[TELEFON_2] vb.); aynı varlık tekrar geçtiğinde
+    aynı kimliği korur. Tek benzersiz varlıkta (ve dış harita verilmemişse) yalın [ETİKET] kalır.
+    kisi_adlari verilirse (ör. ['Ahmet Yılmaz', 'Mehmet Kaya']) bu adlar ekleriyle birlikte maskelenir."""
     sayac = {}
+    dis_harita = harita is not None
+    kimlikler = harita if dis_harita else {}
 
     def degistir(desen, etiket, kontrol=None):
         nonlocal metin
+        tur_harita = kimlikler.setdefault(etiket, {})
+        if not dis_harita:
+            for m in desen.finditer(metin):
+                ham = m.group(0)
+                if kontrol and not kontrol(ham):
+                    continue
+                anahtar = _varlik_anahtari(etiket, ham)
+                if anahtar not in tur_harita:
+                    tur_harita[anahtar] = len(tur_harita) + 1
+        numarali = dis_harita or len(tur_harita) > 1
 
         def f(m):
-            if kontrol and not kontrol(m.group(0)):
-                return m.group(0)
+            ham = m.group(0)
+            if kontrol and not kontrol(ham):
+                return ham
+            anahtar = _varlik_anahtari(etiket, ham)
+            if anahtar not in tur_harita:
+                tur_harita[anahtar] = len(tur_harita) + 1
             sayac[etiket] = sayac.get(etiket, 0) + 1
+            if numarali:
+                return f"[{etiket}_{tur_harita[anahtar]}]"
             return f"[{etiket}]"
+
         metin = desen.sub(f, metin)
 
     # Sıra önemli: uzun ve kontrollü desenler önce.

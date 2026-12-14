@@ -159,16 +159,52 @@ _OZEL_AD_ATLA = {
     "hava", "yer", "sokak", "cadde", "araba", "araç", "kapı", "polis", "ekip", "mahalle",
 }
 
+_UNLULER = "aeıioöuü"
+_KALIN_UNLU = "aıou"
+_SERT_UNSUZ = set("fstkçşhp")
+_DORTLU_UYUM = {"a": "ı", "ı": "ı", "e": "i", "i": "i", "o": "u", "u": "u", "ö": "ü", "ü": "ü"}
+
+
+def _ad_ekle(ad, hal):
+    """Özel ada veya [KİŞİ] etiketine Türkçe ünlü/ünsüz uyumuna uygun kesme eki ekler.
+    Örn: ('Mehmet', 'belirtme') -> \"Mehmet'i\", ('Ali', 'belirtme') -> \"Ali'yi\"."""
+    if not hal:
+        return ad
+    if ad.startswith("[") and ad.endswith("]"):
+        ek_harita = {"belirtme": "'yi", "yonelme": "'ye", "ilgi": "'nin", "ayrilma": "'den", "bulunma": "'de"}
+        return ad + ek_harita[hal]
+    k = kucult(ad)
+    son_harf = k[-1] if k else ""
+    son_unlu = next((h for h in reversed(k) if h in _UNLULER), "e")
+    unluyle_biter = son_harf in _UNLULER
+    dortlu = _DORTLU_UYUM[son_unlu]
+    ikili = "a" if son_unlu in _KALIN_UNLU else "e"
+    uns = "t" if son_harf in _SERT_UNSUZ else "d"
+    if hal == "belirtme":
+        ek = ("y" if unluyle_biter else "") + dortlu
+    elif hal == "yonelme":
+        ek = ("y" if unluyle_biter else "") + ikili
+    elif hal == "ilgi":
+        ek = ("n" if unluyle_biter else "") + dortlu + "n"
+    elif hal == "ayrilma":
+        ek = f"{uns}{ikili}n"
+    elif hal == "bulunma":
+        ek = f"{uns}{ikili}"
+    else:
+        return ad
+    return f"{ad}'{ek}"
+
+
 _ZAMIR_KALIPLAR = [
     # Yalnız cümle başı veya bağımsız kelime olarak tekil 3. şahıs zamiri ("o sırada / o gün / o gece" hariç)
-    (re.compile(r"\bO\b(?!\s+(?:sırada|esnada|zaman|gün|gece|akşam|sabah|saat|saatte|arada|anda|yüzden|nedenle|sebeple|kadar|yerde|tarafta))"), "{ad}"),
-    (re.compile(r"\bo\b(?!\s+(?:sırada|esnada|zaman|gün|gece|akşam|sabah|saat|saatte|arada|anda|yüzden|nedenle|sebeple|kadar|yerde|tarafta))"), "{ad}"),
-    (re.compile(r"\b[Oo]nu\b"), "{ad}'yi"),
-    (re.compile(r"\b[Oo]na\b"), "{ad}'ye"),
-    (re.compile(r"\b[Oo]nun\b"), "{ad}'nin"),
-    (re.compile(r"\b[Oo]ndan\b"), "{ad}'den"),
-    (re.compile(r"\b[Oo]nda\b"), "{ad}'de"),
-    (re.compile(r"\b[Kk]endisi\b"), "{ad}"),
+    (re.compile(r"\bO\b(?!\s+(?:sırada|esnada|zaman|gün|gece|akşam|sabah|saat|saatte|arada|anda|yüzden|nedenle|sebeple|kadar|yerde|tarafta))"), ""),
+    (re.compile(r"\bo\b(?!\s+(?:sırada|esnada|zaman|gün|gece|akşam|sabah|saat|saatte|arada|anda|yüzden|nedenle|sebeple|kadar|yerde|tarafta))"), ""),
+    (re.compile(r"\b[Oo]nu\b"), "belirtme"),
+    (re.compile(r"\b[Oo]na\b"), "yonelme"),
+    (re.compile(r"\b[Oo]nun\b"), "ilgi"),
+    (re.compile(r"\b[Oo]ndan\b"), "ayrilma"),
+    (re.compile(r"\b[Oo]nda\b"), "bulunma"),
+    (re.compile(r"\b[Kk]endisi\b"), ""),
 ]
 
 _BUYUK_AD = re.compile(r"\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:['’][a-zçğıöşü]+)?\b")
@@ -256,9 +292,10 @@ def zamir_coz(konusma, pencere=2):
 
         if onceki_ad and not bu_adlar:
             degisti = False
-            for kalip, sablon in _ZAMIR_KALIPLAR:
+            for kalip, hal in _ZAMIR_KALIPLAR:
                 if kalip.search(yeni_cumle):
-                    yeni_cumle = kalip.sub(sablon.format(ad=onceki_ad), yeni_cumle)
+                    yerine = _ad_ekle(onceki_ad, hal)
+                    yeni_cumle = kalip.sub(lambda _m, y=yerine: y, yeni_cumle)
                     degisti = True
             if degisti:
                 cozumler.append({
@@ -501,7 +538,7 @@ def zaman_bosluklari_bul(zaman_cizelgesi, esik_saat=1.0):
 # ---------------------------------------------------------------------------
 
 _PLAKA_RE = re.compile(r"\b(?:0[1-9]|[1-7]\d|8[01])\s+[A-ZÇĞİÖŞÜ]{1,3}\s+\d{2,4}\b")
-_MASKELI_PLAKA_RE = re.compile(r"\[PLAKA\]")
+_MASKELI_PLAKA_RE = re.compile(r"\[PLAKA(?:_\d+)?\]")
 
 
 def varlik_iliski_ozeti(konusma):
@@ -539,9 +576,9 @@ def varlik_iliski_ozeti(konusma):
             pl = " ".join(pm.split())
             kutu["plakalar"].add(pl)
             ortak_harita.setdefault(("Plaka", pl), set()).add(kon)
-        if _MASKELI_PLAKA_RE.search(cumle):
-            kutu["plakalar"].add("[PLAKA]")
-            ortak_harita.setdefault(("Plaka", "[PLAKA]"), set()).add(kon)
+        for pm in _MASKELI_PLAKA_RE.findall(cumle):
+            kutu["plakalar"].add(pm)
+            ortak_harita.setdefault(("Plaka", pm), set()).add(kon)
 
         # Saatler
         c_kucuk = kucult(norm)

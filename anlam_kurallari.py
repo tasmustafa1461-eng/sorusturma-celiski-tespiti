@@ -27,8 +27,15 @@ _BEN_SURUCU = re.compile(
     r"\b(?:arabayı|aracı)\s+ben\s+(?:kullanıyordum|sürüyordum|kullandım|sürdüm)\b"
     r"|\bben\s+(?:arabayı|aracı)\s+(?:kullanıyordum|sürüyordum|kullandım|sürdüm)\b"
     r"|\b(?:arabayı|aracı)\s+(?:kullanıyordum|sürüyordum|kullandım|sürdüm)\b"
-    r"|\bdireksiyonda\s+ben\s+vardım\b"
+    r"|\bdireksiyonda\s+ben\s+(?:vardım|oturuyordum)\b"
     r"|\b(?:ben\s+)?direksiyondaydım\b"
+    r"|\bsürücü\s+koltuğunda\s+ben\s+(?:vardım|oturuyordum)\b"
+    r"|\b(?:ben\s+)?sürücü\s+koltuğundaydım\b"
+)
+_BEN_SURUCU_INKAR = re.compile(
+    r"\b(?:arabayı|aracı)\s+(?:ben\s+)?(?:sürmedim|kullanmadım|sürmüyordum|kullanmıyordum)\b"
+    r"|\bben\s+(?:arabayı|aracı)\s+(?:sürmedim|kullanmadım|sürmüyordum|kullanmıyordum)\b"
+    r"|\b(?:direksiyonda|sürücü\s+koltuğunda)\s+(?:ben\s+)?(?:yoktum|değildim)\b"
 )
 
 _SURUCU_KISI_KELIMELER = {
@@ -75,6 +82,49 @@ _ISTEME_TALEP = [
     ("şifre", re.compile(r"\bşifrenizi\s+(?:.{0,35})?(?:söyler\s+misiniz|verir\s+misiniz|paylaşır\s+mısınız|girer\s+misiniz|okur\s+musunuz)\b")),
     ("kod", re.compile(r"\bkodu\s+(?:.{0,25})?(?:okur\s+musunuz|söyler\s+misiniz|verir\s+misiniz|iletir\s+misiniz)\b")),
 ]
+
+# 7. Mesaj atmadım <-> WhatsApp/SMS/DM üzerinden yazdım
+_MESAJ_INKAR = re.compile(
+    r"\b(?:hiç\s+)?(?:mesaj|sms)\s+(?:atmadım|göndermedim|yazmadım|yollamadım)\b"
+    r"|\b(?:hiç\s+)?yazışmadım\b"
+)
+_MESAJ_GONDERDIM = re.compile(
+    r"\b(?:whatsapp|sms|telegram|instagram|messenger|dm)(?:['’]?[a-zçğıöşü]+)?\s+"
+    r"(?:üzerinden\s+)?(?:yazdım|attım|gönderdim|yolladım|mesaj\s+(?:attım|gönderdim|yazdım))\b"
+)
+_MESAJ_ALICI = re.compile(r"\b(ona|sana|\[kişi(?:_\d+)?\]|[a-zçğıöşü]{3,}['’](?:ya|ye|a|e))\b")
+
+# 8. Ödeme yöntemi çelişkisi: elden nakit <-> banka havalesi / EFT
+_ODEME_NAKIT = re.compile(
+    r"\b(?:elden\s+(?:nakit\s+)?(?:verdim|ödedim|aldım|teslim\s+ettim)"
+    r"|nakit\s+(?:olarak\s+)?(?:verdim|ödedim|aldım|teslim\s+ettim))\b"
+)
+_ODEME_BANKA = re.compile(
+    r"\b(?:banka\s+)?(?:havale\w*|eft\w*|fast\w*|ibandan|hesaptan)\s+"
+    r"(?:ile\s+)?(?:gönderdim|yatırdım|aktardım|ödedim|yolladım|verdim)\b"
+)
+
+# 9. Sözleşme/belge imza çelişkisi: imzalamadım <-> benim imzam var
+_IMZA_INKAR = re.compile(
+    r"\b(?:(sözleşme|belge|senet|sened|evrak|tutanak|tutanağ|form)\w*\s+(?:.{0,30})?)?"
+    r"(?:imzalamadım|imza\s+atmadım)\b"
+)
+_IMZA_VAR = re.compile(
+    r"\b(?:(sözleşme|belge|senet|sened|evrak|tutanak|tutanağ|form)\w*\s+(?:.{0,30})?)?"
+    r"(?:benim\s+)?imzam\s+(?:var|vardır|bulunuyor|mevcut)\b"
+)
+_BELGE_NORM = {"sened": "senet", "tutanağ": "tutanak"}
+
+
+def _mesaj_alici_uyumlu(ca, cb):
+    """İki mesaj cümlesinde de belirli bir alıcı varsa farklı kişilere yazılmış olabilir."""
+    if "kimseye" in ca or "kimseye" in cb:
+        return True
+    aa = {re.split(r"['’]", m, maxsplit=1)[0] for m in _MESAJ_ALICI.findall(ca)}
+    ab = {re.split(r"['’]", m, maxsplit=1)[0] for m in _MESAJ_ALICI.findall(cb)}
+    if aa and ab and not (aa & ab):
+        return False
+    return True
 
 
 def _zaman_celismiyor(c1, c2):
@@ -170,6 +220,11 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                     ekle(k_anahtar, sa, sb, "durum", "yüksek",
                          "aracı kendisinin kullandığı beyanı ile direksiyonda başka birinin olduğu beyanı çelişiyor")
                     continue
+                if (_BEN_SURUCU.search(ca) and _BEN_SURUCU_INKAR.search(cb)) or (
+                        _BEN_SURUCU.search(cb) and _BEN_SURUCU_INKAR.search(ca)):
+                    ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                         "sürücü koltuğunda/direksiyonda olduğu beyanı ile aracı sürmediği beyanı çelişiyor")
+                    continue
 
                 # 3. Kurum aidiyeti çelişkisi
                 ma1, mb1 = _KURUM_ARIYORUM.search(ca), _KURUM_ILGI_YOK.search(cb)
@@ -196,6 +251,32 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                     ekle(k_anahtar, sa, sb, "durum", "orta",
                          "paranın tamamen güvende olduğu beyanı ile hemen başka hesaba aktarma yönlendirmesi çelişiyor")
                     continue
+
+                # 7. Mesaj atmadım <-> WhatsApp/SMS/DM üzerinden yazdım
+                if ((_MESAJ_INKAR.search(ca) and _MESAJ_GONDERDIM.search(cb)) or (
+                        _MESAJ_INKAR.search(cb) and _MESAJ_GONDERDIM.search(ca))) and _mesaj_alici_uyumlu(ca, cb):
+                    ekle(k_anahtar, sa, sb, "eylem", "yüksek",
+                         "hiç mesaj atmadığı/yazışmadığı beyanı ile dijital mesaj gönderdiği beyanı çelişiyor")
+                    continue
+
+                # 8. Elden nakit <-> banka havalesi / EFT
+                if (_ODEME_NAKIT.search(ca) and _ODEME_BANKA.search(cb)) or (
+                        _ODEME_NAKIT.search(cb) and _ODEME_BANKA.search(ca)):
+                    ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                         "paranın elden/nakit verildiği beyanı ile banka havalesi/EFT ile gönderildiği beyanı çelişiyor")
+                    continue
+
+                # 9. Sözleşme/belge imza çelişkisi
+                mi1, mv1 = _IMZA_INKAR.search(ca), _IMZA_VAR.search(cb)
+                mi2, mv2 = _IMZA_INKAR.search(cb), _IMZA_VAR.search(ca)
+                if (mi1 and mv1) or (mi2 and mv2):
+                    m_in, m_va = (mi1, mv1) if (mi1 and mv1) else (mi2, mv2)
+                    b_in = _BELGE_NORM.get(m_in.group(1), m_in.group(1))
+                    b_va = _BELGE_NORM.get(m_va.group(1), m_va.group(1))
+                    if not (b_in and b_va and b_in != b_va):
+                        ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                             "belgeyi imzalamadığı beyanı ile belgede kendi imzasının bulunduğu beyanı çelişiyor")
+                        continue
 
             # 6. Bilgi/şifre/kod istememe beyanı <-> soru/istek biçiminde doğrudan isteme
             # Burada talep cümlesi soru biçiminde olabilir; inkâr cümlesi kesin beyan olmalıdır.

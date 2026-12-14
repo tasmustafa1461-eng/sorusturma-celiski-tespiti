@@ -543,5 +543,209 @@ class V202HataGidermeTestleri(unittest.TestCase):
         self.assertTrue(len(celiski.celiskileri_bul(kon2)) >= 1)
 
 
+class TestV203HataGiderme(unittest.TestCase):
+    """v2.0.3 — Yeni deneme testlerinde bulunan 5 FP, 10 FN ve zamir ek üretimi düzeltmeleri."""
+
+    # --- A) Yanlış Alarmlar (FP) ---
+
+    def test_fp01_maskeleme_carpismasi_kisi_tel_iban_eposta_adres(self):
+        # 1) Farklı kişi adları -> [KİŞİ_1] / [KİŞİ_2], yanlış alarm olmamalı
+        r_kisi = boru_hatti.analiz_et(
+            "Tanık: Dün Ahmet Yılmaz'ı gördüm.\nTanık: Dün Mehmet Kaya'yı görmedim.",
+            kisi_adlari=["Ahmet Yılmaz", "Mehmet Kaya"],
+        )
+        self.assertEqual(r_kisi["kendi_ici"], [])
+        self.assertIn("[KİŞİ_1]", r_kisi["cumleler"][0]["cumle"])
+        self.assertIn("[KİŞİ_2]", r_kisi["cumleler"][1]["cumle"])
+
+        # Aynı kişi adı tekrar geçtiğinde gerçek çelişki HÂLÂ yakalanmalı
+        r_kisi_tp = boru_hatti.analiz_et(
+            "Tanık: Dün Ahmet Yılmaz'ı gördüm.\nTanık: Dün Ahmet Yılmaz'ı görmedim.",
+            kisi_adlari=["Ahmet Yılmaz", "Mehmet Kaya"],
+        )
+        self.assertEqual(len(r_kisi_tp["kendi_ici"]), 1)
+
+        # 2) Farklı telefonlar
+        r_tel = boru_hatti.analiz_et(
+            "Tanık: Dün 05321234567 numarayı aradım.\nTanık: Dün 05449876543 numarayı aramadım."
+        )
+        self.assertEqual(r_tel["kendi_ici"], [])
+        self.assertIn("[TELEFON_1]", r_tel["cumleler"][0]["cumle"])
+        self.assertIn("[TELEFON_2]", r_tel["cumleler"][1]["cumle"])
+
+        # Aynı telefon farklı yazımla (+90 / 0) -> aynı kimlik, gerçek çelişki yakalanmalı
+        r_tel_tp = boru_hatti.analiz_et(
+            "Tanık: Dün 05321234567 numarayı aradım.\nTanık: Dün +90 532 123 45 67 numarayı aramadım."
+        )
+        self.assertEqual(len(r_tel_tp["kendi_ici"]), 1)
+
+        # 3) Farklı IBAN
+        r_iban = boru_hatti.analiz_et(
+            "Tanık: TR330006100519786457841326 hesabına para gönderdim.\n"
+            "Tanık: TR120006100519786457841327 hesabına para göndermedim."
+        )
+        self.assertEqual(r_iban["kendi_ici"], [])
+
+        # 4) Farklı e-posta
+        r_mail = boru_hatti.analiz_et(
+            "Tanık: ali@ornek.com adresine mail attım.\nTanık: veli@ornek.com adresine mail atmadım."
+        )
+        self.assertEqual(r_mail["kendi_ici"], [])
+
+        # 5) Farklı adres/cadde
+        r_adr = boru_hatti.analiz_et(
+            "Tanık: Dün Atatürk Caddesi'ne gittim.\nTanık: Dün Cumhuriyet Caddesi'ne gitmedim."
+        )
+        self.assertEqual(r_adr["kendi_ici"], [])
+
+    def test_fp02_nesne_dislama_kalibi_tutarli(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Tanık", "cumle": "Dün Ali'yi değil Veli'yi gördüm."},
+            {"sira": 2, "konusmaci": "Tanık", "cumle": "Dün Ali'yi görmedim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon), [])
+
+    def test_fp03_baskasinin_silahi_vs_kendi_silahi(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Ali'nin ruhsatlı silahı var."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Benim silahım yok."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon), [])
+
+    def test_fp04_evde_silah_sahipligi_vs_olay_gunu_tasima(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Evde ruhsatlı silahım var."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Olay günü yanıma silah almadım."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon), [])
+
+    def test_fp05_renk_ile_ayrilan_farkli_nesneler(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Tanık", "cumle": "Dün kırmızı arabayı gördüm."},
+            {"sira": 2, "konusmaci": "Tanık", "cumle": "Dün siyah arabayı görmedim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon), [])
+
+    # --- B) Kaçırılan Gerçek Çelişkiler (FN) ---
+
+    def test_fn01_nesne_dislama_celiskisi(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Tanık", "cumle": "Dün Ali'yi değil Veli'yi gördüm."},
+            {"sira": 2, "konusmaci": "Tanık", "cumle": "Dün Ali'yi gördüm."},
+        ]
+        sonuc = celiski.celiskileri_bul(kon)
+        self.assertEqual(len(sonuc), 1)
+        self.assertEqual(sonuc[0]["guc"], "yüksek")
+
+    def test_fn02_mis_degilim_bilesik_olumsuz(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Tanık", "cumle": "Dün Ali'yi gördüm."},
+            {"sira": 2, "konusmaci": "Tanık", "cumle": "Dün Ali'yi görmüş değilim."},
+        ]
+        sonuc = celiski.celiskileri_bul(kon)
+        self.assertEqual(len(sonuc), 1)
+        self.assertEqual(sonuc[0]["guc"], "yüksek")
+
+    def test_fn03_mutlak_gecmis_inkari_vs_belirli_gecmis(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Hayatımda hiç Ankara'ya gitmedim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Geçen yıl Ankara'ya gittim."},
+        ]
+        self.assertEqual(len(celiski.celiskileri_bul(kon)), 1)
+
+    def test_fn04_yer_ek_fiili_vs_bulunmadim(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Olay günü evdeydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Olay günü evde bulunmadım."},
+        ]
+        sonuc = celiski.celiskileri_bul(kon)
+        self.assertEqual(len(sonuc), 1)
+        self.assertEqual(sonuc[0]["tur"], "yer")
+
+    def test_fn05_surucu_direksiyon_kalip_varyasyonlari(self):
+        kon1 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Olay gecesi sürücü koltuğunda ben vardım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Olay gecesi aracı ben sürmedim."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon1)) >= 1)
+
+        kon2 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "O gece aracı ben kullanmadım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "O gece direksiyonda ben vardım."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon2)) >= 1)
+
+    def test_fn06_telefon_kapaliydi_vs_arama(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Saat 10'da telefonum tamamen kapalıydı."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Saat 10'da Ali'yi telefonla aradım."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon)) >= 1)
+
+    def test_fn07_mesaj_atmadim_vs_whatsapp_yazdim(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Ona hiç mesaj atmadım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Ona WhatsApp'tan yazdım."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon)) >= 1)
+
+        # Farklı alıcılar: yanlış alarm olmamalı
+        kon_fp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Ali'ye hiç mesaj atmadım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Veli'ye WhatsApp'tan yazdım."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon_fp), [])
+
+    def test_fn08_tanimiyorum_vs_arkadaslik(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Ali'yi hiç tanımıyorum."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Ali ile 5 yıldır arkadaşız."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon)) >= 1)
+
+    def test_fn09_elden_nakit_vs_banka_havalesi(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Parayı elden nakit verdim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Parayı banka havalesiyle gönderdim."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon)) >= 1)
+
+    def test_fn10_kamera_imza_uyku_kurallari(self):
+        kon_kam = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "O gün güvenlik kamerası bozuktu."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "O günün güvenlik kamerası kaydını izledim."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon_kam)) >= 1)
+
+        kon_imza = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "O sözleşmeyi kesinlikle imzalamadım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "O sözleşmede benim imzam var."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon_imza)) >= 1)
+
+        kon_uyku = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Saat 22.00'de uyuyordum."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Saat 22.00'de markete gittim."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon_uyku)) >= 1)
+
+    # --- C) Zamir çözümleme Türkçe ek uyumu ---
+
+    def test_c01_zamir_cozumleme_ek_uyumu(self):
+        coz, _ = sorusturma_ek.zamir_coz([
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Mehmet dün geldi."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Onu hiç tanımıyorum."},
+        ])
+        self.assertEqual(coz[1]["cumle"], "Mehmet'i hiç tanımıyorum.")
+
+        self.assertEqual(sorusturma_ek._ad_ekle("Mehmet", "belirtme"), "Mehmet'i")
+        self.assertEqual(sorusturma_ek._ad_ekle("Mehmet", "ayrilma"), "Mehmet'ten")
+        self.assertEqual(sorusturma_ek._ad_ekle("Ali", "belirtme"), "Ali'yi")
+        self.assertEqual(sorusturma_ek._ad_ekle("Ali", "ilgi"), "Ali'nin")
+        self.assertEqual(sorusturma_ek._ad_ekle("Murat", "ayrilma"), "Murat'tan")
+        self.assertEqual(sorusturma_ek._ad_ekle("Özgür", "belirtme"), "Özgür'ü")
+        self.assertEqual(sorusturma_ek._ad_ekle("Yusuf", "bulunma"), "Yusuf'ta")
+
+
 if __name__ == "__main__":
     unittest.main()

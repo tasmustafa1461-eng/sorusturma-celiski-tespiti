@@ -72,7 +72,7 @@ class TestV13Ozellikleri(unittest.TestCase):
         cozulmus, cozumler = zamir_coz(konusma)
         self.assertEqual(len(cozumler), 1)
         self.assertEqual(cozumler[0]["onceki_ad"], "Ahmet")
-        self.assertIn("Ahmet'yi", cozulmus[1]["cumle"])
+        self.assertIn("Ahmet'i", cozulmus[1]["cumle"])
         # "O sırada" kalıbı kişi zamiri olarak bozulmamalı
         self.assertEqual(cozulmus[2]["cumle"], "O sırada yağmur yağıyordu.")
 

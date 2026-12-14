@@ -85,7 +85,7 @@ KALIPLAR = {
         (("endişelenmeyin|endişelenme",), 0),
     ], 1),
 }
-MASKE = re.compile(r"\[(IBAN|KART|TCKN)\]")
+MASKE = re.compile(r"\[(IBAN|KART|TCKN)(?:_\d+)?\]")
 OLUMSUZLAR = {"değil", "yok"}
 KORUYUCU_AD = "Para/şifre/kod (koruyucu uyarı olabilir)"
 

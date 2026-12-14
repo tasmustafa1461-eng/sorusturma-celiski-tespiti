@@ -176,7 +176,8 @@ def dosyalari_analiz_et(
             metin, sayac = maskele(metin, kisi_adlari=temiz_adlar)
         konusma, atlanan = metni_ayristir(metin)
     else:
-        maske_fn = (lambda m: maskele(m, kisi_adlari=temiz_adlar)) if maskele_acik else None
+        maske_harita = {}
+        maske_fn = (lambda m: maskele(m, kisi_adlari=temiz_adlar, harita=maske_harita)) if maskele_acik else None
         konusma, uyarilar, sayac = coklu_dosya_oku(yollar, maskele_fn=maske_fn)
 
     return konusma_analiz_et(

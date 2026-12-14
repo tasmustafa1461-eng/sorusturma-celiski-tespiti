@@ -18,7 +18,7 @@ def katla(s):
 
 
 SATIR = re.compile(r"^\s*([^:\n]{1,40}?)\s*:\s*(.+?)\s*$")
-TOKEN = re.compile(r"[a-zçğıöşüâîû0-9]+(?:['’][a-zçğıöşüâîû]+)?")
+TOKEN = re.compile(r"(?:\[[a-zçğıöşüâîû0-9_-]+\]|[a-zçğıöşüâîû0-9]+)(?:['’][a-zçğıöşüâîû]+)?")
 
 # Bunlardan sonra gelen nokta cümle sonu değildir ("Dr. Ali geldi.").
 KISALTMALAR = {
