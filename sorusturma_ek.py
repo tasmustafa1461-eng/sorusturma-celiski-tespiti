@@ -36,11 +36,13 @@ from on_isleme import kelimeler_ekli, kucult
 # ---------------------------------------------------------------------------
 
 def kart_kimligi(kategori, kayit):
-    """Vaka kaydet/yükle ve 'YENİ' bulgu farkı için satır numarasından bağımsız kararlı kimlik."""
+    """Vaka kaydet/yükle ve 'YENİ' bulgu farkı için satır numarasından bağımsız benzersiz kararlı kimlik.
+    v2.0: Aynı cümle çiftinden farklı gerekçeyle çıkan iki kartın çakışmasını önlemek için gerekçe de dahil edilir."""
     a_c = kucult(kayit.get("ifade_a", {}).get("cumle", "")).strip()
     b_c = kucult(kayit.get("ifade_b", {}).get("cumle", "")).strip()
     sirali = sorted([a_c, b_c])
-    ham = f"{kategori}|{konusmaci_anahtari(kayit.get('konusmaci', ''))}|{kayit.get('tur', '')}|{sirali[0]}|{sirali[1]}"
+    gerekce_norm = " ".join(kucult(kayit.get("gerekce", "")).split())
+    ham = f"{kategori}|{konusmaci_anahtari(kayit.get('konusmaci', ''))}|{kayit.get('tur', '')}|{sirali[0]}|{sirali[1]}|{gerekce_norm}"
     return hashlib.sha1(ham.encode("utf-8")).hexdigest()[:12]
 
 
@@ -152,6 +154,7 @@ _OZEL_AD_ATLA = {
     "evet", "hayır", "yok", "var", "burada", "orada", "şurada", "bunu", "şunu",
     "o", "onu", "ona", "onun", "onda", "ondan", "kendisi",
     "maskeliydi", "tek", "yalnız", "hiç", "asla",
+    "hava", "yer", "sokak", "cadde", "araba", "araç", "kapı", "polis", "ekip", "mahalle",
 }
 
 _ZAMIR_KALIPLAR = [
@@ -191,22 +194,23 @@ def _cumlede_ozel_adlar(cumle):
     return bulunan
 
 
-def zamir_coz(konusma):
-    """Aynı konuşmacının bir önceki cümlesinde tek bir özel kişi adı geçtiyse,
-    sonraki cümledeki 'O / Onu / Ona / Onun / Kendisi' zamirlerini çözer.
+def zamir_coz(konusma, pencere=2):
+    """Aynı konuşmacının son `pencere` (varsayılan 2) cümlesinde tek bir özel kişi adı geçtiyse
+    ve araya başka özel ad girmediyse sonraki cümledeki 'O / Onu / Ona / Onun / Kendisi' zamirlerini çözer.
     Dönüş: (cozulmus_konusma, cozumler)
     Orijinal konuşma listesi değiştirilmez."""
     sonuc = []
     cozumler = []
+    # anahtar -> (ad, kalan_adim)
     son_ad_kisiye = {}
 
     for s in konusma:
         anahtar = konusmaci_anahtari(s["konusmaci"])
         cumle = s["cumle"]
         yeni_cumle = cumle
-        onceki_ad = son_ad_kisiye.get(anahtar)
+        hafiza = son_ad_kisiye.get(anahtar)
+        onceki_ad = hafiza[0] if (hafiza and hafiza[1] > 0) else None
 
-        # Önce bu cümlede yeni özel ad geçiyorsa onu kaydet (ama zamir çözümünü önceki ada göre yap)
         bu_adlar = _cumlede_ozel_adlar(cumle)
 
         if onceki_ad and not bu_adlar:
@@ -225,10 +229,16 @@ def zamir_coz(konusma):
                 })
 
         if len(bu_adlar) == 1:
-            son_ad_kisiye[anahtar] = bu_adlar[0]
+            son_ad_kisiye[anahtar] = (bu_adlar[0], pencere)
         elif len(bu_adlar) > 1:
             # Birden fazla kişi adı varsa belirsizlik olur; yanlış eşlemeyi önlemek için sıfırla
             son_ad_kisiye.pop(anahtar, None)
+        elif hafiza:
+            kalan = hafiza[1] - 1
+            if kalan > 0:
+                son_ad_kisiye[anahtar] = (hafiza[0], kalan)
+            else:
+                son_ad_kisiye.pop(anahtar, None)
 
         kopya = dict(s)
         kopya["cumle"] = yeni_cumle

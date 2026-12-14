@@ -63,6 +63,36 @@
       "ifade": ["kapı kilitli", "kapı içeriden kilitli", "kapı açılmıyordu"],
       "etki": {"kapi_acik": false},
       "gerekce": "kapının kilitli/kapalı olması beyanı"
+    },
+    {
+      "ifade": ["ehliyetim yok", "araba kullanmayı bilmiyorum", "araç kullanmayı bilmiyorum", "araba sürmeyi bilmiyorum"],
+      "etki": {"arac_surebilir": false},
+      "gerekce": "araç kullanamama/ehliyetsizlik beyanı"
+    },
+    {
+      "ifade": ["uyuyordum", "derin uykudaydım", "uyuya kaldım"],
+      "etki": {"uyanik": false},
+      "gerekce": "uyuyor olma beyanı"
+    },
+    {
+      "ifade": ["kolum kırık", "elim alçıda", "kolum alçıda"],
+      "etki": {"kol_saglam": false},
+      "gerekce": "kol/el hareket kısıtlılığı beyanı"
+    },
+    {
+      "ifade": ["yüzme bilmiyorum", "yüzemiyorum"],
+      "etki": {"yuzebilir": false},
+      "gerekce": "yüzme bilmeme beyanı"
+    },
+    {
+      "ifade": ["gözlüğüm yoktu", "gözlüksüz göremiyorum", "gözlüğümü takmamıştım"],
+      "etki": {"gorus_net": false},
+      "gerekce": "gözlüksüz net görememe beyanı"
+    },
+    {
+      "ifade": ["kamera bozuk", "kameralar çalışmıyor", "kamera kaydı yok"],
+      "etki": {"kamera_calisir": false},
+      "gerekce": "kameranın bozuk/kayıtsız olması beyanı"
     }
   ],
   "gereksinimler": [
@@ -113,6 +143,36 @@
       "beklenen": true,
       "eylemler": ["yüzünü net gör", "plakasını net gör", "plakasını oku", "yüzünü açıkça gör"],
       "aciklama": "net görüş gerektiren tanıklık"
+    },
+    {
+      "kosul": "arac_surebilir",
+      "beklenen": true,
+      "eylemler": ["araba sürdüm", "arabayı sürdüm", "direksiyondaydım", "araç kullandım", "arabayı ben kullan"],
+      "aciklama": "araç kullanma bilgisi/yetisi gerektiren eylem"
+    },
+    {
+      "kosul": "uyanik",
+      "beklenen": true,
+      "eylemler": ["telefonla konuş", "dışarıdaydım", "yürüyüş yap", "alışveriş yap", "araba sürdüm"],
+      "aciklama": "uyanık olmayı gerektiren eylem"
+    },
+    {
+      "kosul": "kol_saglam",
+      "beklenen": true,
+      "eylemler": ["yumruk at", "ağır eşya taşı", "bavul taşı", "kaldırdım"],
+      "aciklama": "sağlam kol/el gerektiren fiziksel eylem"
+    },
+    {
+      "kosul": "yuzebilir",
+      "beklenen": true,
+      "eylemler": ["denizde yüzdüm", "havuzda yüzdüm", "yüzerek geçtim"],
+      "aciklama": "yüzme becerisi gerektiren eylem"
+    },
+    {
+      "kosul": "kamera_calisir",
+      "beklenen": true,
+      "eylemler": ["kamerada net görün", "kamera görüntüsünde var", "kamera kaydında görün"],
+      "aciklama": "çalışan kamera kaydı gerektiren beyan"
     }
   ]
 }

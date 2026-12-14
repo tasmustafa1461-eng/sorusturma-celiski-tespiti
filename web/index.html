@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soruşturma Çelişki Tespiti — v2.0 Çalışma Tezgâhı</title>
+<style>
+  :root { --bg: #f1f5f9; --kart: #ffffff; --metin: #0f172a; --soluk: #475569; --sinir: #cbd5e1; --vurgu: #1d4ed8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--metin); line-height: 1.5; }
+  header { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #fff; padding: 18px 24px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
+  main { max-width: 1120px; margin: 20px auto; padding: 0 16px 40px; }
+  .panel { background: var(--kart); border: 1px solid var(--sinir); border-radius: 10px; padding: 16px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(15,23,42,0.05); }
+  textarea { width: 100%; min-height: 220px; padding: 12px; font-family: Consolas, 'Courier New', monospace; font-size: 13.5px; border: 1px solid var(--sinir); border-radius: 8px; resize: vertical; }
+  .araclar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  .vaka-satir { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  @media (max-width: 720px) { .vaka-satir { grid-template-columns: 1fr; } }
+  .vaka-alan label { display: block; font-size: 12px; font-weight: 600; color: var(--soluk); margin-bottom: 4px; }
+  .vaka-input { width: 100%; padding: 7px 10px; border: 1px solid var(--sinir); border-radius: 7px; font-size: 13px; }
+  button, .dosya-btn { padding: 8px 13px; border-radius: 7px; border: 1px solid var(--sinir); background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--metin); transition: background 0.15s; }
+  button:hover, .dosya-btn:hover { background: #f8fafc; }
+  .btn-ana { background: var(--vurgu); color: #fff; border-color: var(--vurgu); }
+  .btn-ana:hover { background: #1e40af; }
+  .btn-rapor { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .btn-rapor:hover { background: #115e59; }
+  .secenek { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--soluk); }
+  .hata-banner { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; font-size: 13px; }
+  .bilgi-banner { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; font-size: 13px; }
+  .ozet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .ozet-kutu { background: #f8fafc; border: 1px solid var(--sinir); border-radius: 8px; padding: 10px 12px; }
+  .ozet-kutu b { display: block; font-size: 21px; color: var(--metin); }
+  .ozet-kutu span { font-size: 12px; color: var(--soluk); }
+  .filtre-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; background: #f8fafc; border: 1px solid var(--sinir); border-radius: 8px; margin-bottom: 14px; font-size: 13px; }
+  .filtre-bar select { padding: 5px 8px; border: 1px solid var(--sinir); border-radius: 6px; font-size: 13px; background: #fff; }
+  h2 { font-size: 16px; margin: 22px 0 10px; border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; }
+  .kart { border: 1px solid var(--sinir); border-left: 5px solid #334155; border-radius: 8px; padding: 12px 14px; margin: 10px 0; background: #fff; break-inside: avoid; }
+  .kart.soluk { opacity: 0.55; }
+  .kart-delil { border-left-color: #dc2626; background: #fef2f2; }
+  .kart-tanik { border-left-color: #d97706; background: #fffbeb; }
+  .kart-capraz { border-left-color: #2563eb; background: #eff6ff; }
+  .kart-kendi { border-left-color: #7c3aed; background: #f5f3ff; }
+  .kart-ai { border-left-color: #0d9488; background: #f0fdfa; }
+  .kart-ust { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .rozet { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: #1e293b; color: #fff; }
+  .yeni-rozet { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #16a34a; color: #fff; }
+  .guc { margin-left: auto; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .guc-yuksek { background: #fee2e2; color: #991b1b; }
+  .guc-orta { background: #fef3c7; color: #92400e; }
+  .guc-dusuk { background: #e2e8f0; color: #334155; }
+  .satir { margin: 4px 0; font-size: 14px; }
+  .gerekce { margin-top: 6px; font-size: 13px; color: #334155; }
+  .soru-kutu { margin-top: 8px; padding: 8px 10px; background: rgba(255,255,255,0.78); border: 1px dashed #94a3b8; border-radius: 6px; font-size: 13px; }
+  .soru-kutu ul { margin: 4px 0 0 18px; padding: 0; }
+  .kart-alt { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(15,23,42,0.08); }
+  .btn-kucuk { padding: 4px 8px; font-size: 12px; border-radius: 5px; }
+  .btn-kucuk.aktif-onemli { background: #dc2626; color: #fff; border-color: #dc2626; }
+  .btn-kucuk.aktif-incelendi { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .btn-kucuk.aktif-degil { background: #64748b; color: #fff; border-color: #64748b; }
+  .not-input { flex: 1; min-width: 190px; padding: 4px 8px; font-size: 12px; border: 1px solid var(--sinir); border-radius: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { border: 1px solid var(--sinir); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; }
+  .kaynak-panel { max-height: 280px; overflow-y: auto; border: 1px solid var(--sinir); border-radius: 8px; padding: 8px 10px; background: #f8fafc; font-size: 13px; }
+  .kaynak-satir { padding: 4px 6px; border-radius: 4px; margin: 2px 0; }
+  .kaynak-satir.vurgulu { background: #fef08a; border-left: 4px solid #ca8a04; font-weight: 600; }
+  .uyari { font-size: 12px; color: var(--soluk); background: #f8fafc; border: 1px solid var(--sinir); border-radius: 8px; padding: 10px 12px; margin-top: 18px; }
+  .gizli { display: none; }
+  @media print {
+    header { background: #fff !important; color: #000 !important; border-bottom: 2px solid #000; padding: 8px 0; }
+    header p { color: #333 !important; }
+    .no-print, .kart-alt, .filtre-bar { display: none !important; }
+    body { background: #fff; }
+    .panel { border: none; box-shadow: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Soruşturma Çelişki ve Delil Analizi — v2.0 Çalışma Tezgâhı</h1>
+  <p>%100 çevrimdışı yerel analiz (127.0.0.1) • UYAP .udf / Word .docx / .txt • Vaka kaydetme • Delil ↔ İfade • Tanık ↔ Şüpheli • Takip Soruları</p>
+</header>
+<main>
+  <div class="panel no-print">
+    <div class="vaka-satir">
+      <div class="vaka-alan">
+        <label for="vakaAdi">Vaka / Dosya Adı</label>
+        <input id="vakaAdi" class="vaka-input" type="text" placeholder="Örn: 2026-1042 Banka Önü Olayı">
+      </div>
+      <div class="vaka-alan">
+        <label for="kisiAdlari">Maskelenecek Kişi Adları (opsiyonel, virgülle ayır)</label>
+        <input id="kisiAdlari" class="vaka-input" type="text" placeholder="Örn: Ahmet Yılmaz, Mehmet Demir">
+      </div>
+    </div>
+    <textarea id="metin" placeholder="Delil kayıtlarını, görgü tanığı ve şüpheli ifadelerini buraya yapıştırın veya .txt / .docx / UYAP .udf yükleyin..."></textarea>
+    <div class="araclar">
+      <button class="btn-ana" id="btnAnaliz">Analiz Et</button>
+      <button id="btnOrnek">Örnek Senaryo Yükle</button>
+      <label class="dosya-btn">Dosya Yükle (.txt/.docx/.udf)<input type="file" id="dosyaSec" accept=".txt,.docx,.udf" multiple class="gizli"></label>
+      <button id="btnVakaKaydet">Vakayı Kaydet (.json)</button>
+      <label class="dosya-btn">Vaka Yükle (.json)<input type="file" id="vakaYukle" accept=".json" class="gizli"></label>
+      <button class="btn-rapor gizli" id="btnRapor">HTML Rapor İndir</button>
+      <button class="gizli" id="btnYazdir">Yazdır / PDF</button>
+      <button class="gizli" id="btnKopyala">Özeti Kopyala</button>
+      <button id="btnTemizle">Temizle</button>
+      <label class="secenek"><input type="checkbox" id="chkMaskele" checked> Kişisel verileri maskele (TCKN, IBAN, Plaka, Adres, Kişi)</label>
+      <label class="secenek"><input type="checkbox" id="chkAi"> Yapay Zekâ katmanı (yalnız kurgusal test)</label>
+    </div>
+    <div id="hataAlani" class="hata-banner gizli"></div>
+    <div id="bilgiAlani" class="bilgi-banner gizli"></div>
+  </div>
+  <div id="sonucAlani" class="panel gizli"></div>
+</main>
+<script>
+const ORNEK = __ORNEK_JSON__;
+let sonSonuc = null;
+let vakaNotlar = {};
+let oncekiBulguIdleri = [];
+let aktifFiltre = { kisi: '', guc: '', durum: '' };
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function hataGoster(msj) {
+  const el = document.getElementById('hataAlani');
+  if (!msj) { el.classList.add('gizli'); el.textContent = ''; return; }
+  el.textContent = msj;
+  el.classList.remove('gizli');
+}
+
+function bilgiGoster(msj) {
+  const el = document.getElementById('bilgiAlani');
+  if (!msj) { el.classList.add('gizli'); el.textContent = ''; return; }
+  el.textContent = msj;
+  el.classList.remove('gizli');
+  setTimeout(() => el.classList.add('gizli'), 3500);
+}
+
+function dosyaBase64(dosya) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => {
+      const sonuc = String(r.result || '');
+      const virgul = sonuc.indexOf(',');
+      resolve(virgul >= 0 ? sonuc.slice(virgul + 1) : sonuc);
+    };
+    r.onerror = () => reject(new Error('Dosya okunamadı'));
+    r.readAsDataURL(dosya);
+  });
+}
+
+function tumBulguIdleri(s) {
+  const idler = [];
+  for (const k of ['delil_ifade', 'tanik_supheli', 'capraz', 'kendi_ici']) {
+    for (const c of (s[k] || [])) { if (c.kart_id) idler.push(c.kart_id); }
+  }
+  return idler;
+}
+
+document.getElementById('btnOrnek').onclick = () => {
+  document.getElementById('metin').value = ORNEK;
+  hataGoster('');
+};
+
+document.getElementById('btnTemizle').onclick = () => {
+  document.getElementById('metin').value = '';
+  document.getElementById('vakaAdi').value = '';
+  document.getElementById('kisiAdlari').value = '';
+  document.getElementById('sonucAlani').classList.add('gizli');
+  ['btnRapor', 'btnYazdir', 'btnKopyala'].forEach(id => document.getElementById(id).classList.add('gizli'));
+  hataGoster('');
+  bilgiGoster('');
+  sonSonuc = null;
+  vakaNotlar = {};
+  oncekiBulguIdleri = [];
+  aktifFiltre = { kisi: '', guc: '', durum: '' };
+};
+
+document.getElementById('dosyaSec').onchange = async (e) => {
+  const dosyalar = Array.from(e.target.files || []);
+  if (!dosyalar.length) return;
+  hataGoster('');
+  const parcalar = [];
+  for (const d of dosyalar) {
+    let icerik = '';
+    const alt = d.name.toLowerCase();
+    try {
+      if (alt.endsWith('.docx') || alt.endsWith('.udf')) {
+        const b64 = await dosyaBase64(d);
+        const r = await fetch('/api/dosya_oku', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ad: d.name, b64}),
+        });
+        const j = await r.json();
+        if (!r.ok || j.hata) { hataGoster(d.name + ': ' + (j.hata || 'Okuma hatası')); continue; }
+        icerik = j.metin || '';
+      } else {
+        icerik = await d.text();
+      }
+      parcalar.push('# Dosya: ' + d.name + '\n' + icerik.trim());
+    } catch (err) {
+      hataGoster(d.name + ': ' + err.message);
+    }
+  }
+  if (parcalar.length) {
+    const alan = document.getElementById('metin');
+    alan.value = (alan.value.trim() ? alan.value.trim() + '\n\n' : '') + parcalar.join('\n\n');
+    bilgiGoster(parcalar.length + ' dosya metin alanına eklendi.');
+  }
+  e.target.value = '';
+};
+
+document.getElementById('btnVakaKaydet').onclick = () => {
+  const vakaAdi = document.getElementById('vakaAdi').value.trim() || 'sorusturma_vakasi';
+  const paket = {
+    surum: '2.0',
+    vaka_adi: vakaAdi,
+    kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
+    kayit_tarihi: new Date().toISOString(),
+    metin: document.getElementById('metin').value,
+    maskele: document.getElementById('chkMaskele').checked,
+    ai: document.getElementById('chkAi').checked,
+    notlar: vakaNotlar,
+    onceki_bulgu_idleri: sonSonuc ? tumBulguIdleri(sonSonuc) : oncekiBulguIdleri,
+  };
+  const blob = new Blob([JSON.stringify(paket, null, 2)], {type: 'application/json;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const guvenliAd = vakaAdi.replace(/[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ_-]/g, '_');
+  a.href = url; a.download = guvenliAd + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  bilgiGoster('Vaka dosyası indirildi: ' + guvenliAd + '.json');
+};
+
+document.getElementById('vakaYukle').onchange = async (e) => {
+  const d = (e.target.files || [])[0];
+  if (!d) return;
+  hataGoster('');
+  try {
+    const paket = JSON.parse(await d.text());
+    document.getElementById('vakaAdi').value = paket.vaka_adi || '';
+    document.getElementById('kisiAdlari').value = paket.kisi_adlari || '';
+    document.getElementById('metin').value = paket.metin || '';
+    if (typeof paket.maskele === 'boolean') document.getElementById('chkMaskele').checked = paket.maskele;
+    if (typeof paket.ai === 'boolean') document.getElementById('chkAi').checked = paket.ai;
+    vakaNotlar = paket.notlar || {};
+    oncekiBulguIdleri = Array.isArray(paket.onceki_bulgu_idleri) ? paket.onceki_bulgu_idleri : [];
+    e.target.value = '';
+    if (document.getElementById('metin').value.trim()) {
+      document.getElementById('btnAnaliz').click();
+    }
+  } catch (err) {
+    hataGoster('Vaka dosyası okunamadı: ' + err.message);
+  }
+};
+
+function metindeVurgula(siraA, siraB) {
+  const panel = document.getElementById('kaynakMetinPanel');
+  if (!panel) return;
+  panel.classList.remove('gizli');
+  panel.querySelectorAll('.kaynak-satir').forEach(el => el.classList.remove('vurgulu'));
+  const elA = document.getElementById('ks-' + siraA);
+  const elB = document.getElementById('ks-' + siraB);
+  if (elA) elA.classList.add('vurgulu');
+  if (elB) elB.classList.add('vurgulu');
+  if (elA) elA.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function durumSec(kartId, durum) {
+  const mevcut = vakaNotlar[kartId] || { durum: '', not: '' };
+  mevcut.durum = (mevcut.durum === durum) ? '' : durum;
+  vakaNotlar[kartId] = mevcut;
+  if (sonSonuc) renderSonuc(sonSonuc);
+}
+
+function notGuncelle(kartId, deger) {
+  const mevcut = vakaNotlar[kartId] || { durum: '', not: '' };
+  mevcut.not = deger;
+  vakaNotlar[kartId] = mevcut;
+}
+
+function filtreUygunMu(c) {
+  if (aktifFiltre.guc && c.guc !== aktifFiltre.guc) return false;
+  if (aktifFiltre.kisi) {
+    const k = (c.konusmaci || '').toLowerCase();
+    if (!k.includes(aktifFiltre.kisi.toLowerCase())) return false;
+  }
+  if (aktifFiltre.durum) {
+    const d = (vakaNotlar[c.kart_id] || {}).durum || '';
+    if (aktifFiltre.durum === 'yeni' && !c.yeni_mi) return false;
+    else if (aktifFiltre.durum === 'isaretsiz' && d !== '') return false;
+    else if (aktifFiltre.durum !== 'yeni' && aktifFiltre.durum !== 'isaretsiz' && d !== aktifFiltre.durum) return false;
+  }
+  return true;
+}
+
+function kartHtml(baslik, c, sinif) {
+  const guc = c.guc;
+  const gSinif = guc === 'düşük' ? 'guc-dusuk' : (guc === 'orta' ? 'guc-orta' : 'guc-yuksek');
+  const a = c.ifade_a, b = c.ifade_b;
+  const aEt = '#' + a.sira + (a.konusmaci ? ' (' + a.konusmaci + ')' : '');
+  const bEt = '#' + b.sira + (b.konusmaci ? ' (' + b.konusmaci + ')' : '');
+  const kid = c.kart_id || '';
+  const nk = vakaNotlar[kid] || { durum: '', not: '' };
+  const soluk = nk.durum === 'degil' ? ' soluk' : '';
+  const yeniHtml = c.yeni_mi ? '<span class="yeni-rozet">YENİ</span>' : '';
+
+  let soruHtml = '';
+  if (c.takip_sorulari && c.takip_sorulari.length) {
+    soruHtml = `<div class="soru-kutu"><b>Doğrulama / Takip Sorusu Önerisi:</b><ul>${c.takip_sorulari.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>`;
+  }
+
+  const kontroller = kid ? `<div class="kart-alt">
+    <button class="btn-kucuk" onclick="metindeVurgula(${a.sira}, ${b.sira})">Metinde Göster</button>
+    <button class="btn-kucuk ${nk.durum==='onemli'?'aktif-onemli':''}" onclick="durumSec('${kid}','onemli')">Önemli</button>
+    <button class="btn-kucuk ${nk.durum==='incelendi'?'aktif-incelendi':''}" onclick="durumSec('${kid}','incelendi')">İncelendi</button>
+    <button class="btn-kucuk ${nk.durum==='degil'?'aktif-degil':''}" onclick="durumSec('${kid}','degil')">Çelişki Değil</button>
+    <input class="not-input" type="text" placeholder="Soruşturmacı notu ekle (rapora yansır)..." value="${esc(nk.not || '')}" oninput="notGuncelle('${kid}', this.value)">
+  </div>` : '';
+
+  return `<div class="kart ${sinif}${soluk}">
+    <div class="kart-ust"><span class="rozet">${esc(baslik)}</span><b>${esc(c.konusmaci)}</b>${yeniHtml}<span class="guc ${gSinif}">${esc(guc.toUpperCase())}</span></div>
+    <div class="satir"><b>${esc(aEt)}:</b> "${esc(a.cumle)}"</div>
+    <div class="satir"><b>${esc(bEt)}:</b> "${esc(b.cumle)}"</div>
+    <div class="gerekce"><b>Gerekçe:</b> ${esc(c.gerekce)}</div>
+    ${soruHtml}${kontroller}
+  </div>`;
+}
+
+function renderSonuc(s) {
+  const alan = document.getElementById('sonucAlani');
+  const toplam = s.delil_ifade.length + s.tanik_supheli.length + s.capraz.length + s.kendi_ici.length;
+  const maske = Object.entries(s.maske_sayac || {}).map(([k,v]) => `${k}=${v}`).join(', ') || 'Yok';
+
+  const konusmacilar = [...new Set((s.cumleler || []).map(x => x.konusmaci))].sort();
+  const kisiSecenek = `<option value="">Tüm Kaynaklar</option>` + konusmacilar.map(k => `<option value="${esc(k)}" ${aktifFiltre.kisi===k?'selected':''}>${esc(k)}</option>`).join('');
+
+  let out = `<div class="ozet-grid">
+    <div class="ozet-kutu"><b>${toplam}</b><span>Toplam Bulgu${s.yeni_bulgu_sayisi ? ' (' + s.yeni_bulgu_sayisi + ' YENİ)' : ''}</span></div>
+    <div class="ozet-kutu"><b>${s.delil_ifade.length}</b><span>Delil ↔ İfade</span></div>
+    <div class="ozet-kutu"><b>${s.tanik_supheli.length}</b><span>Tanık ↔ Şüpheli</span></div>
+    <div class="ozet-kutu"><b>${s.capraz.length}</b><span>Çapraz İfade</span></div>
+    <div class="ozet-kutu"><b>${s.kendi_ici.length}</b><span>Kendi-İçi</span></div>
+    <div class="ozet-kutu"><b>${s.zaman_cizelgesi.length}</b><span>Zaman Kaydı</span></div>
+  </div>
+  <div style="font-size:13px;color:#475569;margin-bottom:10px;">Sürüm: v${esc(s.surum || '2.0')} • İncelenen cümle: <b>${s.cumle_sayisi}</b> • Maskelenen kişisel veri: <b>${esc(maske)}</b></div>`;
+
+  out += `<div class="filtre-bar">
+    <b>Filtreler:</b>
+    <select id="fltKisi">${kisiSecenek}</select>
+    <select id="fltGuc">
+      <option value="" ${aktifFiltre.guc===''?'selected':''}>Tüm Güçler</option>
+      <option value="yüksek" ${aktifFiltre.guc==='yüksek'?'selected':''}>Yüksek</option>
+      <option value="orta" ${aktifFiltre.guc==='orta'?'selected':''}>Orta</option>
+      <option value="düşük" ${aktifFiltre.guc==='düşük'?'selected':''}>Düşük</option>
+    </select>
+    <select id="fltDurum">
+      <option value="" ${aktifFiltre.durum===''?'selected':''}>Tüm İnceleme Durumları</option>
+      <option value="yeni" ${aktifFiltre.durum==='yeni'?'selected':''}>Yalnız YENİ Bulgular</option>
+      <option value="onemli" ${aktifFiltre.durum==='onemli'?'selected':''}>Önemli</option>
+      <option value="incelendi" ${aktifFiltre.durum==='incelendi'?'selected':''}>İncelendi</option>
+      <option value="isaretsiz" ${aktifFiltre.durum==='isaretsiz'?'selected':''}>Henüz İncelenmedi</option>
+      <option value="degil" ${aktifFiltre.durum==='degil'?'selected':''}>Çelişki Değil</option>
+    </select>
+    <button class="btn-kucuk" id="btnKaynakToggle" style="margin-left:auto;">Numaralı Kaynak Metni Göster/Gizle</button>
+  </div>`;
+
+  if (s.cumleler && s.cumleler.length) {
+    out += `<div id="kaynakMetinPanel" class="kaynak-panel gizli no-print">` +
+      s.cumleler.map(x => `<div class="kaynak-satir" id="ks-${x.sira}"><b>#${x.sira} [${esc(x.konusmaci)}]:</b> ${esc(x.cumle)}</div>`).join('') +
+      `</div>`;
+  }
+
+  const bolum = (ad, liste, rozet, sinif) => {
+    const suzulen = (liste || []).filter(filtreUygunMu);
+    if (!suzulen.length) return;
+    out += `<h2>${esc(ad)} (${suzulen.length}${suzulen.length !== liste.length ? ' / ' + liste.length : ''})</h2>`;
+    for (const c of suzulen) out += kartHtml((c.etiket || rozet).toUpperCase(), c, sinif);
+  };
+  bolum('Delil ↔ İfade Çelişkileri', s.delil_ifade, 'DELİL-İFADE', 'kart-delil');
+  bolum('Tanık ↔ Şüpheli Çelişkileri', s.tanik_supheli, 'TANIK-ŞÜPHELİ', 'kart-tanik');
+  bolum('Çapraz İfade Farkları (Tanıklar Arası)', s.capraz, 'ÇAPRAZ FARK', 'kart-capraz');
+  bolum('Kendi-İçi Tutarsızlıklar', s.kendi_ici, 'TUTARSIZLIK', 'kart-kendi');
+
+  if (toplam === 0) out += `<p>Desteklenen kalıplarda olası çelişki bulunamadı.</p>`;
+
+  if (s.ifade_farklari && s.ifade_farklari.length) {
+    out += `<h2>Ön İfade ↔ Ek İfade Karşılaştırması (${s.ifade_farklari.length})</h2>`;
+    for (const f of s.ifade_farklari) {
+      let maddeler = '';
+      for (const d of f.degisen) maddeler += `<li><b>Değişen (${esc(d.alan)}):</b> "${esc(d.once)}" → "${esc(d.sonra)}"</li>`;
+      for (const e of f.eklenen) maddeler += `<li><b>Sonradan Eklenen (${esc(e.alan)}):</b> ${esc(e.deger)} (#${e.sira})</li>`;
+      for (const c of f.cikarilan) maddeler += `<li><b>İlk İfadeden Çıkarılan (${esc(c.alan)}):</b> ${esc(c.deger)} (#${c.sira})</li>`;
+      out += `<div class="kart kart-capraz"><div class="kart-ust"><span class="rozet">İFADE FARKI</span><b>${esc(f.konusmaci)}: ${esc(f.ilk_surum)} → ${esc(f.sonraki_surum)}</b></div><ul>${maddeler}</ul></div>`;
+    }
+  }
+
+  if (s.zaman_cizelgesi.length) {
+    out += `<h2>Zaman Çizelgesi (${s.zaman_cizelgesi.length} kayıt)</h2><table><thead><tr><th>Zaman</th><th>Satır</th><th>Kaynak / Rol</th><th>İfade</th></tr></thead><tbody>`;
+    for (const z of s.zaman_cizelgesi) out += `<tr><td><b>${esc(z.zaman_metni)}</b></td><td>#${z.sira}</td><td>${esc(z.konusmaci)}</td><td>${esc(z.cumle)}</td></tr>`;
+    out += `</tbody></table>`;
+  }
+
+  if (s.zaman_bosluklari && s.zaman_bosluklari.length) {
+    out += `<h2>Zaman Boşlukları / Açıklanmamış Aralıklar (${s.zaman_bosluklari.length})</h2><table><thead><tr><th>Aralık</th><th>Süre</th><th>Komşu Kayıtlar</th></tr></thead><tbody>`;
+    for (const b of s.zaman_bosluklari) out += `<tr><td><b>${esc(b.baslangic)} – ${esc(b.bitis)}</b></td><td>${esc(b.sure_metni)}</td><td>${esc(b.onceki_kayit)} → ${esc(b.sonraki_kayit)}</td></tr>`;
+    out += `</tbody></table>`;
+  }
+
+  if (s.varlik_ozeti && s.varlik_ozeti.kaynaklar && s.varlik_ozeti.kaynaklar.length) {
+    out += `<h2>Varlık ve İlişki Özeti</h2><table><thead><tr><th>Kaynak</th><th>Mekânlar</th><th>Plakalar</th><th>Kişiler</th><th>Saatler</th></tr></thead><tbody>`;
+    for (const k of s.varlik_ozeti.kaynaklar) {
+      out += `<tr><td><b>${esc(k.konusmaci)}</b></td><td>${esc(k.mekanlar.join(', ') || '—')}</td><td>${esc(k.plakalar.join(', ') || '—')}</td><td>${esc(k.kisiler.join(', ') || '—')}</td><td>${esc(k.saatler.join(', ') || '—')}</td></tr>`;
+    }
+    out += `</tbody></table>`;
+    if (s.varlik_ozeti.ortak_baglar && s.varlik_ozeti.ortak_baglar.length) {
+      out += `<div class="soru-kutu"><b>Ortak Bağlantılar (birden fazla kaynakta geçen):</b><ul>` +
+        s.varlik_ozeti.ortak_baglar.map(o => `<li><b>${esc(o.tur)} (${esc(o.deger)}):</b> ${esc(o.kaynaklar.join(', '))}</li>`).join('') +
+        `</ul></div>`;
+    }
+  }
+
+  if (s.zamir_cozumleri && s.zamir_cozumleri.length) {
+    out += `<h2>Çözümlenen Zamir Bağlantıları (${s.zamir_cozumleri.length})</h2><div class="soru-kutu"><ul>` +
+      s.zamir_cozumleri.map(z => `<li><b>#${z.sira} [${esc(z.konusmaci)}]</b> ("${esc(z.onceki_ad)}" adına bağlandı): "${esc(z.orijinal)}"</li>`).join('') +
+      `</ul></div>`;
+  }
+
+  if (s.riskler.length) {
+    out += `<h2>Riskli Kalıplar (${s.riskler.length})</h2><table><thead><tr><th>Satır</th><th>Seviye</th><th>Konuşmacı</th><th>Cümle</th></tr></thead><tbody>`;
+    for (const r of s.riskler) out += `<tr><td>#${r.sira}</td><td><b>${esc(r.seviye)}</b></td><td>${esc(r.konusmaci)}</td><td>${esc(r.cumle)}</td></tr>`;
+    out += `</tbody></table>`;
+  }
+  if (s.ai_hata) out += `<h2>Yapay Zekâ Katmanı</h2><p style="color:#b91c1c;">Çalıştırılamadı: ${esc(s.ai_hata)}</p>`;
+  if (s.ai && s.ai.tutarsizliklar && s.ai.tutarsizliklar.length) {
+    out += `<h2>Yapay Zekâ Anlamsal Bulguları (${esc(s.ai.model)})</h2>`;
+    for (const c of s.ai.tutarsizliklar) out += kartHtml(c.etiket || 'AI BULGU', c, 'kart-ai');
+  }
+  out += `<div class="uyari">${esc(s.uyari)}</div>`;
+  alan.innerHTML = out;
+  alan.classList.remove('gizli');
+  ['btnRapor', 'btnYazdir', 'btnKopyala'].forEach(id => document.getElementById(id).classList.remove('gizli'));
+
+  document.getElementById('fltKisi').onchange = (e) => { aktifFiltre.kisi = e.target.value; renderSonuc(sonSonuc); };
+  document.getElementById('fltGuc').onchange = (e) => { aktifFiltre.guc = e.target.value; renderSonuc(sonSonuc); };
+  document.getElementById('fltDurum').onchange = (e) => { aktifFiltre.durum = e.target.value; renderSonuc(sonSonuc); };
+  document.getElementById('btnKaynakToggle').onclick = () => {
+    document.getElementById('kaynakMetinPanel').classList.toggle('gizli');
+  };
+}
+
+document.getElementById('btnAnaliz').onclick = async () => {
+  const metin = document.getElementById('metin').value;
+  if (!metin.trim()) { hataGoster('Lütfen analiz edilecek ifade veya tutanak metnini girin.'); return; }
+  hataGoster('');
+  const btn = document.getElementById('btnAnaliz');
+  btn.disabled = true; btn.textContent = 'Analiz ediliyor...';
+  try {
+    const r = await fetch('/api/analiz', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        metin,
+        maskele: document.getElementById('chkMaskele').checked,
+        ai: document.getElementById('chkAi').checked,
+        kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
+        onceki_bulgu_idleri: oncekiBulguIdleri,
+      }),
+    });
+    const veri = await r.json();
+    if (!r.ok || veri.hata) {
+      hataGoster('Analiz hatası: ' + (veri.hata || r.statusText));
+      return;
+    }
+    sonSonuc = veri;
+    renderSonuc(sonSonuc);
+  } catch (err) {
+    hataGoster('Sunucuya ulaşılamadı: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Analiz Et';
+  }
+};
+
+document.getElementById('btnRapor').onclick = async () => {
+  const metin = document.getElementById('metin').value;
+  hataGoster('');
+  try {
+    const r = await fetch('/api/rapor', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        metin,
+        vaka_adi: document.getElementById('vakaAdi').value.trim(),
+        maskele: document.getElementById('chkMaskele').checked,
+        ai: document.getElementById('chkAi').checked,
+        kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
+        notlar: vakaNotlar,
+      }),
+    });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      hataGoster('Rapor oluşturulamadı: ' + (j.hata || r.statusText));
+      return;
+    }
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'sorusturma_raporu.html';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    hataGoster('Rapor indirme hatası: ' + err.message);
+  }
+};
+
+document.getElementById('btnYazdir').onclick = () => window.print();
+
+document.getElementById('btnKopyala').onclick = async () => {
+  if (!sonSonuc) return;
+  const s = sonSonuc;
+  const satirlar = [
+    `Soruşturma Çelişki Özeti (${s.tarih})`,
+    `İncelenen cümle: ${s.cumle_sayisi} | Delil-İfade: ${s.delil_ifade.length} | Tanık-Şüpheli: ${s.tanik_supheli.length} | Çapraz: ${s.capraz.length} | Kendi-İçi: ${s.kendi_ici.length}`,
+  ];
+  for (const [ad, liste] of [['DELİL-İFADE', s.delil_ifade], ['TANIK-ŞÜPHELİ', s.tanik_supheli], ['ÇAPRAZ', s.capraz], ['KENDİ-İÇİ', s.kendi_ici]]) {
+    for (const c of liste) {
+      satirlar.push(`- [${ad} | ${c.guc.toUpperCase()}] ${c.konusmaci}: #${c.ifade_a.sira} <-> #${c.ifade_b.sira} — ${c.gerekce}`);
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(satirlar.join('\n'));
+    bilgiGoster('Vaka özeti panoya kopyalandı.');
+  } catch (err) {
+    hataGoster('Panoya kopyalanamadı: ' + err.message);
+  }
+};
+</script>
+</body>
+</html>

@@ -164,10 +164,19 @@ def docx_metin_oku(ham_bytes):
     paragraflar = []
     for p in kok.iter():
         if p.tag.endswith("}p"):
-            parcalar = [t.text for t in p.iter() if t.tag.endswith("}t") and t.text]
+            parcalar = []
+            for el in p.iter():
+                if el.tag.endswith("}t") and el.text:
+                    parcalar.append(el.text)
+                elif el.tag.endswith("}tab"):
+                    parcalar.append(" ")
+                elif el.tag.endswith("}br"):
+                    parcalar.append("\n")
             satir = "".join(parcalar).strip()
             if satir:
-                paragraflar.append(satir)
+                for alt in satir.splitlines():
+                    if alt.strip():
+                        paragraflar.append(alt.strip())
     return "\n".join(paragraflar)
 
 

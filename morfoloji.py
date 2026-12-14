@@ -30,8 +30,9 @@ _MIS_TEK = re.compile(r"m([ıiuü])ş(ım|im|um|üm|sın|sin|sun|sün|ız|iz|uz|
 _SIMDIKI = re.compile(r"([ıiuü])yor(um|sun|uz|sunuz|lar)?$")
 _GELECEK = re.compile(r"(y?)([ae])(?:cak|cek|cağ|ceğ)(ım|im|sın|sin|ız|iz|sınız|siniz|lar|ler)?$")
 _GENIS_OLUMSUZ = re.compile(r"m([ae])(m|yız|yiz|zsın|zsin|zsınız|zsiniz|z|zlar|zler)$")
+_GEREKLILIK = re.compile(r"m([ae])l([ıi])(yım|yim|sın|sin|yız|yiz|sınız|siniz|lar|ler)?$")
 _KISI = {
-    None: "3t", "m": "1t", "um": "1t", "ım": "1t", "im": "1t", "üm": "1t",
+    None: "3t", "m": "1t", "um": "1t", "ım": "1t", "im": "1t", "üm": "1t", "yım": "1t", "yim": "1t",
     "n": "2t", "sun": "2t", "sın": "2t", "sin": "2t", "sün": "2t",
     "k": "1ç", "uz": "1ç", "ız": "1ç", "iz": "1ç", "üz": "1ç", "yız": "1ç", "yiz": "1ç",
     "nız": "2ç", "niz": "2ç", "nuz": "2ç", "nüz": "2ç", "sunuz": "2ç", "sınız": "2ç", "siniz": "2ç", "sünüz": "2ç",
@@ -45,6 +46,7 @@ ADLAR = {
     "yardım", "yurdum", "derdim", "mardin", "fındık", "kadın", "kedi", "kedim",
     "namaz", "pekmez", "elmam", "firmam", "sinemam", "dolmam", "sarmam", "kremam", "düğmem", "çizmem",
     "altmış", "yetmiş", "gümüş", "kamış", "yemiş", "geçmiş", "dolmuş",
+    "elmalı", "yamalı", "kremalı", "çizmeli", "sarmalı",
 }
 DISLA = {"değil", "yok", "var"}          # "değildim, yoktum, vardı": yer/varlık bildirir
 TEK_HARF = {"y", "d"}                     # "yiyor" (ye), "diyor" (de)
@@ -95,7 +97,25 @@ def cozumle(token):
     """'sulamadım' -> {'anahtar': 'sul', 'olumlu': False, 'zaman': 'geçmiş', 'kisi': '1t'}; değilse None."""
     if token in ADLAR:
         return None
-    for ad in ("şimdiki", "gelecek", "geçmiş", "mış", "geniş_olumsuz"):
+    for ad in ("şimdiki", "gelecek", "gereklilik", "geçmiş", "mış", "geniş_olumsuz"):
+        if ad == "gereklilik":
+            m = _GEREKLILIK.search(token)
+            if not m or m.start() < 2:
+                continue
+            kalan = token[:m.start()]
+            ek_a, ek_i, kisi_eki = m.group(1), m.group(2), m.group(3)
+            if (ek_a == "a") != (ek_i == "ı"):
+                continue
+            if kisi_eki and ((ek_a == "a" and kisi_eki in ("yim", "sin", "yiz", "siniz", "ler")) or (
+                    ek_a == "e" and kisi_eki in ("yım", "sın", "yız", "sınız", "lar"))):
+                continue
+            u = _son_unlu(kalan)
+            if u is None or _ikili(u) != ek_a:
+                continue
+            govde, olumlu = _olumsuz_soy(kalan, False)
+            if not _gecerli_govde(govde, kalan, "gereklilik"):
+                continue
+            return {"anahtar": anahtar(govde), "olumlu": olumlu, "zaman": "gereklilik", "kisi": _KISI[kisi_eki]}
         if ad == "geniş_olumsuz":
             m = _GENIS_OLUMSUZ.search(token)
             if not m or m.start() < 2:

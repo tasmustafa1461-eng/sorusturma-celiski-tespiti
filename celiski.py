@@ -35,6 +35,7 @@ Gerçek etiketli veriyle ölçülene kadar yüzde verilmez.
 import re
 from itertools import combinations
 
+import anlam_kurallari
 import mantik
 import morfoloji
 from on_isleme import kelimeler_ekli, kucult
@@ -978,6 +979,12 @@ def celiskileri_bul(konusma):
         if k not in gorulen:
             gorulen.add(k)
             sonuc.append(m)
+    # Ek yüksek kesinlikli anlamsal / alan-içi çelişkiler (v2.0)
+    for e in anlam_kurallari.ek_celiskileri_bul(konusma, iddia_cikarilmaz):
+        k = (e["ifade_a"]["sira"], e["ifade_b"]["sira"], e["tur"])
+        if k not in gorulen:
+            gorulen.add(k)
+            sonuc.append(e)
     sonuc.sort(key=lambda x: (x["ifade_a"]["sira"], x["ifade_b"]["sira"]))
     return sonuc
 

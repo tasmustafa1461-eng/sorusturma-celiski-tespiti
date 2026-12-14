@@ -1,4 +1,4 @@
-# sorusturma-celiski-tespiti (v1.3)
+# sorusturma-celiski-tespiti (v2.0)
 
 Polis soruşturmalarında **delil, görgü tanığı, şüpheli ifadeleri ve tutanak bulgularını**
 özel kişisel veri sızdırmadan ve tamamen **çevrimdışı (saf Python)** olarak karşılaştıran,
@@ -13,16 +13,33 @@ Python 3.9 veya üstü yeterlidir. Ek kütüphane gerekmez.
 Terminal açmadan başlatmak için klasördeki **`Baslat.bat`** dosyasına çift tıklayabilirsiniz; veya terminalden:
 
 ```
-py -3 arayuz.py                                       # yerel web arayüzü (127.0.0.1:8765) + HTML rapor
-py -3 calistir.py                                     # örnek ifade
-py -3 calistir.py delil.txt tanik.docx ifade.udf      # çoklu .txt/.docx/.udf tutanak/delil karşılaştırma
-py -3 calistir.py dosyam.txt --maskesiz               # kişisel veri maskelemesini kapatır
-py -3 calistir.py dosyam.txt --ai                     # isteğe bağlı Gemini anlamsal katman (yalnız kurgusal test)
-py -3 cizelge.py dosyam.txt                           # konuşmacı zaman çizelgesi (inceleme yardımı)
-py -3 maskeleme.py girdi.txt cikti.txt                # yalnız maskeleme
-py -3 degerlendir.py                                  # etiketli veri setlerinde ölçüm
-py -3 -m unittest testler testler_ekler testler_kabul testler_v012 testler_kit testler_v013 testler_saf_python testler_sorusturma testler_anlamsal testler_arayuz testler_v13 -v
+py -3 arayuz.py                                                 # yerel web arayüzü (127.0.0.1:8765, doluysa otomatik boş port)
+py -3 calistir.py                                               # örnek ifade
+py -3 calistir.py delil.txt tanik.docx ifade.udf                # çoklu .txt/.docx/.udf tutanak/delil karşılaştırma
+py -3 calistir.py dosyam.txt --kisi "Ahmet,Mehmet"              # belirtilen kişi adlarını [KİŞİ] olarak maskeler
+py -3 calistir.py dosyam.txt --html rapor.html --json out.json  # yazdırılabilir HTML rapor ve yapılandırılmış JSON çıktısı
+py -3 calistir.py dosyam.txt --maskesiz                         # kişisel veri maskelemesini kapatır
+py -3 calistir.py dosyam.txt --ai                               # isteğe bağlı Gemini anlamsal katman (yalnız kurgusal test)
+py -3 cizelge.py dosyam.txt                                     # konuşmacı zaman çizelgesi (inceleme yardımı)
+py -3 maskeleme.py girdi.txt cikti.txt                          # yalnız maskeleme
+py -3 degerlendir.py                                            # etiketli veri setlerinde ölçüm
+py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve entegrasyon testleri (211 test)
 ```
+
+## v2.0 Yenilikleri ve Mimari İyileştirmeler
+
+- **Modüler Mimari & Tek Ortak Boru Hattı (`boru_hatti.py`, `rapor_html.py`, `web/index.html`, `anlam_kurallari.py`):**
+  - Web arayüzü (`arayuz.py`) ve komut satırı (`calistir.py`) artık aynı merkezî analiz boru hattını kullanır; zamir çözümleme, takip sorusu önerisi, ifade farkları, zaman boşlukları ve varlık özeti her iki ortamda da üretilir.
+  - 900 satırlık gömülü arayüz şablonu `web/index.html` ve `rapor_html.py` olarak ayrıştırıldı; sunucu çok iş parçacıklı (`ThreadingHTTPServer`), otomatik boş port seçmeli ve `/api/saglik` durum uçlu hâle getirildi.
+- **v1.3'te Ortaya Çıkan Eksikliklerin Giderilmesi:**
+  - **Benzersiz `kart_id`:** Aynı cümle çiftinden farklı gerekçeyle çıkan kartların aynı kimliği paylaşma sorunu giderildi.
+  - **Arayüzde Kişi Adı Maskeleme + Yazdır/PDF + Özeti Kopyala:** Kişi adları artık doğrudan web arayüzünden (ve CLI `--kisi` ile) maskelenebilir ve vaka `.json` dosyasına kaydedilir.
+  - **Sağlam `.docx` ve Büyük Dosya Okuma:** `.docx` içi `w:br` / `w:tab` desteği ve tarayıcıda güvenli `FileReader` Base64 yükleme.
+- **Güçlendirilmiş Motor, Morfoloji ve Sembolik Bilgi Tabanı:**
+  - `morfoloji.py`: `-malı/-meli` gereklilik kipi (olumlu/olumsuz) eklendi.
+  - `bilgi_tabani.json`: Ehliyet/sürüş, uyku, kırık kol, yüzme, gözlük ve bozuk kamera ön koşul kuralları eklendi.
+  - `anlam_kurallari.py`: Erken çıkış/mesai, direksiyon/sürücü, kurum aidiyeti, aciliyet, güvenlik-aksiyon ve bilgi/şifre/kod talebi çelişkileri eklendi (**v1 %100,0**, **v2 %50,9**, **v3 %64,9**, **v4 %65,4**, **v5 %66,7** duyarlılık — 5 sette de **%100 kesinlik / 0 yanlış alarm**).
+  - `sorusturma_ek.py`: Tekil kişi zamir çözümleme hafızası 2 cümleye çıkarıldı (çoklu isimde belirsizlik koruması korunur).
 
 **Soruşturma rolleri ve çok satırlı tutanaklar.** Satır başındaki etiketlerden rol otomatik tanınır:
 - **Delil / Bulgu:** `Kamera`, `KGYS`, `PTS`, `HTS`, `Baz`, `Kriminal`, `Adli`, `Olay Yeri`, `Delil`, `Bulgu`, `Rapor`

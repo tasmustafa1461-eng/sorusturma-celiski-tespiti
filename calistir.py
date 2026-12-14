@@ -1,72 +1,83 @@
-"""Kullanım:  python calistir.py [dosya1.txt dosya2.docx ...] [--maskesiz] [--ai]
+"""Kullanım:
+    python calistir.py [dosya1.txt dosya2.docx dosya3.udf ...] [seçenekler]
 
-Dosya biçimi: .txt veya .docx; her satır 'Konuşmacı: cümle...' veya çoklu dosyada çok satırlı paragraf.
+Seçenekler:
+    --maskesiz            Kişisel veri maskelemesini kapatır
+    --kisi "Ad1,Ad2"      Belirtilen kişi adlarını [KİŞİ] olarak maskeler
+    --html rapor.html     Tek başına açılabilir HTML çalışma raporu kaydeder
+    --json sonuc.json     Yapılandırılmış JSON analiz çıktısı kaydeder
+    --ai                  İsteğe bağlı Gemini anlamsal katman (yalnız kurgusal test)
+
+Desteklenen biçimler: .txt, .docx (Word), .udf (UYAP).
 Desteklenen roller: Şüpheli/Sanık, Görgü Tanığı/Tanık/Mağdur, Delil/Kamera/PTS/HTS/Kriminal.
-Kişisel veriler (IBAN, kart, TC kimlik no, telefon, e-posta, plaka, adres) işlemden ÖNCE maskelenir;
---maskesiz bunu kapatır.
---ai verilmediği sürece hiçbir şey bilgisayarın dışına gönderilmez (gerçek soruşturma verilerinde
-çevrimdışı saf Python kipini kullanın).
+--ai verilmediği sürece hiçbir şey bilgisayarın dışına gönderilmez.
 """
+import json
 import os
 import sys
 
-from anlamsal import anlamsal_analiz
-from celiski import konusmaci_rolu, tum_celiskileri_bul, zaman_cizelgesi_olustur
-from duzeltme import etiketle
-from maskeleme import maskele
-from on_isleme import coklu_dosya_oku, dosya_oku, konusma_oku_ayrintili, tutanak_oku
-from risk import konusmayi_tara
+from boru_hatti import UYARI_NOTU, dosyalari_analiz_et
+from celiski import konusmaci_rolu
+from rapor_html import html_rapor_olustur
 
-NOT = ("Not: Bu çıktı delil değildir. Olası tutarsızlık, yalan anlamına gelmez; dürüst insanlar da "
-       "çelişebilir ve kendi sözünü düzeltebilir. 'Eşleşme gücü' kalibre edilmiş bir olasılık değildir; "
-       "yalnızca kuralın ne kadar çok koşulunun tuttuğunu gösterir. Karar insana aittir.")
+NOT = UYARI_NOTU
+
+
+def _bayrak_degeri(argv, bayrak):
+    if bayrak in argv:
+        idx = argv.index(bayrak)
+        if idx + 1 >= len(argv):
+            sys.exit(f"Hata: {bayrak} seçeneği bir değer gerektirir.")
+        deger = argv[idx + 1]
+        return deger, argv[:idx] + argv[idx + 2:]
+    return None, argv
 
 
 def main(argv=None):
-    argv = sys.argv[1:] if argv is None else argv
+    argv = list(sys.argv[1:] if argv is None else argv)
     maskesiz = "--maskesiz" in argv
     ai_acik = "--ai" in argv
     argv = [a for a in argv if a not in ("--maskesiz", "--ai")]
+
+    kisi_adlari, argv = _bayrak_degeri(argv, "--kisi")
+    html_yol, argv = _bayrak_degeri(argv, "--html")
+    json_yol, argv = _bayrak_degeri(argv, "--json")
+
     if argv and argv[0] in ("-h", "--help", "/?"):
         print(__doc__)
         return
+
     klasor = os.path.dirname(os.path.abspath(__file__))
     yollar = argv if argv else [os.path.join(klasor, "ornek_ifade.txt")]
     for yol in yollar:
         if not os.path.isfile(yol):
             sys.exit(f"Hata: '{yol}' bulunamadı.")
 
-    sayac = {}
-    atlanan = []
-    uyarilar = []
-    if len(yollar) == 1:
-        metin, uyari = dosya_oku(yollar[0])
-        if uyari:
-            uyarilar.append(uyari)
-        if not maskesiz:
-            metin, sayac = maskele(metin)
-        konusma, atlanan = konusma_oku_ayrintili(metin)
-    else:
-        konusma, uyarilar, sayac = coklu_dosya_oku(yollar, maskele_fn=None if maskesiz else maskele)
+    sonuc = dosyalari_analiz_et(
+        yollar,
+        maskele_acik=not maskesiz,
+        ai_acik=ai_acik,
+        kisi_adlari=kisi_adlari,
+    )
 
     dosya_ozet = ", ".join(os.path.basename(y) for y in yollar)
-    print(f"Dosya: {dosya_ozet} | {len(konusma)} cümle")
-    for u in uyarilar:
+    print(f"Dosya: {dosya_ozet} | {sonuc['cumle_sayisi']} cümle")
+    for u in sonuc["uyarilar"]:
         print(u)
-    if sayac:
-        print("Maskelenen kişisel veri: " + ", ".join(f"{k}={v}" for k, v in sayac.items()))
-    if atlanan:
-        print(f"Uyarı: {len(atlanan)} satır 'Konuşmacı: cümle' biçimine uymadığı için atlandı:")
-        for no, satir in atlanan[:10]:
+    if sonuc["maske_sayac"]:
+        print("Maskelenen kişisel veri: " + ", ".join(f"{k}={v}" for k, v in sonuc["maske_sayac"].items()))
+    if sonuc["atlanan"]:
+        print(f"Uyarı: {len(sonuc['atlanan'])} satır 'Konuşmacı: cümle' biçimine uymadığı için atlandı:")
+        for no, satir in sonuc["atlanan"][:10]:
             print(f"   satır {no}: {satir[:70]}")
-        if len(atlanan) > 10:
-            print(f"   ... ve {len(atlanan) - 10} satır daha")
+        if len(sonuc["atlanan"]) > 10:
+            print(f"   ... ve {len(sonuc['atlanan']) - 10} satır daha")
 
-    tum_bulgular = tum_celiskileri_bul(konusma)
-    tutarsizliklar = etiketle(tum_bulgular["kendi_ici"])
-    delil_bulgular = tum_bulgular["delil_ifade"]
-    capraz_bulgular = tum_bulgular["capraz"]
-    tanik_supheli_bulgular = tum_bulgular["tanik_supheli"]
+    tutarsizliklar = sonuc["kendi_ici"]
+    delil_bulgular = sonuc["delil_ifade"]
+    capraz_bulgular = sonuc["capraz"]
+    tanik_supheli_bulgular = sonuc["tanik_supheli"]
+
     print(f"\n=== OLASI TUTARSIZLIKLAR ({len(tutarsizliklar)}) ===")
     if not tutarsizliklar:
         print("Olası tutarsızlık bulunamadı (bu, tutarsızlık olmadığı anlamına gelmez; "
@@ -76,10 +87,12 @@ def main(argv=None):
         print(f"   #{c['ifade_a']['sira']}: \"{c['ifade_a']['cumle']}\"")
         print(f"   #{c['ifade_b']['sira']}: \"{c['ifade_b']['cumle']}\"")
         print(f"   Gerekçe: {c['gerekce']}")
+        if c.get("takip_sorulari"):
+            print(f"   Takip Sorusu: {c['takip_sorulari'][0]}")
     if tutarsizliklar:
         print("\n(Eşleşme gücü kalibre edilmiş bir olasılık değildir.)")
 
-    roller = {konusmaci_rolu(s["konusmaci"]) for s in konusma}
+    roller = {konusmaci_rolu(s["konusmaci"]) for s in sonuc["cumleler"]}
     if delil_bulgular or ("delil" in roller and bool(roller & {"şüpheli", "tanık"})):
         print(f"\n=== DELİL ↔ İFADE ÇELİŞKİLERİ ({len(delil_bulgular)}) ===")
         if not delil_bulgular:
@@ -89,6 +102,8 @@ def main(argv=None):
             print(f"   #{c['ifade_a']['sira']} ({c['ifade_a']['konusmaci']}): \"{c['ifade_a']['cumle']}\"")
             print(f"   #{c['ifade_b']['sira']} ({c['ifade_b']['konusmaci']}): \"{c['ifade_b']['cumle']}\"")
             print(f"   Gerekçe: {c['gerekce']}")
+            if c.get("takip_sorulari"):
+                print(f"   Takip Sorusu: {c['takip_sorulari'][0]}")
 
     if tanik_supheli_bulgular or {"tanık", "şüpheli"}.issubset(roller):
         print(f"\n=== TANIK ↔ ŞÜPHELİ ÇELİŞKİLERİ ({len(tanik_supheli_bulgular)}) ===")
@@ -99,8 +114,10 @@ def main(argv=None):
             print(f"   #{c['ifade_a']['sira']} ({c['ifade_a']['konusmaci']}): \"{c['ifade_a']['cumle']}\"")
             print(f"   #{c['ifade_b']['sira']} ({c['ifade_b']['konusmaci']}): \"{c['ifade_b']['cumle']}\"")
             print(f"   Gerekçe: {c['gerekce']}")
+            if c.get("takip_sorulari"):
+                print(f"   Takip Sorusu: {c['takip_sorulari'][0]}")
 
-    konusmaci_sayisi = len({s["konusmaci"] for s in konusma})
+    konusmaci_sayisi = len({s["konusmaci"] for s in sonuc["cumleler"]})
     if capraz_bulgular or (konusmaci_sayisi >= 2 and not ({"tanık", "şüpheli"}.issubset(roller) or "delil" in roller)):
         print(f"\n=== ÇAPRAZ İFADE FARKLARI ({len(capraz_bulgular)}) ===")
         if not capraz_bulgular:
@@ -111,14 +128,25 @@ def main(argv=None):
             print(f"   #{c['ifade_b']['sira']} ({c['ifade_b']['konusmaci']}): \"{c['ifade_b']['cumle']}\"")
             print(f"   Gerekçe: {c['gerekce']}")
 
-    cizelge = zaman_cizelgesi_olustur(konusma)
+    if sonuc["ifade_farklari"]:
+        print(f"\n=== ÖN İFADE ↔ EK İFADE FARKLARI ({len(sonuc['ifade_farklari'])}) ===")
+        for f in sonuc["ifade_farklari"]:
+            print(f"  [{f['konusmaci']}] {f['ilk_surum']} -> {f['sonraki_surum']}: "
+                  f"değişen={len(f['degisen'])}, eklenen={len(f['eklenen'])}, çıkarılan={len(f['cikarilan'])}")
+
+    cizelge = sonuc["zaman_cizelgesi"]
     if cizelge:
         print(f"\n=== ZAMAN ÇİZELGESİ ({len(cizelge)} kayıt) ===")
         for z in cizelge:
             dosya_not = f" [{z['kaynak_dosya']}]" if len(yollar) > 1 and z.get("kaynak_dosya") else ""
             print(f"   {z['zaman_metni']:>11} | #{z['sira']} [{z['konusmaci']}{dosya_not}]: {z['cumle']}")
 
-    riskler = konusmayi_tara(konusma)
+    if sonuc["zaman_bosluklari"]:
+        print(f"\n=== ZAMAN BOŞLUKLARI ({len(sonuc['zaman_bosluklari'])}) ===")
+        for b in sonuc["zaman_bosluklari"]:
+            print(f"   {b['baslangic']} – {b['bitis']} ({b['sure_metni']}) | {b['onceki_kayit']} -> {b['sonraki_kayit']}")
+
+    riskler = sonuc["riskler"]
     print(f"\n=== RİSKLİ KALIPLAR ({len(riskler)} cümle) ===")
     if not riskler:
         print("Riskli kalıp bulunamadı.")
@@ -131,14 +159,12 @@ def main(argv=None):
         print("\n=== YAPAY ZEKÂ (ANLAMSAL) ANALİZİ ===")
         if maskesiz:
             print("Uyarı: --maskesiz ve --ai birlikte kullanıldı; kişisel veriler maskelenmeden gönderiliyor.")
-        try:
-            ai_sonuc = anlamsal_analiz(konusma)
-        except RuntimeError as e:
-            print(f"Yapay zekâ katmanı çalıştırılamadı: {e}")
-        else:
-            ai_tut = ai_sonuc["tutarsizliklar"]
-            ai_risk = ai_sonuc["riskler"]
-            print(f"Model: {ai_sonuc['model']} | Olası tutarsızlık: {len(ai_tut)} | Riskli cümle: {len(ai_risk)}")
+        if sonuc["ai_hata"]:
+            print(f"Yapay zekâ katmanı çalıştırılamadı: {sonuc['ai_hata']}")
+        elif sonuc["ai"]:
+            ai_tut = sonuc["ai"]["tutarsizliklar"]
+            ai_risk = sonuc["ai"]["riskler"]
+            print(f"Model: {sonuc['ai']['model']} | Olası tutarsızlık: {len(ai_tut)} | Riskli cümle: {len(ai_risk)}")
             if not ai_tut:
                 print("Anlamsal tutarsızlık bulunamadı.")
             for i, c in enumerate(ai_tut, 1):
@@ -151,6 +177,15 @@ def main(argv=None):
                 for r in ai_risk:
                     print(f"\n#{r['sira']} [{r['seviye']}] {r['konusmaci']}: \"{r['cumle']}\"")
                     print(f"      ↳ {r['kategori']}: {r['neden']}")
+
+    if html_yol:
+        with open(html_yol, "w", encoding="utf-8") as f:
+            f.write(html_rapor_olustur(sonuc, vaka_adi=dosya_ozet))
+        print(f"\nHTML rapor kaydedildi: {html_yol}")
+    if json_yol:
+        with open(json_yol, "w", encoding="utf-8") as f:
+            json.dump(sonuc, f, ensure_ascii=False, indent=2)
+        print(f"JSON çıktı kaydedildi: {json_yol}")
 
     print(f"\n{NOT}")
 
