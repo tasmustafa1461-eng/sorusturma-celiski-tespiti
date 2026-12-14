@@ -40,9 +40,9 @@
       "gerekce": "su kesintisi beyanı"
     },
     {
-      "ifade": ["telefonum kapalı", "telefon kapalı", "telefonum tamamen kapalı", "telefon tamamen kapalı", "şarjım bitti", "şarjı bitti", "telefonum yok"],
+      "ifade": ["telefonum kapalı", "telefon kapalı", "telefonum tamamen kapalı", "telefon tamamen kapalı", "şarjım bitti", "şarjı bitti", "telefonum yok", "telefon kullanmadım", "telefonu kullanmadım", "telefonuma dokunmadım", "telefonu elime almadım"],
       "etki": {"telefon_acik": false},
-      "gerekce": "telefonun kapalı/ulaşılamaz olması beyanı"
+      "gerekce": "telefonun kapalı/kullanılmadığı beyanı"
     },
     {
       "ifade": ["hiç param yok", "param yok", "parasızım", "beş parasız", "cüzdanım boş", "hesabımda para yok"],
@@ -123,7 +123,7 @@
     {
       "kosul": "telefon_acik",
       "beklenen": true,
-      "eylemler": ["telefonumdan ara", "telefondan ara", "telefonla ara", "mesaj attım", "mesaj gönderdim", "telefonla konuş", "konum attım", "konum gönderdim"],
+      "eylemler": ["telefonumdan ara", "telefondan ara", "telefonla ara", "mesaj attım", "mesaj gönderdim", "telefonla konuş", "konum attım", "konum gönderdim", "whatsapp", "sms", "telegram"],
       "aciklama": "açık telefon gerektiren eylem"
     },
     {

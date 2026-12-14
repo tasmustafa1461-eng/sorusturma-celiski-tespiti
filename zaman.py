@@ -81,6 +81,8 @@ def anahtar_metni(anahtar):
             parca.append(f"{_hafta_on_eki(deger[1])}hafta {deger[0]}")
         elif tur == "takvim":
             parca.append(f"{deger[0]}-{deger[1]:02d}-{deger[2]:02d}")
+        elif tur == "olay":
+            parca.append(deger)
         else:
             parca.append(f"{deger[1]} {AYLAR[deger[0] - 1]}")
     if dilim:
@@ -139,6 +141,8 @@ def gun_kapsar(genis, dar):
         return False
     (gt, gd), (dt, dd) = genis, dar
     if gt == "hafta":
+        if gd == 0 and dt == "göreli" and dd in (-1, 0):
+            return True
         return (dt == "hafta günü" and dd[0] == gd) or (dt == "hafta kısmı" and dd[1] == gd)
     if gt == "hafta kısmı":
         kisim, ofset = gd
@@ -155,8 +159,12 @@ def zaman_kelimelerden(kel):
     parcalar = []
     for i, k in enumerate(kel):
         sonraki = kel[i + 1] if i + 1 < len(kel) else ""
-        # göreli gün ve hafta
-        if k == "evvelsi" and sonraki.startswith("gün"):
+        # göreli gün, olay günü ve hafta
+        if k == "olay" and sonraki in ("günü", "gün", "gününde", "gecesi", "gece", "gecesinde", "akşamı", "akşam", "sabahı", "sabah"):
+            z["gun"] = ("olay", "olay günü"); parcalar.append("olay günü")
+        elif k == "o" and sonraki in ("gün", "günü", "günde", "gece", "gecesi", "gecesinde"):
+            z["gun"] = ("olay", "o gün"); parcalar.append("o gün")
+        elif k == "evvelsi" and sonraki.startswith("gün"):
             z["gun"] = ("göreli", -2); parcalar.append("evvelsi gün")
         elif k in ("dün", "bugün", "yarın") or _kok(k, {"dün", "bugün", "yarın"}):
             kk = _kok(k, {"dün", "bugün", "yarın"})
@@ -241,4 +249,6 @@ def siralama_anahtari(z):
         return (0, deger[0] + deger[1] / 10, dilim, saat)
     if tur == "hafta kısmı":
         return (0 if deger[1] is not None else 1, (deger[1] or 0) + (0.5 if deger[0] == "sonu" else 0), dilim, saat)
+    if tur == "olay":
+        return (1, 50, dilim, saat)
     return (1, deger if tur == "gün adı" else 100 + deger[0] * 31 + deger[1], dilim, saat)

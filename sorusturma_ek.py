@@ -246,28 +246,64 @@ def _cansiz_nesne_mi(k):
     return False
 
 
+_KISI_AD_MEKAN_CAKISMA = {"deniz", "kartal", "aydın", "bartın", "şahin", "kaya", "ırmak", "ada"}
+_MEKAN_TAMLAMA_SONRASI = ("kenar", "kıyı", "suyu", "manzara", "ilçe", "semt", "mahalle", "cadde", "sokak", "taraf", "yol")
+_MEKAN_KESME_EKI = ("da", "de", "ta", "te", "dan", "den", "tan", "ten")
+
+
 def _cumlede_ozel_adlar(cumle):
     """Cümlede geçen olası tekil kişi adlarını ve [KİŞİ] maskelerini döndürür
-    (mekân, gün, bağlaç, cansız nesneler ve cümle başı çekimli kelimeler hariç)."""
+    (mekân, gün, bağlaç, cansız nesneler ve cümle başı çekimli kelimeler hariç).
+    Bitişik iki geçerli büyük harfli ad ('Ahmet Yılmaz') tek kişi olarak birleştirilir."""
     bulunan = []
     for m in _MASKELI_KISI.finditer(cumle):
         etiket = m.group(0)
         if etiket not in bulunan:
             bulunan.append(etiket)
+    adaylar = []
     for m in _BUYUK_AD.finditer(cumle):
         ad = m.group(1)
         tam = m.group(0)
         k = kucult(ad)
-        if k in _OZEL_AD_ATLA or k in BILINEN_MEKANLAR or govde(k) in BILINEN_MEKANLAR:
+        if k in _OZEL_AD_ATLA:
             continue
+        if k in BILINEN_MEKANLAR or govde(k) in BILINEN_MEKANLAR:
+            # 'Deniz' gibi hem kişi adı hem mekân olan yalın/kişi-ekli kelimelere izin ver;
+            # 'Denizde', 'Denize', 'Deniz kenarında', 'Kartal\'da' gibi mekân kullanımlarını atla.
+            if k not in _KISI_AD_MEKAN_CAKISMA:
+                continue
+            sonra_metin = kucult(cumle[m.end():]).lstrip()
+            if any(sonra_metin.startswith(t) for t in _MEKAN_TAMLAMA_SONRASI):
+                continue
+            if "'" in tam or "’" in tam:
+                kesme_ek = kucult(re.split(r"['’]", tam, maxsplit=1)[1])
+                if kesme_ek in _MEKAN_KESME_EKI:
+                    continue
         if _cansiz_nesne_mi(k):
             continue
         # Cümle başındaki kesmesiz çekimli kelimeleri ("Yanımda", "Masayı", "Gördüm") özel ad sanma
         if m.start() == 0 and "'" not in tam and "’" not in tam:
             if _CUMLE_BASI_EK_ATLA.search(k) or eylem_ayrintili(k):
                 continue
-        if ad not in bulunan:
-            bulunan.append(ad)
+        kesmeli = ("'" in tam) or ("’" in tam)
+        adaylar.append((m.start(), m.end(), ad, kesmeli))
+
+    # Bitişik iki geçerli özel adı ("Ahmet Yılmaz") tek kişi olarak birleştir
+    i = 0
+    while i < len(adaylar):
+        s1, e1, ad1, kesmeli1 = adaylar[i]
+        if i + 1 < len(adaylar) and not kesmeli1:
+            s2, e2, ad2, _ = adaylar[i + 1]
+            ara = cumle[e1:s2]
+            if ara and ara.strip() == "":
+                birlesik = f"{ad1} {ad2}"
+                if birlesik not in bulunan:
+                    bulunan.append(birlesik)
+                i += 2
+                continue
+        if ad1 not in bulunan:
+            bulunan.append(ad1)
+        i += 1
     return bulunan
 
 

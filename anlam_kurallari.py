@@ -94,26 +94,40 @@ _MESAJ_GONDERDIM = re.compile(
 )
 _MESAJ_ALICI = re.compile(r"\b(ona|sana|\[kişi(?:_\d+)?\]|[a-zçğıöşü]{3,}['’](?:ya|ye|a|e))\b")
 
-# 8. Ödeme yöntemi çelişkisi: elden nakit <-> banka havalesi / EFT
+# 8. Ödeme yöntemi çelişkisi: elden nakit <-> banka havalesi / EFT / kart
 _ODEME_NAKIT = re.compile(
-    r"\b(?:elden\s+(?:nakit\s+)?(?:verdim|ödedim|aldım|teslim\s+ettim)"
-    r"|nakit\s+(?:olarak\s+)?(?:verdim|ödedim|aldım|teslim\s+ettim))\b"
+    r"\b(?:elden\s+(?:nakit\s+)?(?:verdim|ödedim|aldım|teslim\s+ettim|yaptım)"
+    r"|nakit\s+(?:olarak\s+)?(?:verdim|ödedim|aldım|teslim\s+ettim|yaptım))\b"
 )
 _ODEME_BANKA = re.compile(
-    r"\b(?:banka\s+)?(?:havale\w*|eft\w*|fast\w*|ibandan|hesaptan)\s+"
-    r"(?:ile\s+)?(?:gönderdim|yatırdım|aktardım|ödedim|yolladım|verdim)\b"
+    r"\b(?:(?:banka\s+)?(?:havale\w*|eft\w*|fast\w*|ibandan|hesaptan)"
+    r"|(?:kredi\s+|banka\s+)?kart(?:ı|ım)?(?:yla|la|tan|dan|\s+ile))\s+"
+    r"(?:ile\s+)?(?:gönderdim|yatırdım|aktardım|ödedim|yolladım|verdim|yaptım|çektim)\b"
 )
 
 # 9. Sözleşme/belge imza çelişkisi: imzalamadım <-> benim imzam var
+_BELGE_DESEN = (
+    r"(sözleşme|belge|senet|sened|evrak|tutanak|tutanağ|form|fatura|makbuz|dilekçe|"
+    r"fiş|rapor|protokol|dekont|taahhütname|vekaletname|beyanname|bordro|poliçe|kontrat|"
+    r"kağıt|kağıd|defter|çek(?:i|te|de|in|e|ten|den|ler\w*)?)"
+)
 _IMZA_INKAR = re.compile(
-    r"\b(?:(sözleşme|belge|senet|sened|evrak|tutanak|tutanağ|form)\w*\s+(?:.{0,30})?)?"
+    r"\b(?:" + _BELGE_DESEN + r"\w*\s+(?:.{0,30})?)?"
     r"(?:imzalamadım|imza\s+atmadım)\b"
 )
 _IMZA_VAR = re.compile(
-    r"\b(?:(sözleşme|belge|senet|sened|evrak|tutanak|tutanağ|form)\w*\s+(?:.{0,30})?)?"
+    r"\b(?:" + _BELGE_DESEN + r"\w*\s+(?:.{0,30})?)?"
     r"(?:benim\s+)?imzam\s+(?:var|vardır|bulunuyor|mevcut)\b"
 )
-_BELGE_NORM = {"sened": "senet", "tutanağ": "tutanak"}
+_BELGE_NORM = {"sened": "senet", "tutanağ": "tutanak", "kağıd": "kağıt"}
+
+
+def _belge_turu_norm(ham):
+    if not ham:
+        return None
+    if ham.startswith("çek"):
+        return "çek"
+    return _BELGE_NORM.get(ham, ham)
 
 
 def _mesaj_alici_uyumlu(ca, cb):
@@ -259,11 +273,11 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                          "hiç mesaj atmadığı/yazışmadığı beyanı ile dijital mesaj gönderdiği beyanı çelişiyor")
                     continue
 
-                # 8. Elden nakit <-> banka havalesi / EFT
+                # 8. Elden nakit <-> banka havalesi / EFT / kart
                 if (_ODEME_NAKIT.search(ca) and _ODEME_BANKA.search(cb)) or (
                         _ODEME_NAKIT.search(cb) and _ODEME_BANKA.search(ca)):
                     ekle(k_anahtar, sa, sb, "durum", "yüksek",
-                         "paranın elden/nakit verildiği beyanı ile banka havalesi/EFT ile gönderildiği beyanı çelişiyor")
+                         "paranın elden/nakit verildiği beyanı ile banka havalesi/EFT veya kart ile ödendiği beyanı çelişiyor")
                     continue
 
                 # 9. Sözleşme/belge imza çelişkisi
@@ -271,8 +285,8 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                 mi2, mv2 = _IMZA_INKAR.search(cb), _IMZA_VAR.search(ca)
                 if (mi1 and mv1) or (mi2 and mv2):
                     m_in, m_va = (mi1, mv1) if (mi1 and mv1) else (mi2, mv2)
-                    b_in = _BELGE_NORM.get(m_in.group(1), m_in.group(1))
-                    b_va = _BELGE_NORM.get(m_va.group(1), m_va.group(1))
+                    b_in = _belge_turu_norm(m_in.group(1))
+                    b_va = _belge_turu_norm(m_va.group(1))
                     if not (b_in and b_va and b_in != b_va):
                         ekle(k_anahtar, sa, sb, "durum", "yüksek",
                              "belgeyi imzalamadığı beyanı ile belgede kendi imzasının bulunduğu beyanı çelişiyor")
