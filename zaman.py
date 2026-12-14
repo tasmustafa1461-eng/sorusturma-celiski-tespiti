@@ -201,13 +201,19 @@ def zaman_kelimelerden(kel):
                     if not z["dilim"]:
                         z["dilim"] = (ad, sira); parcalar.append(ad)
                     break
-        # saat: "saat X" ya da "X buçuk"
+        # saat: "saat X", "saat X:YY", "saat X.YY" ya da "X buçuk"
         ucuncu = kel[i + 2] if i + 2 < len(kel) else ""
+        dorduncu = kel[i + 3] if i + 3 < len(kel) else ""
         if k == "saat" and sonraki:
             s = _sayi_kok(sonraki) or SAAT_SOZ.get(_kok(sonraki, set(SAAT_SOZ)) or "")
-            if s:
+            if s is not None and 0 <= s <= 24:
                 if _kok(ucuncu, {"buçuk"}):           # "saat dokuz buçukta"
                     z["saat"] = s + 0.5; parcalar.append(f"saat {s} buçuk")
+                elif (ucuncu.isdigit() and len(ucuncu) == 2 and 0 <= int(ucuncu) < 60
+                      and dorduncu not in ("kişi", "lira", "tl", "dolar", "euro", "dakika", "saniye", "yaş", "gün", "ay", "yıl")):
+                    dk = int(ucuncu)
+                    z["saat"] = s + dk / 60.0
+                    parcalar.append(f"saat {s:02d}:{dk:02d}" if dk else f"saat {s}")
                 else:
                     z["saat"] = float(s); parcalar.append(f"saat {s}")
         elif z["saat"] is None and _kok(sonraki, {"buçuk"}) and (SAAT_SOZ.get(k) or _sayi_kok(k)):

@@ -19,9 +19,11 @@ import re
 
 from celiski import (
     BILINEN_MEKANLAR,
+    ESKAL_NESNELER,
     _saat_araligi_bul,
     _saat_noktali_bul,
     _tutanak_norm,
+    eylem_ayrintili,
     govde,
     iddialari_cikar,
     konusmaci_adlari,
@@ -173,14 +175,44 @@ _BUYUK_AD = re.compile(r"\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:['’][a-z
 _MASKELI_KISI = re.compile(r"\[KİŞİ(?:_\d+)?\]")
 
 
+_CANSIZ_NESNE_KOKLERI = ESKAL_NESNELER | {
+    "masa", "telefon", "kapı", "pencere", "sandalye", "koltuk", "dolap", "yatak",
+    "çanta", "cüzdan", "anahtar", "silah", "bıçak", "bıçağ", "tabanca", "tüfek", "tüfeğ", "sopa",
+    "para", "kart", "evrak", "belge", "dosya", "defter", "kitap", "kitab", "kalem", "kağıt", "kağıd",
+    "bilgisayar", "ekran", "televizyon", "kamera", "kayıt", "kayd", "görüntü", "fotoğraf", "video",
+    "mesaj", "mektup", "paket", "kutu", "poşet", "şişe", "bardak", "tabak", "yemek", "içecek", "ilaç",
+    "gözlük", "saat", "yüzük", "kolye", "küpe", "bilezik", "altın", "hesap", "hesab", "şifre", "kod",
+    "plaka", "bina", "daire", "kat", "merdiven", "asansör", "bahçe", "duvar", "çatı", "ışık", "lamba",
+    "elektrik", "gaz", "internet", "ses", "gürültü", "kan", "leke", "cam", "ayna", "havlu",
+    "battaniye", "yastık", "halı", "perde", "kilit", "zincir", "halat", "kablo", "şarj", "batarya",
+    "fatura", "fiş", "makbuz", "senet", "sözleşme", "tutanak", "ifade", "dilekçe", "haber", "bilgi",
+    "konu", "durum", "sorun", "işlem", "olay", "klima", "fırın", "ütü", "makine",
+}
+
 _CUMLE_BASI_EK_ATLA = re.compile(
-    r"(?:mda|mde|mla|mle|ydım|ydim|ydum|ydüm|ydık|ydik|yım|yim|yum|yüm|dım|dim|dum|düm|tım|tim|tum|tüm|mız|miz|muz|müz)$"
+    r"(?:mda|mde|mla|mle|ydım|ydim|ydum|ydüm|ydık|ydik|yım|yim|yum|yüm|dım|dim|dum|düm|tım|tim|tum|tüm|mız|miz|muz|müz"
+    r"|yı|yi|yu|yü|ları|leri|lar|ler|ndan|nden|nda|nde|yla|yle)$"
 )
+
+
+def _cansiz_nesne_mi(k):
+    """Kelimenin kendisi veya ek soyulmuş gövdesi bilinen bir cansız nesne/ortak ad mı?"""
+    if k in _CANSIZ_NESNE_KOKLERI:
+        return True
+    g = govde(k)
+    if g in _CANSIZ_NESNE_KOKLERI:
+        return True
+    if len(g) > 3 and g[-1] in ("a", "e", "ı", "i", "u", "ü") and g[:-1] in _CANSIZ_NESNE_KOKLERI:
+        return True
+    for ek in ("ım", "im", "um", "üm", "ın", "in", "un", "ün", "mı", "mi", "mu", "mü", "sı", "si", "su", "sü"):
+        if g.endswith(ek) and len(g) - len(ek) >= 3 and g[:-len(ek)] in _CANSIZ_NESNE_KOKLERI:
+            return True
+    return False
 
 
 def _cumlede_ozel_adlar(cumle):
     """Cümlede geçen olası tekil kişi adlarını ve [KİŞİ] maskelerini döndürür
-    (mekân, gün, bağlaç ve cümle başı çekimli kelimeler hariç)."""
+    (mekân, gün, bağlaç, cansız nesneler ve cümle başı çekimli kelimeler hariç)."""
     bulunan = []
     for m in _MASKELI_KISI.finditer(cumle):
         etiket = m.group(0)
@@ -192,9 +224,12 @@ def _cumlede_ozel_adlar(cumle):
         k = kucult(ad)
         if k in _OZEL_AD_ATLA or k in BILINEN_MEKANLAR or govde(k) in BILINEN_MEKANLAR:
             continue
-        # Cümle başındaki kesmesiz çekimli kelimeleri ("Yanımda", "Arkadaşımla", "Evdeydim") özel ad sanma
-        if m.start() == 0 and "'" not in tam and "’" not in tam and _CUMLE_BASI_EK_ATLA.search(k):
+        if _cansiz_nesne_mi(k):
             continue
+        # Cümle başındaki kesmesiz çekimli kelimeleri ("Yanımda", "Masayı", "Gördüm") özel ad sanma
+        if m.start() == 0 and "'" not in tam and "’" not in tam:
+            if _CUMLE_BASI_EK_ATLA.search(k) or eylem_ayrintili(k):
+                continue
         if ad not in bulunan:
             bulunan.append(ad)
     return bulunan

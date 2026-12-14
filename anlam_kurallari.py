@@ -17,10 +17,19 @@ from zaman import zaman_anahtari, zaman_kelimelerden
 
 _TIRNAK = re.compile(r"(?:(?<=\s)|^)[\"“”‘'«](.+?)[\"“”’'»](?=[\s.,!?;:]|$)")
 
-_ERKEN_CIKIS = re.compile(r"\b(?:işten|ofisten|okuldan|toplantıdan)\s+erken\s+(?:çıktım|ayrıldım)\b")
-_SONUNA_KADAR = re.compile(r"\b(?:mesai\s+bitene|kapanışa|sonuna)\s+kadar\s+(?:işteydim|ofisteydim|oradaydım|okuldaydım)\b")
+_ERKEN_CIKIS = re.compile(r"\b(?:işten|ofisten|okuldan|toplantıdan|mesaiden)\s+erken\s+(?:çıktım|ayrıldım)\b")
+_SONUNA_KADAR = re.compile(
+    r"\b(?:mesai\s+(?:bitene|bitimine|sonuna)|kapanışa|sonuna)\s+kadar\s+"
+    r"(?:işteydim|ofisteydim|oradaydım|okuldaydım|çalıştım|kaldım|işte\s+kaldım|ofiste\s+kaldım)\b"
+)
 
-_BEN_SURUCU = re.compile(r"\b(?:arabayı|aracı)\s+ben\s+(?:kullanıyordum|sürüyordum|kullandım|sürdüm)\b|\bdireksiyonda\s+ben\s+vardım\b")
+_BEN_SURUCU = re.compile(
+    r"\b(?:arabayı|aracı)\s+ben\s+(?:kullanıyordum|sürüyordum|kullandım|sürdüm)\b"
+    r"|\bben\s+(?:arabayı|aracı)\s+(?:kullanıyordum|sürüyordum|kullandım|sürdüm)\b"
+    r"|\b(?:arabayı|aracı)\s+(?:kullanıyordum|sürüyordum|kullandım|sürdüm)\b"
+    r"|\bdireksiyonda\s+ben\s+vardım\b"
+    r"|\b(?:ben\s+)?direksiyondaydım\b"
+)
 
 _SURUCU_KISI_KELIMELER = {
     "o", "kendisi", "biri", "birisi", "başkası", "şahıs", "adam", "kadın", "kişi",
@@ -35,7 +44,12 @@ _DIREKSIYON_BASKASI = re.compile(
 )
 _ARAC_BASKASI = re.compile(
     r"\b(?:[Aa]rabayı|[Aa]racı)\s+(\[KİŞİ(?:_\d+)?\]|[A-Za-zÇĞİÖŞÜçğıöşü]{2,}(?:\s+[A-Za-zÇĞİÖŞÜçğıöşü]{2,})?)\s+(?:kullanıyordu|sürüyordu|kullandı|sürdü)\b"
+    r"|\b(\[KİŞİ(?:_\d+)?\]|[A-Za-zÇĞİÖŞÜçğıöşü]{2,}(?:\s+[A-Za-zÇĞİÖŞÜçğıöşü]{2,})?)\s+(?:arabayı|aracı)\s+(?:kullanıyordu|sürüyordu|kullandı|sürdü)\b"
 )
+_SURUCU_ADAY_DISLA = {
+    "dün", "bugün", "yarın", "sabah", "öğlen", "akşam", "gece", "saat",
+    "ben", "biz", "hiç", "asla", "sonra", "önce", "ama", "fakat", "ancak", "ve",
+}
 
 _KURUM_ARIYORUM = re.compile(r"\b(banka\w*|emniyet\w*|polis\w*|savcılı\w*|kargo\w*|operatör\w*)\s+(?:genel\s+müdürlüğünden\s+)?arıyor(?:um|uz)\b|\b(banka)dan\s+arıyor(?:um|uz)\b")
 _KURUM_ILGI_YOK = re.compile(
@@ -80,13 +94,13 @@ def _gecerli_surucu_adayi(aday):
     if not temiz:
         return False
     k = kucult(temiz)
-    if k == "ben":
+    if k in _SURUCU_ADAY_DISLA:
         return False
     if re.fullmatch(r"\[kişi(?:_\d+)?\]", k):
         return True
     # Cümle içi özel ad (ilk harfi büyük, tamamı büyük değil — örn. Ali, Ahmet, Mehmet Bey)
     ilk_kelime = temiz.split()[0]
-    if ilk_kelime[0].isupper() and not ilk_kelime.isupper():
+    if ilk_kelime[0].isupper() and not ilk_kelime.isupper() and kucult(ilk_kelime) not in _SURUCU_ADAY_DISLA:
         return True
     parcalar = re.findall(r"[a-zçğıöşü]+", k)
     return any(p in _SURUCU_KISI_KELIMELER for p in parcalar)
@@ -96,7 +110,8 @@ def _baskasi_surucu_mu(metin_orijinal):
     """Tırnaksız orijinal metinde aracı/direksiyonu başkasının kullandığına dair kişi göstergesi var mı?"""
     for kalip in (_DIREKSIYON_BASKASI, _ARAC_BASKASI):
         for m in kalip.finditer(metin_orijinal):
-            if _gecerli_surucu_adayi(m.group(1)):
+            aday = next((g for g in m.groups() if g), "")
+            if _gecerli_surucu_adayi(aday):
                 return True
     return False
 

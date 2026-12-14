@@ -312,5 +312,236 @@ class TestV20HataGidermeRegresyon(unittest.TestCase):
         self.assertEqual(sonuc["cumleler"], [])
 
 
+class V202HataGidermeTestleri(unittest.TestCase):
+    """v2.0.2: 6 yanlış alarm (FP) ve 8 kaçırılan vaka / çözümleme (FN) hatasının regresyon testleri."""
+
+    # --- 1. Yanlış Alarm (False Positive) Düzeltmeleri ---
+
+    def test_01_ne_ne_cifte_olumsuzluk(self):
+        # Aynı anlamda iki cümle: yanlış alarm olmamalı
+        kon_fp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün ne Ali'yi gördüm ne de Veli'yi aradım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün Ali'yi görmedim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon_fp), [])
+
+        # Gerçek çelişki: yakalanmalı
+        kon_tp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün ne Ali'yi gördüm ne de Veli'yi aradım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün Ali'yi gördüm."},
+        ]
+        bulgular = celiski.celiskileri_bul(kon_tp)
+        self.assertEqual(len(bulgular), 1)
+        self.assertEqual(bulgular[0]["guc"], "yüksek")
+
+        # Tek fiilli "ne ... ne ..." yapısında da gerçek çelişki yakalanmalı
+        kon_tek_fiil = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün ne Ali'yi ne de Veli'yi gördüm."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün Ali'yi gördüm."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon_tek_fiil)) >= 1)
+
+    def test_02_mantik_olumsuz_durum_ve_madan_meden(self):
+        # Örnek 1: Olumsuzlanan durum ("elektrik kesik değildi") -> yanlış alarm olmamalı
+        kon1 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün akşam elektrik kesik değildi."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün akşam televizyon izledim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon1), [])
+
+        # Örnek 2: -madan/-meden zarf-fiili ("açmadan") -> yanlış alarm olmamalı
+        kon2 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün elektrik kesikti."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Televizyonu açmadan uyudum."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon2), [])
+
+    def test_03_devrik_cumle_nesne_baglami(self):
+        # Farklı nesneler: yanlış alarm olmamalı
+        kon_fp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Gördüm Ali'yi dün akşam."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Görmedim Veli'yi dün akşam."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon_fp), [])
+
+        # Aynı nesne: gerçek çelişki yakalanmalı
+        kon_tp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Gördüm Ali'yi dün akşam."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Görmedim Ali'yi dün akşam."},
+        ]
+        self.assertEqual(len(celiski.celiskileri_bul(kon_tp)), 1)
+
+    def test_04_silah_olumsuz_eylem_varligi_inkar_etmez(self):
+        # "Belimdeki silahı çıkarmadım" silahın varlığını kabul eder -> Tanık ile çelişki olmamalı
+        kon_fp = [
+            {"sira": 1, "konusmaci": "Tanık", "cumle": "Şüphelinin elinde silah vardı."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Belimdeki silahı çıkarmadım."},
+        ]
+        self.assertEqual(celiski.tanik_supheli_celiskileri_bul(kon_fp), [])
+
+        # Gerçek inkâr: "Yanımda silah taşımadım" -> çelişki yakalanmalı
+        kon_tp = [
+            {"sira": 1, "konusmaci": "Tanık", "cumle": "Şüphelinin elinde silah vardı."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Yanımda hiç silah taşımadım."},
+        ]
+        self.assertEqual(len(celiski.tanik_supheli_celiskileri_bul(kon_tp)), 1)
+
+    def test_05_tirnaksiz_dolayli_aktarim_ve_belirsizlik_zarflari(self):
+        # Tırnaksız dolaylı aktarım -> yanlış alarm olmamalı
+        kon1 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Komşum dün akşam evdeydim diye anlattı."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün akşam evde değildim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon1), [])
+
+        # Belirsizlik zarfları ("yanılmıyorsam", "hatırladığım kadarıyla") -> kesin beyan sayılmamalı
+        kon2 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Yanılmıyorsam dün akşam evdeydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün akşam kafedeydim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon2), [])
+
+        kon3 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Hatırladığım kadarıyla dün akşam evdeydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün akşam kafedeydim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon3), [])
+
+    def test_06_zamir_cozumleyici_cansiz_nesne_korumasi(self):
+        kon1 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Masayı temizledim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Onu kenara ittim."},
+        ]
+        coz1, kayit1 = sorusturma_ek.zamir_coz(kon1)
+        self.assertEqual(kayit1, [])
+        self.assertEqual(coz1[1]["cumle"], "Onu kenara ittim.")
+
+        kon2 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Telefonu masaya bıraktım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Onu bir daha elime almadım."},
+        ]
+        coz2, kayit2 = sorusturma_ek.zamir_coz(kon2)
+        self.assertEqual(kayit2, [])
+        self.assertEqual(coz2[1]["cumle"], "Onu bir daha elime almadım.")
+
+    # --- 2. Çelişki Kaçıran (False Negative) ve Çözümleme Düzeltmeleri ---
+
+    def test_07_tdk_noktali_saat_ve_genis_araliklar(self):
+        import zaman
+        self.assertEqual(zaman.zaman_bul("Saat 21.30'da şüpheli kafede görüldü.")["saat"], 21.5)
+        self.assertEqual(celiski._saat_noktali_bul("saat 21.30'da görüldü"), 21.5)
+        self.assertIsNone(celiski._saat_noktali_bul("13.12.2026 tarihinde geldi"))
+        self.assertIsNone(celiski._saat_noktali_bul("12.50 lira ödedi"))
+        self.assertEqual(celiski._saat_araligi_bul("saat 20.00 ile 23.00 arası evdeydim"), (20.0, 23.0))
+        self.assertEqual(celiski._saat_araligi_bul("20:00'den 23:00'e kadar evdeydim"), (20.0, 23.0))
+        self.assertEqual(celiski._saat_araligi_bul("19:00-22:00 evdeydim"), (19.0, 22.0))
+
+        kon = [
+            {"sira": 1, "konusmaci": "Kamera", "cumle": "Saat 21.30'da şüpheli kafede görüldü."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Saat 20.00 ile 23.00 arası evdeydim."},
+        ]
+        delil = celiski.delil_celiskileri_bul(kon)
+        self.assertEqual(len(delil), 1)
+        self.assertEqual(delil[0]["tur"], "delil_ifade_alibi")
+
+    def test_08_morfoloji_olumsuz_bilesik_genis_olumlu_bildirme(self):
+        import morfoloji
+        g1 = morfoloji.cozumle("gitmeyecektim")
+        self.assertEqual((g1["anahtar"], g1["olumlu"], g1["zaman"]), ("git", False, "geçmiş"))
+
+        g2 = morfoloji.cozumle("gitmezdim")
+        self.assertEqual((g2["anahtar"], g2["olumlu"], g2["zaman"]), ("git", False, "geçmiş"))
+
+        for fiil, beklenen_kok in (("giderim", "git"), ("içerim", "iç"), ("bilirim", "bil"), ("görürüm", "gör")):
+            r = morfoloji.cozumle(fiil)
+            self.assertIsNotNone(r, fiil)
+            self.assertEqual((r["anahtar"], r["olumlu"], r["zaman"], r["kisi"]), (beklenen_kok, True, "geniş", "1t"))
+
+        b1 = morfoloji.cozumle("görmüştür")
+        self.assertEqual((b1["anahtar"], b1["olumlu"], b1["kisi"]), ("gör", True, "3t"))
+        b2 = morfoloji.cozumle("gitmemiştir")
+        self.assertEqual((b2["anahtar"], b2["olumlu"], b2["kisi"]), ("git", False, "3t"))
+
+        # Geniş zaman olumlu <-> geniş zaman olumsuz çelişkisi
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Her akşam alkol içerim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Ben alkol içmem."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon)) >= 1)
+
+    def test_09_ve_baglaci_nesne_zinciri(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün Ali'yi ve Veli'yi gördüm."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün Ali'yi görmedim."},
+        ]
+        bulgular = celiski.celiskileri_bul(kon)
+        self.assertEqual(len(bulgular), 1)
+        self.assertEqual(bulgular[0]["guc"], "yüksek")
+
+    def test_10_unsuz_yumusamasi_bicak_ve_kayak(self):
+        # bıçağı <-> bıçak
+        kon_bicak = [
+            {"sira": 1, "konusmaci": "Tanık", "cumle": "Şüphelinin elinde bıçağı vardı."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Üzerimde bıçak yoktu."},
+        ]
+        self.assertEqual(len(celiski.tanik_supheli_celiskileri_bul(kon_bicak)), 1)
+
+        # kayağa <-> kayak (mantik.py)
+        kon_kayak = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün hava 47 dereceydi."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün kayağa gittim."},
+        ]
+        bulgular = celiski.celiskileri_bul(kon_kayak)
+        self.assertTrue(any(b["tur"] == "mantik" for b in bulgular))
+
+    def test_11_birinci_tekil_ve_cogul_kisi_uyumu(self):
+        kon1 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün akşam evdeydik."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün akşam evde değildim."},
+        ]
+        self.assertEqual(len(celiski.celiskileri_bul(kon1)), 1)
+
+        kon2 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Evden hiç çıkmadım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Markete gittik."},
+        ]
+        self.assertEqual(len(celiski.celiskileri_bul(kon2)), 1)
+
+    def test_12_pekistirme_mi_soru_sayilmaz(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün kırmızı mı kırmızı bir araba gördüm."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün hiç araba görmedim."},
+        ]
+        self.assertEqual(len(celiski.celiskileri_bul(kon)), 1)
+
+    def test_13_rivayet_ek_fiil_olumsuzu(self):
+        kon1 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün akşam evdeydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün akşam evde değilmişim."},
+        ]
+        self.assertEqual(len(celiski.celiskileri_bul(kon1)), 1)
+
+        kon2 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün akşam evdeydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün akşam evde yokmuşum."},
+        ]
+        self.assertEqual(len(celiski.celiskileri_bul(kon2)), 1)
+
+    def test_14_anlam_kurallari_kelime_sirasi_ve_ek_varyasyonlari(self):
+        # "Ben arabayı kullanıyordum" <-> "Direksiyonda Ali vardı"
+        kon1 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Ben arabayı kullanıyordum."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Direksiyonda Ali vardı."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon1)) >= 1)
+
+        # "mesai bitimine kadar işteydim" <-> "işten erken çıktım"
+        kon2 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün işten erken çıktım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün mesai bitimine kadar işteydim."},
+        ]
+        self.assertTrue(len(celiski.celiskileri_bul(kon2)) >= 1)
+
+
 if __name__ == "__main__":
     unittest.main()

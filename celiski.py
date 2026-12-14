@@ -60,19 +60,22 @@ _GECMIS = re.compile(r"^[dt][ıiuü](m|n|k|nız|niz|nuz|nüz|lar|ler)?$")
 _SIMDIKI = re.compile(r"^[ıiuü]?yor(um|sun|uz|sunuz|lar)?$")
 _GELECEK = re.compile(r"^y?(?:acak|ecek|acağ|eceğ)(ım|im|sın|sin|ız|iz|sınız|siniz|lar|ler)?$")
 _KISI = {
-    None: "3t", "m": "1t", "um": "1t", "ım": "1t", "im": "1t",
-    "n": "2t", "sun": "2t", "sın": "2t", "sin": "2t",
-    "k": "1ç", "uz": "1ç", "ız": "1ç", "iz": "1ç",
-    "nız": "2ç", "niz": "2ç", "nuz": "2ç", "nüz": "2ç", "sunuz": "2ç", "sınız": "2ç", "siniz": "2ç",
+    None: "3t", "m": "1t", "um": "1t", "ım": "1t", "im": "1t", "üm": "1t",
+    "yım": "1t", "yim": "1t", "yum": "1t", "yüm": "1t",
+    "n": "2t", "sun": "2t", "sın": "2t", "sin": "2t", "sün": "2t",
+    "k": "1ç", "uz": "1ç", "ız": "1ç", "iz": "1ç", "üz": "1ç",
+    "yız": "1ç", "yiz": "1ç", "yuz": "1ç", "yüz": "1ç",
+    "nız": "2ç", "niz": "2ç", "nuz": "2ç", "nüz": "2ç",
+    "sunuz": "2ç", "sınız": "2ç", "siniz": "2ç", "sünüz": "2ç",
     "lar": "3ç", "ler": "3ç",
 }
 
-# Yer: "evdeydim", "evde değildim", "evde yoktum". Kesme işaretli özel adlar: "Ankara'daydım".
-_KOPULA = r"y(?:dı|di|du|dü)(m|n|k|nız|niz|nuz|nüz|lar|ler)?"
+# Yer: "evdeydim", "evdeymişim", "evde değildim", "evde değilmişim", "evde yoktum", "evde yokmuşum".
+_KOPULA = r"y(?:dı|di|du|dü|mış|miş|muş|müş)(m|n|k|ım|im|um|üm|sın|sin|sun|sün|ız|iz|uz|üz|nız|niz|nuz|nüz|sınız|siniz|sunuz|sünüz|lar|ler)?"
 YER_OLUMLU = re.compile(r"^(.+?)(?:da|de|ta|te)" + _KOPULA + r"$")
 YER_EKI_OLUMLU = re.compile(r"^(?:da|de|ta|te)" + _KOPULA + r"$")
-DEGIL = re.compile(r"^değil(di)?(m|n|k|im|sin|iz|siniz|niz|ler)?$")
-YOK = re.compile(r"^yok(?:tu|tı)(m|n|k|nuz|lar)?$")
+DEGIL = re.compile(r"^değil(di|miş)?(m|n|k|im|sin|iz|siniz|niz|ler)?$")
+YOK = re.compile(r"^yok(?:tu|tı|muş)(m|n|k|um|sun|uz|sunuz|nuz|lar)?$")
 YER_KOKU = re.compile(r"^(.+?)(?:da|de|ta|te)$")
 YER_EKI = re.compile(r"^(?:da|de|ta|te)$")
 
@@ -148,10 +151,24 @@ ESKAL_NESNELER = ARAC_TURLERI | {"mont", "ceket", "tişört", "kazak", "pantolon
 SAYI_SOZLER = {
     "bir": 1, "iki": 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, "yedi": 7, "sekiz": 8, "dokuz": 9, "on": 10,
 }
-_SAAT_ARALIK = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*(?:ile|-|–)\s*(\d{1,2})(?::(\d{2}))?\s*(?:arası|arasında)\b")
+_SAAT_ARALIK = re.compile(r"(?<!\d\.)\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:ile|-|–)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(?:arası|arasında)\b(?!\.\d)")
+_SAAT_ARALIK_KADAR = re.compile(
+    r"(?<!\d\.)\b(\d{1,2})(?:[:.](\d{2}))?(?:['’]?(?:dan|den|tan|ten))\s+(\d{1,2})(?:[:.](\d{2}))?(?:['’]?(?:a|e|ya|ye))?\s+kadar\b(?!\.\d)"
+)
+_SAAT_ARALIK_TIRE = re.compile(r"(?<!\d\.)\b(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})\b(?!\.\d)")
+_SAAT_ARALIK_DESENLER = (_SAAT_ARALIK, _SAAT_ARALIK_KADAR, _SAAT_ARALIK_TIRE)
 _SAAT_NOKTALI = re.compile(r"\b(\d{1,2}):(\d{2})\b")
+_SAAT_TDK_NOKTA = re.compile(
+    r"(?<!\d\.)\b(\d{1,2})\.(\d{2})(?:['’][a-zçğıöşü]+)?\b(?!\.\d)"
+    r"(?!\s*(?:lira|tl|dolar|euro|derece|°|km|metre|kg|cm|gram|litre|bin|milyon)\b)"
+)
 _PARA_TUTAR = re.compile(r"\b(\d+(?:[.,]\d+)?)\s*(?:bin\s+)?(?:lira|tl|dolar|euro)\b")
 _SILAH_NESNE = ("silah", "tabanca", "tüfek", "bıçak", "çakı", "sopa")
+_SILAH_KOK_HARITA = (
+    ("silah", "silah"), ("tabanca", "tabanca"), ("tüfek", "tüfek"), ("tüfeğ", "tüfek"),
+    ("bıçak", "bıçak"), ("bıçağ", "bıçak"), ("çakı", "çakı"), ("sopa", "sopa"),
+)
+_SILAH_YOKLUK_FIIL = {"gör", "taşı", "taş", "bulun", "bulundur", "bul", "al", "getir", "ol", "sahip"}
 KIMLIK_DESEN = re.compile(
     r"^(polis|memur|görevli|savcı|hakim|doktor|öğretmen|mühendis|avukat|bankacı|asker|hemşire|pilot|şoför)"
     r"(?:u|ü|ı|i|su|sü|sı|si)?(?:yum|yüm|yım|yim|um|üm|ım|im)$"
@@ -168,9 +185,14 @@ ZAMAN_SOZLERI = {
     "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on",
 }
 BAGLAC = {"ama", "fakat", "ve", "ancak", "ki", "çünkü", "veya", "sonra", "lakin", "oysa"}
+BAGLAC_DUR = BAGLAC - {"ve", "veya"}
 YAN_CUMLE_BAGLACI = {"ama", "fakat", "ancak", "lakin", "çünkü", "oysa", "oysaki"}
-TAHMIN = {"sanırım", "sanıyorum", "belki", "galiba", "herhalde", "zannedersem", "zannediyorum",
-          "muhtemelen", "tahminen", "sanki"}
+TAHMIN = {"sanırım", "sanıyorum", "sanırsam", "belki", "galiba", "herhalde", "zannedersem", "zannediyorum",
+          "muhtemelen", "tahminen", "tahminimce", "olasılıkla", "yanılmıyorsam", "sanki"}
+_TAHMIN_IFADELERI = (
+    "hatırladığım kadarıyla", "yanlış hatırlamıyorsam", "aklımda kaldığı kadarıyla",
+    "emin değilim", "tam hatırlamıyorum", "net hatırlamıyorum", "tahmin ediyorum",
+)
 SORU_EKI = re.compile(r"^m[ıiuü](?:sın|sin|sun|sün|yım|yim|yum|yüm|yız|yiz|yuz|yüz|sınız|siniz|"
                       r"sunuz|sünüz|y?d[ıiuü][mnk]?|y?d[ıiuü]nız|y?d[ıiuü]niz)?$")
 ZAMIR_OZNE = {"o", "onlar", "bu", "şu"}
@@ -293,21 +315,36 @@ def _yer_olumsuz(onceki, kok):
 
 
 _AKTARMA_FIILI = re.compile(
-    r"^(?:dedi|demiş|diyor|söyledi|söylemiş|söylüyor|belirtti|belirtmiş|"
-    r"iddia|aktardı|aktarmış|yazdı|yazmış|ekledi|eklemiş|konuştu|konuşmuş|bağırdı|sordu)$"
+    r"^(?:dedi|demiş|diyor|söyledi|söylemiş|söylüyor|anlattı|anlatmış|anlatıyor|"
+    r"belirtti|belirtmiş|bildirdi|bildirmiş|iddia|ifade|"
+    r"aktardı|aktarmış|yazdı|yazmış|ekledi|eklemiş|konuştu|konuşmuş|bağırdı|sordu)$"
 )
+_DOLAYLI_AKTARIM = re.compile(
+    r"\bdiye\s+(?:\w+\s+)?(?:dedi|demiş|diyor|söyledi|söylemiş|söylüyor|"
+    r"anlattı|anlatmış|anlatıyor|belirtti|belirtmiş|bildirdi|bildirmiş|"
+    r"aktardı|aktarmış|yazdı|yazmış|ekledi|eklemiş|konuştu|konuşmuş|bağırdı|sordu|"
+    r"iddia\s+etti|iddia\s+etmiş|ifade\s+etti|ifade\s+etmiş)\b"
+)
+_YALIN_SORU_EKI = {"mı", "mi", "mu", "mü"}
 
 
 def iddia_cikarilmaz(cumle):
-    """Soru, tahmin ya da salt tırnak içi aktarma cümlesi mi? Bunlardan iddia çıkarılmaz.
+    """Soru, tahmin ya da tırnaklı/tırnaksız aktarma cümlesi mi? Bunlardan iddia çıkarılmaz.
     Neden ya da None döndürür."""
     if cumle.rstrip(" \"'”’»)").endswith("?"):
         return "soru"
     kel = [k for k, _ in kelimeler_ekli(cumle)]
-    if any(SORU_EKI.match(k) for k in kel):
-        return "soru"
-    if any(k in TAHMIN for k in kel):
+    for i, k in enumerate(kel):
+        if SORU_EKI.match(k):
+            # Pekiştirme: "kırmızı mı kırmızı", "güzel mi güzel" soru değildir
+            if k in _YALIN_SORU_EKI and 0 < i < len(kel) - 1 and kel[i - 1] == kel[i + 1]:
+                continue
+            return "soru"
+    c_kucuk = kucult(cumle)
+    if any(k in TAHMIN for k in kel) or any(ifade in c_kucuk for ifade in _TAHMIN_IFADELERI):
         return "tahmin"
+    if _DOLAYLI_AKTARIM.search(c_kucuk):
+        return "aktarma"
     if TIRNAK.search(cumle):
         dis_kel = [k for k, _ in kelimeler_ekli(TIRNAK.sub(" ", cumle))]
         if not dis_kel:
@@ -350,14 +387,15 @@ def kapsam_sozu(kel, j):
 
 def baglam_cikar(kel, idx):
     """Eylemden önceki en fazla 4 kelimeye bakar (Türkçede nesne eylemden önce gelir).
-    Bağlaçta veya başka bir eylemde durur. Tamlayan ("Ali'nin kardeşi") tamlananla birleşir:
-    'ali:kardeşin'. Böylece "Ali'yi görmedim" ile "Ali'nin kardeşini gördüm" ortak bağlam vermez.
+    Devrik cümlede fiilden önce bağlam yoksa fiilden sonrasına da bakar.
+    've/veya' nesne zincirini koparmaz; yan cümle bağlacında veya başka bir eylemde durur.
+    Tamlayan ("Ali'nin kardeşi") tamlananla birleşir: 'ali:kardeşin'.
     Geniş zaman zarfları ve evrensel inkâr sözleri bağlam sayılmaz (v0.1.2)."""
     sonuc, son = [], None
     bakilan = 0
     for j in range(idx - 1, -1, -1):
         k, ek = kel[j]
-        if k in BAGLAC or eylem_ayrintili(k) or _yer_olumlu(k, ek):
+        if k in BAGLAC_DUR or eylem_ayrintili(k) or _yer_olumlu(k, ek):
             break
         if kapsam_sozu(kel, j):
             continue
@@ -380,6 +418,38 @@ def baglam_cikar(kel, idx):
         bakilan += 1
         if bakilan >= 4:
             break
+    # Devrik cümle: fiilden önce hiç bağlam yoksa fiilden sonraki nesneleri tara ("Gördüm Ali'yi dün akşam.")
+    if not sonuc:
+        bakilan = 0
+        bekleyen_genitif = None
+        for j in range(idx + 1, len(kel)):
+            k, ek = kel[j]
+            if k in BAGLAC_DUR or eylem_ayrintili(k) or _yer_olumlu(k, ek):
+                break
+            if kapsam_sozu(kel, j):
+                continue
+            if k in HAFTA_KISMI and j > 0 and kel[j - 1][0] == "hafta":
+                continue
+            if k in ALICI and not ek:
+                sonuc.append(ALICI[k])
+                bekleyen_genitif = None
+                bakilan += 1
+                if bakilan >= 4:
+                    break
+                continue
+            if ek in GENITIF:
+                bekleyen_genitif = k
+                continue
+            if k in DURAK or k in ZAMAN_SOZLERI or k.isdigit() or len(k) < 3:
+                continue
+            g = govde(k)
+            if bekleyen_genitif:
+                g = f"{bekleyen_genitif}:{g}"
+                bekleyen_genitif = None
+            sonuc.append(g)
+            bakilan += 1
+            if bakilan >= 4:
+                break
     return set(sonuc)
 
 
@@ -439,27 +509,33 @@ def _konu_bul(kel):
 
 
 def _saat_araligi_bul(metin_kucuk):
-    """'20:00 ile 23:00 arası' -> (20.0, 23.0); yoksa None."""
-    m = _SAAT_ARALIK.search(metin_kucuk)
-    if not m:
-        return None
-    s1 = int(m.group(1)) + (int(m.group(2)) / 60.0 if m.group(2) else 0.0)
-    s2 = int(m.group(3)) + (int(m.group(4)) / 60.0 if m.group(4) else 0.0)
-    if 0 <= s1 <= 24 and 0 <= s2 <= 24 and s1 < s2:
-        return (s1, s2)
+    """'20:00 ile 23:00 arası', '20.00 ile 23.00 arası', '20:00'den 23:00'e kadar', '19:00-22:00' -> (s1, s2); yoksa None."""
+    for desen in _SAAT_ARALIK_DESENLER:
+        m = desen.search(metin_kucuk)
+        if not m:
+            continue
+        dk1 = int(m.group(2)) if m.group(2) else 0
+        dk2 = int(m.group(4)) if m.group(4) else 0
+        if not (0 <= dk1 < 60 and 0 <= dk2 < 60):
+            continue
+        s1 = int(m.group(1)) + dk1 / 60.0
+        s2 = int(m.group(3)) + dk2 / 60.0
+        if 0 <= s1 <= 24 and 0 <= s2 <= 24 and s1 < s2:
+            return (s1, s2)
     return None
 
 
 def _saat_noktali_bul(metin_kucuk):
-    """'21:30' -> 21.5; aralık ifadesi değilse tek saat döndürür."""
-    if _SAAT_ARALIK.search(metin_kucuk):
+    """'21:30' veya TDK biçimi '21.30' -> 21.5; aralık ifadesi değilse tek saat döndürür."""
+    if _saat_araligi_bul(metin_kucuk) is not None:
         return None
-    m = _SAAT_NOKTALI.search(metin_kucuk)
-    if not m:
-        return None
-    h, dk = int(m.group(1)), int(m.group(2))
-    if 0 <= h <= 24 and 0 <= dk < 60:
-        return h + dk / 60.0
+    for desen in (_SAAT_NOKTALI, _SAAT_TDK_NOKTA):
+        m = desen.search(metin_kucuk)
+        if not m:
+            continue
+        h, dk = int(m.group(1)), int(m.group(2))
+        if 0 <= h <= 24 and 0 <= dk < 60 and not (h == 24 and dk > 0):
+            return h + dk / 60.0
     return None
 
 
@@ -603,12 +679,20 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
                 ekler.append({"tur": "eskal", "anahtar": "kisi_sayisi", "deger": str(sayi),
                               "olumlu": True, "kip": "genel", "kisi": "ortak", "baglam": set(), **ortak})
 
-    # 10) Soruşturma — Silah / bıçak varlığı ("silah yoktu" <-> "elinde silah vardı / bıçak çekti")
-    for s_tur in _SILAH_NESNE:
-        if any(k.startswith(s_tur) for k in sozler):
-            olumsuz_silah = any(x in ("yok", "yoktu", "yoktur", "değildi", "görmedim") for x in sozler) or any(
-                (eylem_ayrintili(x) or {}).get("olumlu") is False for x in sozler
+    # 10) Soruşturma — Silah / bıçak varlığı ("silah yoktu" <-> "elinde silah vardı / bıçağı vardı")
+    # Yalnız varlık/taşıma/görme inkârı silahı "yok" yapar; "silahı çıkarmadım" silahın varlığını kabul eder.
+    for kok_on, s_tur in _SILAH_KOK_HARITA:
+        if any(k.startswith(kok_on) for k in sozler):
+            olumsuz_silah = any(
+                x in ("yok", "yoktu", "yoktur", "yokmuş", "değil", "değildi", "değilmiş", "görmedim")
+                for x in sozler
             )
+            if not olumsuz_silah:
+                for x in sozler:
+                    ex = eylem_ayrintili(x)
+                    if ex and not ex["olumlu"] and ex["kok"] in _SILAH_YOKLUK_FIIL:
+                        olumsuz_silah = True
+                        break
             ekler.append({"tur": "durum", "anahtar": f"silah:{s_tur}", "olumlu": not olumsuz_silah,
                           "kip": "genel", "kisi": "ortak", "baglam": set(), **ortak})
             break
@@ -695,23 +779,33 @@ def iddialari_cikar(cumle, ifade_tarihi=None):
         ortak_yan = {"zaman": zaman, "yan": yan_no, "genis": genis, "kisa": kisa,
                      "butun": butun, "eszamanli": eszamanli, "aralik": saat_aralik}
         iddialar.extend(_ek_iddialar_cikar(kel, ortak_yan, cumle_kucuk))
+        # Türkçede "ne ... ne (de) ..." çifte olumsuzluk yapısı: olumlu çekimli fiilleri olumsuzlar
+        ne_indeksler = [j for j, (kw, kek) in enumerate(kel) if kw == "ne" and not kek]
+        cifte_olumsuz_bas = ne_indeksler[0] if len(ne_indeksler) >= 2 else None
         for i, (k, ek) in enumerate(kel):
             ortak = {"zaman": zaman, "yan": yan_no, "genis": genis, "kisa": kisa,
                      "butun": butun, "eszamanli": eszamanli, "aralik": saat_aralik}
             e = None if ek else eylem_ayrintili(k)
             if e:
                 baglam = baglam_cikar(kel, i)
+                eylem_olumlu = False if (cifte_olumsuz_bas is not None and i > cifte_olumsuz_bas) else e["olumlu"]
                 ortak["evrensel"] = any(kapsam_sozu(kel, j) == "evrensel" for j in range(i))
                 ortak["mutlak"] = genis or any(kel[j][0] in MUTLAK_INKAR for j in range(i))
                 if e["kisi"].startswith("3"):
                     once = {x for x, _ in kel[:i]}
                     if once & ZAMIR_OZNE or not baglam:
                         continue          # özne belirsiz: "O dün geldi" iki ayrı kişi olabilir
-                iddialar.append({"tur": "eylem", "anahtar": e["kok"], "olumlu": e["olumlu"],
-                                 "baglam": baglam, "kip": e["zaman"], "kisi": e["kisi"],
-                                 "suruyor": "yor" in k, **ortak})
+                if cifte_olumsuz_bas is not None and i > cifte_olumsuz_bas and len(baglam) > 1:
+                    for b_oge in sorted(baglam):
+                        iddialar.append({"tur": "eylem", "anahtar": e["kok"], "olumlu": False,
+                                         "baglam": {b_oge}, "kip": e["zaman"], "kisi": e["kisi"],
+                                         "suruyor": "yor" in k, **ortak})
+                else:
+                    iddialar.append({"tur": "eylem", "anahtar": e["kok"], "olumlu": eylem_olumlu,
+                                     "baglam": baglam, "kip": e["zaman"], "kisi": e["kisi"],
+                                     "suruyor": "yor" in k, **ortak})
                 # "araba kullanmayı bilmem" -> olumsuz 'kullan' (araba) iddiası
-                if e["kok"] == "bil" and not e["olumlu"] and i > 0:
+                if e["kok"] == "bil" and not eylem_olumlu and i > 0:
                     onceki_k = kel[i - 1][0]
                     for mastar in ("mayı", "meyi"):
                         if onceki_k.endswith(mastar) and len(onceki_k) > len(mastar) + 2:
@@ -723,20 +817,20 @@ def iddialari_cikar(cumle, ifade_tarihi=None):
                             break
                 # Eylem üzerinden mekân çıkarımı (Adım 2):
                 # 1) "hiç dışarı çıkmadım" / "evden çıkmadım" -> dışarıda değil (yer, olumlu=False)
-                if e["kok"] == "çık" and not e["olumlu"] and (
+                if e["kok"] == "çık" and not eylem_olumlu and (
                         "dışarı" in baglam or "ev" in baglam or ortak["mutlak"] or ortak["evrensel"]):
                     iddialar.append({"tur": "yer", "anahtar": "dışarı", "olumlu": False,
                                      "kip": e["zaman"], "kisi": e["kisi"], "baglam": set(),
                                      "kaynak": "cikmadi", **ortak})
                 # 2) "markete gittim" / "kahve içmeye gideceğim" / "yıkatmaya götürdüm" -> hedef mekân/plan
-                elif e["kok"] in ("git", "götür", "uğra", "kaç") and e["olumlu"] and e["zaman"] in ("geçmiş", "gelecek"):
+                elif e["kok"] in ("git", "götür", "uğra", "kaç") and eylem_olumlu and e["zaman"] in ("geçmiş", "gelecek"):
                     hedef = _yon_mekani(kel, i)
                     if hedef:
                         iddialar.append({"tur": "yer", "anahtar": hedef, "olumlu": True,
                                          "kip": e["zaman"], "kisi": e["kisi"], "baglam": set(),
                                          "kaynak": "git", **ortak})
                 # 3) "internet kafede kola içiyordum" / "gün boyu havuzda olacağım" -> konum mekânı
-                elif e["olumlu"] and e["zaman"] in ("geçmiş", "gelecek"):
+                elif eylem_olumlu and e["zaman"] in ("geçmiş", "gelecek"):
                     konum = _yer_kelimesi_bul(kel, idx_haric=i)
                     if konum:
                         iddialar.append({"tur": "yer", "anahtar": konum, "olumlu": True,
@@ -745,7 +839,8 @@ def iddialari_cikar(cumle, ifade_tarihi=None):
                 continue
             yer = _yer_olumlu(k, ek)
             if yer:
-                iddialar.append({"tur": "yer", "anahtar": yer[0], "olumlu": True, "kip": "geçmiş",
+                yer_olumlu_deger = False if (cifte_olumsuz_bas is not None and i > cifte_olumsuz_bas) else True
+                iddialar.append({"tur": "yer", "anahtar": yer[0], "olumlu": yer_olumlu_deger, "kip": "geçmiş",
                                  "kisi": yer[1], "baglam": _yer_oznesi(kel, i, yer[1]), **ortak})
                 continue
             if i > 0 and not ek:
@@ -853,9 +948,14 @@ def _kategori_cakismasi(a, b):
     return None
 
 
+def _kisi_uyumlu(ka, kb):
+    """Konuşmacı 'biz' (1ç) dediğinde kendisini (1t) de kapsar."""
+    return ka == kb or {ka, kb} == {"1t", "1ç"}
+
+
 def karsilastir(a, b, ayni_cumle=False):
     """İki iddia çelişiyorsa (güç, gerekçe) döndürür, değilse None."""
-    if a["tur"] != b["tur"] or a["kisi"] != b["kisi"]:
+    if a["tur"] != b["tur"] or not _kisi_uyumlu(a["kisi"], b["kisi"]):
         return None
     if a["olumlu"] != b["olumlu"]:
         olumsuz, olumlu = (b, a) if a["olumlu"] else (a, b)
@@ -1285,7 +1385,7 @@ def tanik_supheli_celiskileri_bul(konusma):
                      "refakat:kisi_sayisi")
 
             # 4) Alibi / Mekân çelişkisi
-            if t_yerler and s["tur"] == "yer" and s["kisi"] == "1t":
+            if t_yerler and s["tur"] == "yer" and s["kisi"] in ("1t", "1ç"):
                 for yer_t in t_yerler:
                     if not s["olumlu"]:
                         zk = zaman_iliskisi(t["zaman"], s["zaman"])
@@ -1309,7 +1409,7 @@ def tanik_supheli_celiskileri_bul(konusma):
             # 5) Eylem inkârı (tanık 3. kişi olumlu <-> şüpheli 1. kişi olumsuz)
             if (t["tur"] == "eylem" and s["tur"] == "eylem"
                     and t["olumlu"] and not s["olumlu"]
-                    and t["kisi"].startswith("3") and s["kisi"] == "1t"):
+                    and t["kisi"].startswith("3") and s["kisi"] in ("1t", "1ç")):
                 zk = zaman_iliskisi(t["zaman"], s["zaman"])
                 if zk is not None and kip_uyumlu(t, s):
                     bt = _baglam_genislet(t["baglam"])
@@ -1394,7 +1494,7 @@ def delil_celiskileri_bul(konusma):
     for d in delil_satirlar:
         for f in ifade_iddialar:
             # 1) Delil <-> Şüpheli alibi / konum çelişkisi
-            if d["yerler"] and f["rol"] == "şüpheli" and f["tur"] == "yer" and f["kisi"] == "1t":
+            if d["yerler"] and f["rol"] == "şüpheli" and f["tur"] == "yer" and f["kisi"] in ("1t", "1ç"):
                 for yer_d in d["yerler"]:
                     if not f["olumlu"]:
                         zk = zaman_iliskisi(d["zaman"], f["zaman"])

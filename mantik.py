@@ -18,7 +18,13 @@ _ONBELLEK = None
 
 _YAN_BAGLAC = re.compile(r"\b(?:ama|fakat|ancak|lakin|oysa|oysaki)\b|[,;:]")
 _TIRNAK = re.compile(r"(?:(?<=\s)|^)[\"“”‘'«](.+?)[\"“”’'»](?=[\s.,!?;:]|$)")
-_OLUMSUZ_IPUCU = re.compile(r"\b\w+(?:ma|me|mı|mi|mu|mü)(?:d[ıiuü]|y?acak|y?ecek|yor|m|z)\w*\b|\bdeğil\w*\b|\byok\w*\b")
+_OLUMSUZ_IPUCU = re.compile(
+    r"\b\w+(?:ma|me|mı|mi|mu|mü)(?:d[ıiuü]|y?acak|y?ecek|yor|m|z)\w*\b"
+    r"|\b\w+(?:ma|me)d[ae]n\b"
+    r"|\bdeğil\w*\b|\byok\w*\b"
+)
+_DURUM_DEGIL = re.compile(r"^(?:\w+\s+)?değil\w*\b")
+_YUMUSAMA = {"k": "ğ", "p": "b", "ç": "c", "t": "d"}
 
 
 def bilgi_tabani_yukle(yol=None):
@@ -54,17 +60,33 @@ def _sayisal_eslesir(val, op, esik):
     return False
 
 
+def _metin_bul(metin, kalip):
+    """Kelime sınırı gözeterek Türkçe ekli ve ünsüz yumuşamalı eşleşme döndürür ('kayak' -> 'kayak' veya 'kayağa')."""
+    if len(kalip) >= 3 and kalip[-1] in _YUMUSAMA:
+        yumusak = kalip[:-1] + _YUMUSAMA[kalip[-1]]
+        desen = r"(?<!\w)(?:" + re.escape(kalip) + r"|" + re.escape(yumusak) + r"[aeıioöuü])"
+    else:
+        desen = r"(?<!\w)" + re.escape(kalip)
+    return re.search(desen, metin)
+
+
 def _metin_eslesir(metin, kalip):
-    """Kelime sınırı gözeterek Türkçe ekli eşleşme ('kayak' -> 'kayak', 'kayağa' değil ama 'kurak' -> 'kurak')."""
-    return bool(re.search(r"(?<!\w)" + re.escape(kalip), metin))
+    """Kelime sınırı gözeterek Türkçe ekli ve ünsüz yumuşamalı eşleşme."""
+    return bool(_metin_bul(metin, kalip))
+
+
+def _durum_olumsuzlanmis_mi(parca_kucuk, bitis_idx):
+    """Durum tetikleyicisinden hemen sonra 'değil/değildi/değilmiş' geliyorsa True."""
+    sonrasi = parca_kucuk[bitis_idx:].lstrip()
+    return bool(_DURUM_DEGIL.match(sonrasi))
 
 
 def _parca_olumsuz_mu(parca_kucuk, eylem_kalip):
-    """Eylem kalıbından sonra gelen fiil olumsuzsa (örn. 'televizyon izleyemedim') True."""
-    idx = parca_kucuk.find(eylem_kalip)
-    if idx < 0:
+    """Eylem kalıbından sonra gelen fiil/zarf-fiil olumsuzsa ('televizyon izleyemedim', 'televizyonu açmadan') True."""
+    m = _metin_bul(parca_kucuk, eylem_kalip)
+    if not m:
         return False
-    sonrasi = parca_kucuk[idx + len(eylem_kalip):]
+    sonrasi = parca_kucuk[m.end():]
     if not sonrasi.strip():
         return False
     return bool(_OLUMSUZ_IPUCU.search(sonrasi))
@@ -110,9 +132,15 @@ def mantik_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                                 "zaman": z, "sira": s["sira"], "yan": yan_no, "cumle": s["cumle"],
                             })
 
-            # 2) Metin durum tetikleyicileri
+            # 2) Metin durum tetikleyicileri ("elektrik kesik değildi" gibi olumsuzlananlar hariç)
             for d in taban.get("durumlar", []):
-                if any(_metin_eslesir(pk, ifade) for ifade in d["ifade"]):
+                esl = None
+                for ifade in d["ifade"]:
+                    m_dur = _metin_bul(pk, ifade)
+                    if m_dur and not _durum_olumsuzlanmis_mi(pk, m_dur.end()):
+                        esl = m_dur
+                        break
+                if esl:
                     for kosul, deger in d["etki"].items():
                         kayit["durumlar"].append({
                             "kosul": kosul, "deger": deger, "gerekce": d["gerekce"],
