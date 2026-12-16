@@ -30,7 +30,8 @@ from celiski import (
     konusmaci_anahtari,
     konusmaci_rolu,
 )
-from on_isleme import kelimeler_ekli, kucult
+from maskeleme import plaka_gecerli
+from on_isleme import _IFADE_SURUM_RE, kelimeler_ekli, kucult
 
 
 # ---------------------------------------------------------------------------
@@ -116,9 +117,45 @@ def takip_sorusu_uret(kayit, kategori=""):
         return [
             "Bu bilgiyi doğrudan kendiniz mi gördünüz, yoksa kimden ve ne zaman duydunuz?",
         ]
+    etiket = kucult(kayit.get("etiket", ""))
+    if "delil-ifade" in etiket:
+        return [
+            "Kayıt/delil bulgusu ile ifadeniz arasındaki bu farkın nedenini zaman ve yer vererek açıklar mısınız?",
+        ]
+    if "tanık-şüpheli" in etiket:
+        return [
+            "Diğer tarafın aktardığı bu ayrıntı ile sizin ifadeniz arasındaki farkı nasıl açıklarsınız?",
+        ]
+    if "çapraz" in etiket:
+        return [
+            "Farklı kaynakların aktardığı bu ayrıntıdaki uyumsuzluk farklı açı, mesafe veya zamandan kaynaklanıyor olabilir mi?",
+        ]
+    if "düzeltme" in etiket:
+        return [
+            "Önceki ifadenizde sonradan düzelttiğiniz bu ayrıntının hangisinin kesin doğru olduğunu teyit eder misiniz?",
+        ]
     return [
         f"{konusmaci} için işaretlenen bu tutarsızlığı zaman ve detay vererek netleştirir misiniz?",
     ]
+
+
+def ai_bulgulari_zenginlestir(ai_tutarsizliklar, onceki_id_kumesi=None):
+    """Yapay zekâ anlamsal bulgularına da kararlı kart_id, takip_sorulari ve yeni_mi bayrağı ekler."""
+    onceki = set(onceki_id_kumesi or [])
+    yeni_sayisi = 0
+    for kayit in ai_tutarsizliklar or []:
+        kid = kart_kimligi("ai", kayit)
+        kayit["kart_id"] = kid
+        if not kayit.get("takip_sorulari"):
+            kayit["takip_sorulari"] = takip_sorusu_uret(kayit, "ai")
+        if onceki:
+            yeni = kid not in onceki
+            kayit["yeni_mi"] = yeni
+            if yeni:
+                yeni_sayisi += 1
+        else:
+            kayit["yeni_mi"] = False
+    return yeni_sayisi
 
 
 def bulgulari_zenginlestir(tum_bulgular, onceki_id_kumesi=None):
@@ -157,7 +194,44 @@ _OZEL_AD_ATLA = {
     "o", "onu", "ona", "onun", "onda", "ondan", "kendisi",
     "maskeliydi", "tek", "yalnız", "hiç", "asla",
     "hava", "yer", "sokak", "cadde", "araba", "araç", "kapı", "polis", "ekip", "mahalle",
+    # Cümle başı yaygın zarf, bağlaç, ünlem ve ortak adlar
+    "maalesef", "aslında", "zaten", "gerçekten", "kesinlikle", "elbette", "tabii", "tabi",
+    "neyse", "halbuki", "oysa", "oysaki", "çünkü", "lakin", "yalnızca", "sadece",
+    "üstelik", "böylece", "dolayısıyla", "özellikle", "genellikle", "çoğunlukla",
+    "bazen", "nadiren", "sıkça", "sürekli", "devamlı", "hemen", "şimdi", "artık",
+    "hâlâ", "hala", "henüz", "bile", "hatta", "meğer", "keşke", "inşallah",
+    "açıkçası", "doğrusu", "kısacası", "özetle", "sonuçta", "nihayet", "nihayetinde",
+    "ilk", "son", "önceki", "sonraki", "ertesi", "geçen", "gelecek", "şimdiki",
+    "normalde", "muhtemelen", "mutlaka", "herhalde", "bence", "sence", "bizce", "sizce",
+    "tamamen", "kısmen", "yaklaşık", "tahminen", "derhal", "acilen", "aniden", "birden",
+    "birdenbire", "tekrar", "yine", "gene", "birlikte", "beraber", "şahsen", "bizzat",
+    "kimse", "herkes", "biri", "birisi", "bazı", "bazıları", "birkaç", "birçok",
+    "çoğu", "hepsi", "tümü", "hiçbiri", "diğeri", "öteki", "nerede", "nasıl", "neden", "niçin",
+    "kargo", "elektrik", "internet", "kira", "fatura", "maaş", "borç", "para", "altın",
+    "kredi", "hesap", "kart", "ekran", "mesaj", "arama", "görüşme", "toplantı", "randevu",
+    "sipariş", "teslimat", "paket", "ürün", "hizmet", "işlem", "ödeme", "havale", "eft",
+    "doktor", "hemşire", "avukat", "hakim", "savcı", "komiser", "memur", "müdür", "patron",
+    "görevli", "çalışan", "personel", "müşteri", "komşu", "arkadaş", "kardeş", "anne", "baba",
+    "ateş", "ateşim", "sabahleyin", "akşamleyin", "geceleyin", "evvelsi",
 }
+
+_BILINEN_KURUM_MARKA = {
+    "garanti", "akbank", "işbank", "yapıkredi", "ziraat", "halkbank", "vakıfbank",
+    "qnb", "finansbank", "denizbank", "teb", "ing", "hsbc", "enpara", "papara",
+    "tosla", "paycell", "iyzico", "turkcell", "vodafone", "turktelekom", "ptt",
+    "mng", "yurtiçi", "aras", "sürat", "trendyol", "hepsiburada", "amazon",
+    "sahibinden", "getir", "yemeksepeti", "migros", "bim", "şok",
+    "whatsapp", "instagram", "telegram", "facebook", "twitter", "youtube", "tiktok",
+    "google", "apple", "samsung", "microsoft", "edevlet", "uyap", "sgk", "tcmb",
+    "bddk", "spk", "tbmm", "emniyet", "jandarma", "kızılay", "afad",
+}
+
+_KURUM_TAMLAMA_SONRASI = re.compile(
+    r"^(?:bankası|şubesi|şirketi|firması|kurumu|kuruluşu|müdürlüğü|bakanlığı|belediyesi|"
+    r"hastanesi|üniversitesi|fakültesi|okulu|lisesi|koleji|marketi|mağazası|restoranı|"
+    r"kafesi|oteli|kargosu|sigortası|vakfı|derneği|odası|sendikası|partisi|ajansı|"
+    r"havayolları|holding|plaza|avm|a\.ş|ltd)\b"
+)
 
 _UNLULER = "aeıioöuü"
 _KALIN_UNLU = "aıou"
@@ -196,9 +270,6 @@ def _ad_ekle(ad, hal):
 
 
 _ZAMIR_KALIPLAR = [
-    # Yalnız cümle başı veya bağımsız kelime olarak tekil 3. şahıs zamiri ("o sırada / o gün / o gece" hariç)
-    (re.compile(r"\bO\b(?!\s+(?:sırada|esnada|zaman|gün|gece|akşam|sabah|saat|saatte|arada|anda|yüzden|nedenle|sebeple|kadar|yerde|tarafta))"), ""),
-    (re.compile(r"\bo\b(?!\s+(?:sırada|esnada|zaman|gün|gece|akşam|sabah|saat|saatte|arada|anda|yüzden|nedenle|sebeple|kadar|yerde|tarafta))"), ""),
     (re.compile(r"\b[Oo]nu\b"), "belirtme"),
     (re.compile(r"\b[Oo]na\b"), "yonelme"),
     (re.compile(r"\b[Oo]nun\b"), "ilgi"),
@@ -206,6 +277,69 @@ _ZAMIR_KALIPLAR = [
     (re.compile(r"\b[Oo]nda\b"), "bulunma"),
     (re.compile(r"\b[Kk]endisi\b"), ""),
 ]
+
+_O_ZAMIR_RE = re.compile(r"\b[Oo]\b")
+_SONRAKI_KELIME_RE = re.compile(r"^\s+([A-Za-zÇĞİÖŞÜçğıöşü]+)")
+_KOPULA_SONU_RE = re.compile(r"(?:yd[ıiuü]|ym[ıiuü]ş|d[ıiuü]r|t[ıiuü]r)(?:m|n|k|ım|im|um|üm|sın|sin|sun|sün|ız|iz|uz|üz|lar|ler)?$")
+_ISARET_SIFATI_ISIMLERI = {
+    "sırada", "esnada", "zaman", "gün", "gece", "akşam", "sabah", "saat", "saatte",
+    "arada", "anda", "yüzden", "nedenle", "sebeple", "kadar", "yerde", "tarafta",
+    "kişi", "adam", "kadın", "şahıs", "çocuk", "genç", "kız", "oğlan", "memur", "polis",
+    "görevli", "sürücü", "şoför", "doktor", "avukat", "müşteri", "komşu", "arkadaş",
+    "grup", "ekip", "yer", "mekan", "mekân", "konum", "adres", "sokak", "cadde", "bulvar",
+    "mahalle", "semt", "köy", "ilçe", "şehir", "yol", "köşe", "taraf", "bölge",
+    "şirket", "kurum", "banka", "mağaza", "dükkan", "işletme", "şube", "numara", "hat",
+    "link", "bağlantı", "site", "uygulama", "program", "araç", "araba", "otomobil",
+    "motosiklet", "kamyon", "minibüs", "otobüs", "taksi", "bisiklet", "ev", "bina",
+    "daire", "oda", "kat", "bahçe", "kapı", "pencere", "tarih", "dönem", "vakit",
+    "olay", "durum", "konu", "mesele", "sorun", "iş", "işlem", "hareket", "söz", "cümle",
+    "konuşma", "görüşme", "toplantı", "tartışma", "kavga", "kaza", "ses", "ışık", "renk",
+    "leke", "iz", "şey", "kısım", "bölüm", "parça", "miktar", "tutar", "fiyat", "ücret",
+    "borç", "kira", "fatura", "günden", "geceden", "akşamdan", "sabahtan", "saatten",
+    "hafta", "ay", "yıl", "sene", "taraf", "yön",
+}
+
+
+_HAL_EK_RE = re.compile(r"(?:larda|lerde|lardan|lerden|ları|leri|dan|den|tan|ten|da|de|ta|te|ya|ye|yı|yi|yu|yü|a|e|ı|i|u|ü)$")
+
+
+def _o_isaret_sifati_mi(cumle, bitis_idx):
+    """'o' kelimesinden hemen sonra gelen sözcük bir ad/mekân/nesne ise ('o araba', 'o evde',
+    'o kişi') işaret sıfatıdır, kişi zamiri değildir. Ek-fiilli yüklemler ('O evdeydi', 'O polisti')
+    kişi zamiri olarak kalır."""
+    m = _SONRAKI_KELIME_RE.match(cumle[bitis_idx:])
+    if not m:
+        return False
+    sonraki = kucult(m.group(1))
+    if _KOPULA_SONU_RE.search(sonraki):
+        return False
+    g = govde(sonraki)
+    kok_kisa = _HAL_EK_RE.sub("", sonraki)
+    adaylar = {sonraki, g}
+    if len(kok_kisa) >= 2:
+        adaylar.add(kok_kisa)
+    if adaylar & _ISARET_SIFATI_ISIMLERI:
+        return True
+    if adaylar & BILINEN_MEKANLAR:
+        return True
+    if _cansiz_nesne_mi(sonraki):
+        return True
+    return False
+
+
+def _o_zamirini_coz(cumle, yerine):
+    """Cümledeki yalnızca kişi zamiri olan 'O / o' kullanımlarını `yerine` ile değiştirir."""
+    degisti = False
+
+    def _deg(m):
+        nonlocal degisti
+        if _o_isaret_sifati_mi(cumle, m.end()):
+            return m.group(0)
+        degisti = True
+        return yerine
+
+    yeni = _O_ZAMIR_RE.sub(_deg, cumle)
+    return yeni, degisti
 
 _BUYUK_AD = re.compile(r"\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:['’][a-zçğıöşü]+)?\b")
 _MASKELI_KISI = re.compile(r"\[KİŞİ(?:_\d+)?\]")
@@ -265,7 +399,10 @@ def _cumlede_ozel_adlar(cumle):
         ad = m.group(1)
         tam = m.group(0)
         k = kucult(ad)
-        if k in _OZEL_AD_ATLA:
+        if k in _OZEL_AD_ATLA or k in _BILINEN_KURUM_MARKA:
+            continue
+        sonra_metin_genel = kucult(cumle[m.end():]).lstrip()
+        if _KURUM_TAMLAMA_SONRASI.match(sonra_metin_genel):
             continue
         if k in BILINEN_MEKANLAR or govde(k) in BILINEN_MEKANLAR:
             # 'Deniz' gibi hem kişi adı hem mekân olan yalın/kişi-ekli kelimelere izin ver;
@@ -307,9 +444,44 @@ def _cumlede_ozel_adlar(cumle):
     return bulunan
 
 
+_CANSIZ_NESNE_FIIL_KOKLERI = {
+    "bırak", "koy", "al", "at", "sakl", "düşür", "kır", "boz", "kilitle", "kilitl", "tak", "çıkar",
+}
+_CANSIZ_YUKLEM_RE = re.compile(
+    r"\b(?:masada|yerde|rafta|çekmecede|dolapta|çantada|cebimde|koltukta|orada)\s+(?:duruyor\w*|durdu\w*|kaldı\w*|bırak\w*)"
+    r"|\b(?:masadaydı|yerdeydi|raftaydı|çekmecedeydi|çantadaydı|cebimdeydi)\b"
+    r"|\b(?:kırıldı|bozuldu|çalışmıyor|kilitliydi|şarj\w*|kimse\s+almadı)\b"
+)
+
+
+def _cumlede_cansiz_nesne_odakli_mi(cumle):
+    """Cümlede özel kişi adı olmadan belirgin bir cansız nesne odağı (örn. 'Telefonu masaya bıraktım') var mı?"""
+    kelimeler = kelimeler_ekli(cumle)
+    nesne_var = False
+    belirtmeli_nesne = False
+    fiil_var = False
+    for k, ek in kelimeler:
+        if ek:
+            continue
+        if _cansiz_nesne_mi(k):
+            nesne_var = True
+            if k.endswith(("ı", "i", "u", "ü", "yı", "yi", "yu", "yü")):
+                belirtmeli_nesne = True
+        e = eylem_ayrintili(k)
+        if e and e["kok"] in _CANSIZ_NESNE_FIIL_KOKLERI:
+            fiil_var = True
+    return nesne_var and (belirtmeli_nesne or fiil_var)
+
+
+def _cansiz_nesne_yuklemi_mi(cumle):
+    """Cümledeki yüklem cansız bir nesneye mi işaret ediyor ('hâlâ masada duruyor', 'kimse almadı')?"""
+    return bool(_CANSIZ_YUKLEM_RE.search(kucult(cumle)))
+
+
 def zamir_coz(konusma, pencere=2):
     """Aynı konuşmacının son `pencere` (varsayılan 2) cümlesinde tek bir özel kişi adı geçtiyse
-    ve araya başka özel ad girmediyse sonraki cümledeki 'O / Onu / Ona / Onun / Kendisi' zamirlerini çözer.
+    ve araya başka özel ad veya cansız nesne odağı girmediyse sonraki cümledeki
+    'O / Onu / Ona / Onun / Kendisi' zamirlerini çözer.
     Dönüş: (cozulmus_konusma, cozumler)
     Orijinal konuşma listesi değiştirilmez."""
     sonuc = []
@@ -318,7 +490,7 @@ def zamir_coz(konusma, pencere=2):
     son_ad_kisiye = {}
 
     for s in konusma:
-        anahtar = konusmaci_anahtari(s["konusmaci"])
+        anahtar = " ".join(kucult(s["konusmaci"]).split())
         cumle = s["cumle"]
         yeni_cumle = cumle
         hafiza = son_ad_kisiye.get(anahtar)
@@ -326,8 +498,11 @@ def zamir_coz(konusma, pencere=2):
 
         bu_adlar = _cumlede_ozel_adlar(cumle)
 
-        if onceki_ad and not bu_adlar:
+        if onceki_ad and not bu_adlar and not _cansiz_nesne_yuklemi_mi(cumle):
             degisti = False
+            yeni_cumle, o_degisti = _o_zamirini_coz(yeni_cumle, onceki_ad)
+            if o_degisti:
+                degisti = True
             for kalip, hal in _ZAMIR_KALIPLAR:
                 if kalip.search(yeni_cumle):
                     yerine = _ad_ekle(onceki_ad, hal)
@@ -347,6 +522,9 @@ def zamir_coz(konusma, pencere=2):
         elif len(bu_adlar) > 1:
             # Birden fazla kişi adı varsa belirsizlik olur; yanlış eşlemeyi önlemek için sıfırla
             son_ad_kisiye.pop(anahtar, None)
+        elif _cumlede_cansiz_nesne_odakli_mi(cumle):
+            # Araya belirgin cansız nesne girdi ("Telefonu masaya bıraktım"): kişi zamiri odağını sıfırla
+            son_ad_kisiye.pop(anahtar, None)
         elif hafiza:
             kalan = hafiza[1] - 1
             if kalan > 0:
@@ -365,11 +543,6 @@ def zamir_coz(konusma, pencere=2):
 # ---------------------------------------------------------------------------
 # 3. Ön İfade <-> Ek İfade Karşılaştırması
 # ---------------------------------------------------------------------------
-
-_IFADE_SURUM_RE = re.compile(
-    r"\s*(?:\(|-|–)?\s*(?:ön\s*ifade|ek\s*ifade|ilk\s*ifade|ikinci\s*ifade|\d+\.\s*ifade|ifade\s*\d+)\s*\)?\s*$",
-    re.IGNORECASE,
-)
 
 
 def _temel_konusmaci_ve_etiket(s):
@@ -609,6 +782,8 @@ def varlik_iliski_ozeti(konusma):
 
         # Plakalar
         for pm in _PLAKA_RE.findall(cumle):
+            if not plaka_gecerli(pm):
+                continue
             pl = " ".join(pm.split())
             kutu["plakalar"].add(pl)
             ortak_harita.setdefault(("Plaka", pl), set()).add(kon)

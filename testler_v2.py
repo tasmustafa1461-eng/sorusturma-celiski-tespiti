@@ -957,5 +957,345 @@ class TestV204HataGiderme(unittest.TestCase):
         self.assertEqual(cz_mekan, [])
 
 
+class TestV205Duzeltmeleri(unittest.TestCase):
+    """v2.0.5: 6 modülde tespit edilen gerçekçi soruşturma senaryosu hataları için regresyon testleri."""
+
+    # 1. Ön İfade <-> Ek İfade çelişkileri
+    def test_01_on_ifade_ek_ifade_kendi_ici_celiski(self):
+        konusma = on_isleme.tutanak_oku(
+            "Şüpheli (Ön İfade): Dün evdeydim.\n"
+            "Şüpheli (Ek İfade): Dün evde değildim."
+        )
+        tum = celiski.tum_celiskileri_bul(konusma)
+        self.assertGreaterEqual(len(tum["kendi_ici"]), 1)
+        self.assertEqual(tum["capraz"], [])
+
+    # 2. Zaman ayrıştırma hataları
+    def test_02_gece_yarisi_00_30_kaybolmaz(self):
+        import zaman
+        z = zaman.zaman_bul("Gece saat 00:30'da evdeydim.")
+        self.assertEqual(z["dilim"], ("gece", 6))
+        self.assertAlmostEqual(z["saat"], 0.5)
+
+        z0 = zaman.zaman_bul("Gece saat 00:00'da evdeydim.")
+        self.assertAlmostEqual(z0["saat"], 0.0)
+
+    def test_03_12_24_saat_denkligi_ve_saat_kelimesiz_yazim(self):
+        import zaman
+        z_kelimesiz = zaman.zaman_bul("Dün 14:30'da kafedeydim.")
+        self.assertAlmostEqual(z_kelimesiz["saat"], 14.5)
+
+        konusma = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün saat 20:00'de evdeydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün akşam 8'de kafedeydim."},
+        ]
+        sonuc = celiski.celiskileri_bul(konusma)
+        self.assertGreaterEqual(len(sonuc), 1)
+
+    # 3. Zamir çözümlemede yanlış isim değiştirme
+    def test_04_isaret_sifati_o_degistirilmez(self):
+        coz, cz = sorusturma_ek.zamir_coz([
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün Ali ile buluştum."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "O araba çok hızlıydı ve o evde kimse yoktu."},
+        ])
+        self.assertEqual(cz, [])
+        self.assertEqual(coz[1]["cumle"], "O araba çok hızlıydı ve o evde kimse yoktu.")
+
+        # Gerçek kişi zamiri "O" yine de çözülmeli
+        coz2, cz2 = sorusturma_ek.zamir_coz([
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün Ali ile buluştum."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "O bana hiçbir şey söylemedi."},
+        ])
+        self.assertEqual(len(cz2), 1)
+        self.assertEqual(coz2[1]["cumle"], "Ali bana hiçbir şey söylemedi.")
+
+    def test_05_cumle_basi_zarf_ve_kurum_adi_kisi_sanilmaz(self):
+        coz1, cz1 = sorusturma_ek.zamir_coz([
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Maalesef dün eve geç döndüm."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "O bana hiçbir şey söylemedi."},
+        ])
+        self.assertEqual(cz1, [])
+        self.assertEqual(coz1[1]["cumle"], "O bana hiçbir şey söylemedi.")
+
+        coz2, cz2 = sorusturma_ek.zamir_coz([
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün Garanti bankasına uğradım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "O bana para verdi."},
+        ])
+        self.assertEqual(cz2, [])
+        self.assertEqual(coz2[1]["cumle"], "O bana para verdi.")
+
+    # 4. Anlamsal kurallar ve mantık motorunda yanlış alarmlar
+    def test_06_farkli_odeme_kalemi_yanlis_alarm_yok(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Kirayı elden nakit ödedim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Elektrik faturasını kredi kartıyla ödedim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon), [])
+
+        # Aynı kalemde çelişki yine yakalanmalı
+        kon_tp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Kirayı elden nakit ödedim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Kirayı kredi kartıyla ödedim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_tp)), 1)
+
+    def test_07_farkli_yerlerde_erken_cikma_yanlis_alarm_yok(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Okuldan erken çıktım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Mesai bitene kadar işteydim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon), [])
+
+        kon_tp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "İşten erken çıktım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Mesai bitene kadar işteydim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_tp)), 1)
+
+    def test_08_kesme_isaretsiz_alici_mesaj_yanlis_alarm_yok(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Ahmete hiç mesaj atmadım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Mehmete WhatsApp'tan yazdım."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon), [])
+
+    def test_09_mantik_vucut_atesi_ve_ekmek_firini_yanlis_alarm_yok(self):
+        kon_ates = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Ateşim 39 dereceydi."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Kardeşimle kayak yaptık."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon_ates), [])
+
+        kon_firin = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Evde elektrik kesikti."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Sabah fırından ekmek aldım."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon_firin), [])
+
+        # Gerçek ev fırını çelişkisi yine yakalanmalı
+        kon_firin_tp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Evde elektrik kesikti."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Fırında yemek pişirdim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_firin_tp)), 1)
+
+    # 5. Kişisel veri maskeleme hataları
+    def test_10_plaka_birim_korumasi_ve_bosluklu_telefon(self):
+        import maskeleme
+        m1, _ = maskeleme.maskele("Pakette 20 KG 500 gram şeker vardı.")
+        self.assertEqual(m1, "Pakette 20 KG 500 gram şeker vardı.")
+
+        m2, _ = maskeleme.maskele("Fatura 34 TL 50 kuruş tuttu.")
+        self.assertEqual(m2, "Fatura 34 TL 50 kuruş tuttu.")
+
+        m3, _ = maskeleme.maskele("Telefon 16 GB 256 modeldi.")
+        self.assertEqual(m3, "Telefon 16 GB 256 modeldi.")
+
+        m4, _ = maskeleme.maskele("Beni 0 (532) 123 45 67 numarasından aradı.")
+        self.assertEqual(m4, "Beni [TELEFON] numarasından aradı.")
+
+        # Gerçek plaka yine maskelenmeli
+        m5, _ = maskeleme.maskele("Araç 34 ABC 123 plakalıydı.")
+        self.assertEqual(m5, "Araç [PLAKA] plakalıydı.")
+
+    # 6. Risk modülü hataları
+    def test_11_risk_hitap_zarf_fiil_ve_masum_ifadeler(self):
+        import risk
+        self.assertEqual(risk.cumleyi_tara("Kargo gelmeyince havale yaptım.")[0], 0)
+        self.assertEqual(risk.cumleyi_tara("Doktor randevusu bugün içinde mi?")[0], 0)
+        self.assertEqual(risk.cumleyi_tara("EFT saatleri dokuzda başlıyor.")[0], 0)
+        self.assertEqual(risk.cumleyi_tara("Polis, bu tür aramalarda telefonu kapatmanızı öneriyor.")[0], 0)
+
+    def test_12_risk_dolandiricilik_kaliplari(self):
+        import risk
+        self.assertGreaterEqual(
+            risk.cumleyi_tara("Ekranınıza gelen kodu söylerseniz iadeniz hemen yapılacak.")[0], 2
+        )
+        self.assertGreaterEqual(
+            risk.cumleyi_tara("Polis merkezinden arıyoruz, kimliğiniz bir suçta kullanılmış.")[0], 2
+        )
+        self.assertGreaterEqual(
+            risk.cumleyi_tara("Uzaktan erişim uygulamasını indirip bana bağlantı numarasını verin.")[0], 2
+        )
+
+
+class TestTurkceDilIncelikleriV206(unittest.TestCase):
+    """Türkçe dil yapısına uygun 18 hata + 1 yan bulgu için regresyon testleri (v2.0.6)."""
+
+    def test_01_fp_kosul_kipi(self):
+        import morfoloji
+        coz = morfoloji.cozumle("olsaydım")
+        self.assertIsNotNone(coz)
+        self.assertEqual(coz["zaman"], "koşul")
+
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Saat 20:00'de ofiste olsaydım kameraya yakalanırdım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Ben saat 20:00'de evdeydim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon), [])
+
+        kon2 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Eğer saat 20:00'de kafede olsaydım, onu görürdüm."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Saat 20:00'de evdeydim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon2), [])
+
+    def test_02_fp_goreli_gun_ve_butun_gun(self):
+        import zaman
+        z3 = zaman.zaman_bul("Üç gün önce bütün gün ofisteydim.")
+        self.assertEqual(z3["gun"], ("göreli", -3))
+
+        kon_fp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Üç gün önce bütün gün ofisteydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Evvelsi gün bütün gün evdeydim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon_fp), [])
+
+        # "İki gün önce" == "Evvelsi gün" (-2): aynı gün olduğu için yakalanmalı
+        kon_tp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "İki gün önce bütün gün ofisteydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Evvelsi gün bütün gün evdeydim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_tp)), 1)
+
+    def test_03_zam_gece_yarisi_ve_oglen(self):
+        kon_gece = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Gece yarısı ofisteydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Saat 00:00'da evdeydim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_gece)), 1)
+
+        kon_oglen = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Öğlen 12:00'de bankadaydım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Öğlen evdeydim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_oglen)), 1)
+
+    def test_04_zam_ceyrek_hafta_sonu_ve_aralik(self):
+        import zaman
+        self.assertAlmostEqual(zaman.zaman_bul("Beşe çeyrek kala ofisteydim.")["saat"], 4.75)
+        self.assertAlmostEqual(zaman.zaman_bul("Üçü çeyrek geçe kafedeydim.")["saat"], 3.25)
+
+        kon_ceyrek1 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Beşe çeyrek kala ofisteydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Saat 04:45'te evdeydim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_ceyrek1)), 1)
+
+        kon_ceyrek2 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Üçü çeyrek geçe kafedeydim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Saat 03:15'te evdeydim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_ceyrek2)), 1)
+
+        kon_hs = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Geçen hafta sonu hiç evden çıkmadım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Geçen cumartesi kafedeydim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_hs)), 1)
+
+        # Yan bulgu: zaman_bul aralık bitiş saatini kaybetmemeli
+        z_aralik = zaman.zaman_bul("14:00 ile 18:00 arasında ofisteydim.")
+        self.assertEqual(z_aralik["aralik"], (14.0, 18.0))
+        self.assertIn("14:00-18:00", z_aralik["metin"])
+
+    def test_05_devrik_cumle_ve_belirtme_eki(self):
+        kon_dev = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Gitmedim ben o gün ofise."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Ofisteydim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_dev)), 1)
+
+        kon_para = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Ahmet'e elden parayı verdim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Ahmet'e tek kuruş para vermedim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_para)), 1)
+
+    def test_06_simdiki_gecmis_aliskanlik(self):
+        kon1 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Her gün o kafeye gidiyorum."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "O kafeye hiç gitmedim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon1)), 1)
+
+        kon2 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Herkese şifremi söylüyorum."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Şifremi kimseye söylemedim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon2)), 1)
+
+        # FP koruması: zamanlı geçmiş olumsuz şimdiki zamanla çelişmez
+        kon_fp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Şu an o kafeye gidiyorum."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün o kafeye gitmedim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon_fp), [])
+
+    def test_07_edilgen_etken_cati(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Sözleşme tarafımdan imzalandı."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Sözleşmeyi hiç imzalamadım."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon)), 1)
+
+    def test_08_yokluk_eki_ve_zarf_fiil(self):
+        kon_yokluk = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Belgeyi imzasız teslim ettim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Belgeyi imzalayıp teslim ettim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_yokluk)), 1)
+
+        kon_zarf = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Sözleşmeyi okumadan imzaladım."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Sözleşmeyi baştan sona okudum."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_zarf)), 1)
+
+    def test_09_yaziyla_para_tutari(self):
+        kon_tp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Ahmet'e beş bin lira verdim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Ahmet'e on bin lira verdim."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(kon_tp)), 1)
+
+        # Aynı tutarın yazıyla ve rakamla yazımı yanlış alarm vermemeli
+        kon_fp = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Ahmet'e beş bin lira verdim."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Ahmet'e 5000 TL verdim."},
+        ]
+        self.assertEqual(celiski.celiskileri_bul(kon_fp), [])
+
+    def test_10_rol_pts_ve_musteki_supheli(self):
+        kon_pts = [
+            {"sira": 1, "konusmaci": "PTS Kaydı", "cumle": "Araç saat 21:00'de köprüden geçti."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Saat 21:00'de aracımla hiç dışarı çıkmadım, evdeydim."},
+        ]
+        self.assertGreaterEqual(len(celiski.delil_celiskileri_bul(kon_pts)), 1)
+
+        kon_mus = [
+            {"sira": 1, "konusmaci": "Müşteki", "cumle": "Şüpheli bana 20.000 TL borcunu hiç ödemedi."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Müştekiye 20.000 TL borcumu elden ödedim."},
+        ]
+        self.assertGreaterEqual(len(celiski.tanik_supheli_celiskileri_bul(kon_mus)), 1)
+
+    def test_11_zamir_cansiz_nesne_tuzagi(self):
+        kon = [
+            {"sira": 1, "konusmaci": "Tanık", "cumle": "Ahmet odaya girdi."},
+            {"sira": 2, "konusmaci": "Tanık", "cumle": "Telefonu masaya bıraktım."},
+            {"sira": 3, "konusmaci": "Tanık", "cumle": "Onu kimse almadı, hâlâ masada duruyor."},
+        ]
+        coz, cozumler = sorusturma_ek.zamir_coz(kon)
+        self.assertEqual(cozumler, [])
+        self.assertEqual(coz[2]["cumle"], "Onu kimse almadı, hâlâ masada duruyor.")
+
+    def test_12_maskeleme_tarih_plaka_fp(self):
+        import maskeleme
+        m1, _ = maskeleme.maskele("Sözleşme süresi 12 AY 2024 olarak kaydedildi.")
+        self.assertEqual(m1, "Sözleşme süresi 12 AY 2024 olarak kaydedildi.")
+        m2, _ = maskeleme.maskele("Toplam 10 YIL 2025 sonuna kadar geçerlidir.")
+        self.assertEqual(m2, "Toplam 10 YIL 2025 sonuna kadar geçerlidir.")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -14,6 +14,7 @@ from maskeleme import maskele
 from on_isleme import coklu_dosya_oku, dosya_oku, tutanak_oku_ayrintili
 from risk import konusmayi_tara
 from sorusturma_ek import (
+    ai_bulgulari_zenginlestir,
     bulgulari_zenginlestir,
     ifade_fark_analizi,
     varlik_iliski_ozeti,
@@ -52,6 +53,57 @@ def kisi_adlari_coz(deger):
     return temiz or None
 
 
+def _ai_bulgulari_tekillestir(tum, riskler, ai_sonuc):
+    """Kural motorunun zaten yakaladığı satır çiftlerini ve risk satırlarını AI çıktısında tekilleştirir.
+
+    Aynı çift kural motorunda varsa çift kart oluşturulmaz; ilgili kural kartına `ai_teyitli=True`
+    ve `ai_gerekce` bilgisi eklenir. Kalan yeni AI bulguları `ai_sonuc['tutarsizliklar']` içinde döner.
+    """
+    if not ai_sonuc:
+        return
+
+    kural_ciftleri = {}
+    for kat in ("delil_ifade", "tanik_supheli", "capraz", "kendi_ici"):
+        for c in tum.get(kat, []):
+            sa = c.get("ifade_a", {}).get("sira")
+            sb = c.get("ifade_b", {}).get("sira")
+            if sa is not None and sb is not None:
+                anahtar = (min(sa, sb), max(sa, sb))
+                kural_ciftleri.setdefault(anahtar, []).append(c)
+
+    yeni_tutarsizliklar = []
+    tekillestirilen = 0
+    for c in ai_sonuc.get("tutarsizliklar") or []:
+        sa = c.get("ifade_a", {}).get("sira")
+        sb = c.get("ifade_b", {}).get("sira")
+        anahtar = (min(sa, sb), max(sa, sb)) if (sa is not None and sb is not None) else None
+        if anahtar and anahtar in kural_ciftleri:
+            tekillestirilen += 1
+            for kural_kart in kural_ciftleri[anahtar]:
+                kural_kart["ai_teyitli"] = True
+                if c.get("gerekce") and not kural_kart.get("ai_gerekce"):
+                    kural_kart["ai_gerekce"] = c["gerekce"]
+        else:
+            yeni_tutarsizliklar.append(c)
+
+    ai_sonuc["tutarsizliklar"] = yeni_tutarsizliklar
+    ai_sonuc["tekillestirilen_sayisi"] = tekillestirilen
+
+    kural_risk_harita = {r["sira"]: r for r in (riskler or []) if "sira" in r}
+    yeni_riskler = []
+    tekillestirilen_risk = 0
+    for r in ai_sonuc.get("riskler") or []:
+        sira = r.get("sira")
+        if sira in kural_risk_harita:
+            tekillestirilen_risk += 1
+            kural_risk_harita[sira]["ai_teyitli"] = True
+        else:
+            yeni_riskler.append(r)
+
+    ai_sonuc["riskler"] = yeni_riskler
+    ai_sonuc["tekillestirilen_risk_sayisi"] = tekillestirilen_risk
+
+
 def konusma_analiz_et(
     konusma,
     ai_acik=False,
@@ -60,6 +112,11 @@ def konusma_analiz_et(
     maske_sayac=None,
     uyarilar=None,
     atlanan=None,
+    ai_saglayici=None,
+    ai_model=None,
+    ai_url=None,
+    ai_min_guc="orta",
+    ai_cagirici=None,
 ):
     """Ayrıştırılmış konuşma listesini uçtan uca analiz edip yapılandırılmış sözlük döndürür."""
     orijinal_harita = {s["sira"]: s["cumle"] for s in konusma}
@@ -81,7 +138,19 @@ def konusma_analiz_et(
     ai_hata = None
     if ai_acik and konusma:
         try:
-            ai_sonuc = anlamsal_analiz(konusma)
+            ai_sonuc = anlamsal_analiz(
+                konusma,
+                model=ai_model,
+                cagirici=ai_cagirici,
+                min_guc=ai_min_guc,
+                saglayici=ai_saglayici,
+                yerel_url=ai_url,
+            )
+            _ai_bulgulari_tekillestir(tum, riskler, ai_sonuc)
+            yeni_bulgu_sayisi += ai_bulgulari_zenginlestir(
+                ai_sonuc.get("tutarsizliklar"),
+                onceki_id_kumesi=onceki_bulgu_idleri,
+            )
         except Exception as e:
             ai_hata = str(e)
 
@@ -134,6 +203,11 @@ def analiz_et(
     kisi_adlari=None,
     onceki_bulgu_idleri=None,
     notlar=None,
+    ai_saglayici=None,
+    ai_model=None,
+    ai_url=None,
+    ai_min_guc="orta",
+    ai_cagirici=None,
 ):
     """Ham metni (tutanak / ifade) analiz edip yapılandırılmış sözlük döndürür."""
     ham_metin = metin or ""
@@ -152,6 +226,11 @@ def analiz_et(
         notlar=notlar,
         maske_sayac=sayac,
         atlanan=atlanan,
+        ai_saglayici=ai_saglayici,
+        ai_model=ai_model,
+        ai_url=ai_url,
+        ai_min_guc=ai_min_guc,
+        ai_cagirici=ai_cagirici,
     )
 
 
@@ -162,6 +241,11 @@ def dosyalari_analiz_et(
     kisi_adlari=None,
     onceki_bulgu_idleri=None,
     notlar=None,
+    ai_saglayici=None,
+    ai_model=None,
+    ai_url=None,
+    ai_min_guc="orta",
+    ai_cagirici=None,
 ):
     """Bir veya birden fazla .txt / .docx / .udf dosyasını ortak boru hattıyla analiz eder."""
     temiz_adlar = kisi_adlari_coz(kisi_adlari)
@@ -188,4 +272,9 @@ def dosyalari_analiz_et(
         maske_sayac=sayac,
         uyarilar=uyarilar,
         atlanan=atlanan,
+        ai_saglayici=ai_saglayici,
+        ai_model=ai_model,
+        ai_url=ai_url,
+        ai_min_guc=ai_min_guc,
+        ai_cagirici=ai_cagirici,
     )

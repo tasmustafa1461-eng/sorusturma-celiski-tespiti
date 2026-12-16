@@ -12,16 +12,35 @@ tespit edilebilen aynı-konuşmacı anlamsal tutarsızlıklarını yakalar:
 import re
 from itertools import combinations
 
-from on_isleme import kucult
-from zaman import zaman_anahtari, zaman_kelimelerden
+from on_isleme import konusmaci_anahtari, konusmaci_temel_adi, kucult
+from zaman import zaman_anahtari, zaman_bul, zaman_esit
 
 _TIRNAK = re.compile(r"(?:(?<=\s)|^)[\"“”‘'«](.+?)[\"“”’'»](?=[\s.,!?;:]|$)")
 
-_ERKEN_CIKIS = re.compile(r"\b(?:işten|ofisten|okuldan|toplantıdan|mesaiden)\s+erken\s+(?:çıktım|ayrıldım)\b")
+_ERKEN_CIKIS = re.compile(r"\b(işten|ofisten|okuldan|toplantıdan|mesaiden)\s+erken\s+(?:çıktım|ayrıldım)\b")
 _SONUNA_KADAR = re.compile(
-    r"\b(?:mesai\s+(?:bitene|bitimine|sonuna)|kapanışa|sonuna)\s+kadar\s+"
-    r"(?:işteydim|ofisteydim|oradaydım|okuldaydım|çalıştım|kaldım|işte\s+kaldım|ofiste\s+kaldım)\b"
+    r"\b(mesai\s+(?:bitene|bitimine|sonuna)|kapanışa|sonuna)\s+kadar\s+"
+    r"(işteydim|ofisteydim|oradaydım|okuldaydım|çalıştım|kaldım|işte\s+kaldım|ofiste\s+kaldım)\b"
 )
+
+_ERKEN_YER_GRUP = {
+    "işten": "iş",
+    "ofisten": "iş",
+    "mesaiden": "iş",
+    "okuldan": "okul",
+    "toplantıdan": "toplantı",
+}
+
+
+def _sonuna_kadar_yer_grubu(m):
+    onek, yer = m.group(1), m.group(2)
+    if yer == "okuldaydım":
+        return "okul"
+    if yer in ("işteydim", "ofisteydim", "işte kaldım", "ofiste kaldım", "çalıştım"):
+        return "iş"
+    if onek.startswith("mesai"):
+        return "iş"
+    return None
 
 _BEN_SURUCU = re.compile(
     r"\b(?:arabayı|aracı)\s+ben\s+(?:kullanıyordum|sürüyordum|kullandım|sürdüm)\b"
@@ -93,6 +112,47 @@ _MESAJ_GONDERDIM = re.compile(
     r"(?:üzerinden\s+)?(?:yazdım|attım|gönderdim|yolladım|mesaj\s+(?:attım|gönderdim|yazdım))\b"
 )
 _MESAJ_ALICI = re.compile(r"\b(ona|sana|\[kişi(?:_\d+)?\]|[a-zçğıöşü]{3,}['’](?:ya|ye|a|e))\b")
+_MESAJ_ALICI_KESMESIZ = re.compile(r"\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:['’])?(?:ya|ye|a|e)\b")
+_MESAJ_ALICI_DISLA = {
+    "whatsapp", "telegram", "instagram", "messenger", "sms", "telefon", "numara",
+    "banka", "polis", "savcılık", "emniyet", "kafe", "okul", "ofis", "ev", "iş",
+    "market", "hastane", "restoran", "park", "dün", "bugün", "yarın", "sabah",
+    "akşam", "gece", "öğle", "saat", "ora", "bura", "şura", "kimse", "herkes",
+    "hiçbir", "başka", "diğer", "sonra", "önce", "fatura", "kira", "hesap", "kart",
+}
+
+_ODEME_KALEMLERI = [
+    ("elektrik_fatura", re.compile(r"\belektrik\s+fatura\w*\b")),
+    ("su_fatura", re.compile(r"\bsu\s+fatura\w*\b")),
+    ("dogalgaz_fatura", re.compile(r"\bdoğalgaz\s+fatura\w*\b")),
+    ("internet_fatura", re.compile(r"\binternet\s+fatura\w*\b")),
+    ("telefon_fatura", re.compile(r"\btelefon\s+fatura\w*\b")),
+    ("kira", re.compile(r"\bkira\w*\b")),
+    ("fatura", re.compile(r"\bfatura\w*\b")),
+    ("aidat", re.compile(r"\baidat\w*\b")),
+    ("borç", re.compile(r"\bbor[cç]\w*\b")),
+    ("taksit", re.compile(r"\btaksit\w*\b")),
+    ("vergi", re.compile(r"\bvergi\w*\b")),
+    ("ceza", re.compile(r"\bceza\w*\b")),
+    ("kapora", re.compile(r"\bkapora\w*\b")),
+    ("depozito", re.compile(r"\bdepozito\w*\b")),
+    ("komisyon", re.compile(r"\bkomisyon\w*\b")),
+    ("alışveriş", re.compile(r"\balışveriş\w*\b")),
+    ("market", re.compile(r"\bmarket\w*\b")),
+    ("bilet", re.compile(r"\bbilet\w*\b")),
+    ("yemek", re.compile(r"\byeme[kğ]\w*\b")),
+    ("yakıt", re.compile(r"\b(?:yakıt|benzin|mazot)\w*\b")),
+    ("sigorta", re.compile(r"\b(?:sigorta|kasko)\w*\b")),
+    ("kredi", re.compile(r"\bkredi\s+(?:taksit|bor[cç]|ödem)\w*\b")),
+    ("maaş", re.compile(r"\bmaaş\w*\b")),
+]
+
+
+def _odeme_kalemi(c_kucuk):
+    for ad, desen in _ODEME_KALEMLERI:
+        if desen.search(c_kucuk):
+            return ad
+    return None
 
 # 8. Ödeme yöntemi çelişkisi: elden nakit <-> banka havalesi / EFT / kart
 _ODEME_NAKIT = re.compile(
@@ -130,25 +190,38 @@ def _belge_turu_norm(ham):
     return _BELGE_NORM.get(ham, ham)
 
 
-def _mesaj_alici_uyumlu(ca, cb):
+def _mesaj_alicilari_cikar(c_kucuk, c_orij):
+    alicilar = set()
+    for m in _MESAJ_ALICI.findall(c_kucuk):
+        kok = re.split(r"['’]", m, maxsplit=1)[0]
+        if kok not in _MESAJ_ALICI_DISLA:
+            alicilar.add(kok)
+    for m in _MESAJ_ALICI_KESMESIZ.finditer(c_orij):
+        kok = kucult(m.group(1))
+        if len(kok) >= 3 and kok not in _MESAJ_ALICI_DISLA:
+            alicilar.add(kok)
+    return alicilar
+
+
+def _mesaj_alici_uyumlu(ca, cb, ma_orij="", mb_orij=""):
     """İki mesaj cümlesinde de belirli bir alıcı varsa farklı kişilere yazılmış olabilir."""
     if "kimseye" in ca or "kimseye" in cb:
         return True
-    aa = {re.split(r"['’]", m, maxsplit=1)[0] for m in _MESAJ_ALICI.findall(ca)}
-    ab = {re.split(r"['’]", m, maxsplit=1)[0] for m in _MESAJ_ALICI.findall(cb)}
+    aa = _mesaj_alicilari_cikar(ca, ma_orij)
+    ab = _mesaj_alicilari_cikar(cb, mb_orij)
     if aa and ab and not (aa & ab):
         return False
     return True
 
 
 def _zaman_celismiyor(c1, c2):
-    z1 = zaman_anahtari(zaman_kelimelerden(re.findall(r"[a-zçğıöşü0-9]+", c1)))
-    z2 = zaman_anahtari(zaman_kelimelerden(re.findall(r"[a-zçğıöşü0-9]+", c2)))
-    return z1 is None or z2 is None or z1 == z2
+    z1 = zaman_anahtari(zaman_bul(c1))
+    z2 = zaman_anahtari(zaman_bul(c2))
+    return z1 is None or z2 is None or zaman_esit(z1, z2)
 
 
 def _konusmaci_anahtari(ad):
-    return " ".join(kucult(ad or "").split())
+    return konusmaci_anahtari(ad)
 
 
 def _gecerli_surucu_adayi(aday):
@@ -186,7 +259,7 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
     adlar = {}
     for s in konusma:
         k = _konusmaci_anahtari(s["konusmaci"])
-        adlar.setdefault(k, s["konusmaci"])
+        adlar.setdefault(k, konusmaci_temel_adi(s["konusmaci"]))
         gruplar.setdefault(k, []).append(s)
 
     sonuc = []
@@ -222,11 +295,16 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
 
             if not a_dis and not b_dis:
                 # 1. Erken çıkış <-> sonuna kadar kalma
-                if (_ERKEN_CIKIS.search(ca) and _SONUNA_KADAR.search(cb)) or (
-                        _ERKEN_CIKIS.search(cb) and _SONUNA_KADAR.search(ca)):
-                    ekle(k_anahtar, sa, sb, "durum", "yüksek",
-                         "erken ayrılma beyanı ile mesai/süreç sonuna kadar kalma beyanı çelişiyor")
-                    continue
+                me1, ms1 = _ERKEN_CIKIS.search(ca), _SONUNA_KADAR.search(cb)
+                me2, ms2 = _ERKEN_CIKIS.search(cb), _SONUNA_KADAR.search(ca)
+                if (me1 and ms1) or (me2 and ms2):
+                    m_er, m_so = (me1, ms1) if (me1 and ms1) else (me2, ms2)
+                    y_er = _ERKEN_YER_GRUP.get(m_er.group(1))
+                    y_so = _sonuna_kadar_yer_grubu(m_so)
+                    if not (y_er and y_so and y_er != y_so):
+                        ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                             "erken ayrılma beyanı ile mesai/süreç sonuna kadar kalma beyanı çelişiyor")
+                        continue
 
                 # 2. Sürücü / direksiyon çakışması
                 if (_BEN_SURUCU.search(ca) and _baskasi_surucu_mu(mb_orij)) or (
@@ -268,7 +346,7 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
 
                 # 7. Mesaj atmadım <-> WhatsApp/SMS/DM üzerinden yazdım
                 if ((_MESAJ_INKAR.search(ca) and _MESAJ_GONDERDIM.search(cb)) or (
-                        _MESAJ_INKAR.search(cb) and _MESAJ_GONDERDIM.search(ca))) and _mesaj_alici_uyumlu(ca, cb):
+                        _MESAJ_INKAR.search(cb) and _MESAJ_GONDERDIM.search(ca))) and _mesaj_alici_uyumlu(ca, cb, ma_orij, mb_orij):
                     ekle(k_anahtar, sa, sb, "eylem", "yüksek",
                          "hiç mesaj atmadığı/yazışmadığı beyanı ile dijital mesaj gönderdiği beyanı çelişiyor")
                     continue
@@ -276,9 +354,12 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                 # 8. Elden nakit <-> banka havalesi / EFT / kart
                 if (_ODEME_NAKIT.search(ca) and _ODEME_BANKA.search(cb)) or (
                         _ODEME_NAKIT.search(cb) and _ODEME_BANKA.search(ca)):
-                    ekle(k_anahtar, sa, sb, "durum", "yüksek",
-                         "paranın elden/nakit verildiği beyanı ile banka havalesi/EFT veya kart ile ödendiği beyanı çelişiyor")
-                    continue
+                    kalem_a = _odeme_kalemi(ca)
+                    kalem_b = _odeme_kalemi(cb)
+                    if not (kalem_a and kalem_b and kalem_a != kalem_b):
+                        ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                             "paranın elden/nakit verildiği beyanı ile banka havalesi/EFT veya kart ile ödendiği beyanı çelişiyor")
+                        continue
 
                 # 9. Sözleşme/belge imza çelişkisi
                 mi1, mv1 = _IMZA_INKAR.search(ca), _IMZA_VAR.search(cb)

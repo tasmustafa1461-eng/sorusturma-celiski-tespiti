@@ -6,11 +6,14 @@ Seçenekler:
     --kisi "Ad1,Ad2"      Belirtilen kişi adlarını [KİŞİ] olarak maskeler
     --html rapor.html     Tek başına açılabilir HTML çalışma raporu kaydeder
     --json sonuc.json     Yapılandırılmış JSON analiz çıktısı kaydeder
-    --ai                  İsteğe bağlı Gemini anlamsal katman (yalnız kurgusal test)
+    --ai-yerel            Çevrimdışı yerel LLM (Ollama / OpenAI-uyumlu localhost — ağa çıkmaz)
+    --ai-model <ad>       Yerel model adı (ör. gemma3:4b, qwen2.5:7b)
+    --ai-url <url>        Yerel LLM adresi (varsayılan: http://127.0.0.1:11434)
+    --ai-min-guc <seviye> AI güç eşiği: yüksek | orta | düşük (varsayılan: orta)
 
 Desteklenen biçimler: .txt, .docx (Word), .udf (UYAP).
 Desteklenen roller: Şüpheli/Sanık, Görgü Tanığı/Tanık/Mağdur, Delil/Kamera/PTS/HTS/Kriminal.
---ai verilmediği sürece hiçbir şey bilgisayarın dışına gönderilmez.
+Araç %100 çevrimdışıdır; hiçbir metin bilgisayarın dışına gönderilmez (--ai-yerel yalnız localhost kullanır).
 """
 import json
 import os
@@ -36,12 +39,23 @@ def _bayrak_degeri(argv, bayrak):
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     maskesiz = "--maskesiz" in argv
-    ai_acik = "--ai" in argv
-    argv = [a for a in argv if a not in ("--maskesiz", "--ai")]
+    if "--ai" in argv:
+        sys.exit(
+            "Hata: Bulut '--ai' seçeneği çevrimdışı gizlilik sınırı gereği kaldırıldı. "
+            "Çevrimdışı yerel LLM için '--ai-yerel' kullanın."
+        )
+    ai_yerel = "--ai-yerel" in argv
+    ai_acik = ai_yerel
+    ai_saglayici = "yerel" if ai_yerel else None
+    argv = [a for a in argv if a not in ("--maskesiz", "--ai-yerel")]
 
     kisi_adlari, argv = _bayrak_degeri(argv, "--kisi")
     html_yol, argv = _bayrak_degeri(argv, "--html")
     json_yol, argv = _bayrak_degeri(argv, "--json")
+    ai_model, argv = _bayrak_degeri(argv, "--ai-model")
+    ai_url, argv = _bayrak_degeri(argv, "--ai-url")
+    ai_min_guc, argv = _bayrak_degeri(argv, "--ai-min-guc")
+    ai_min_guc = (ai_min_guc or "orta").strip().lower()
 
     if argv and argv[0] in ("-h", "--help", "/?"):
         print(__doc__)
@@ -59,6 +73,10 @@ def main(argv=None):
             maskele_acik=not maskesiz,
             ai_acik=ai_acik,
             kisi_adlari=kisi_adlari,
+            ai_saglayici=ai_saglayici,
+            ai_model=ai_model,
+            ai_url=ai_url,
+            ai_min_guc=ai_min_guc,
         )
     except (ValueError, OSError) as e:
         sys.exit(f"Hata: {e}")
@@ -160,22 +178,26 @@ def main(argv=None):
             print(f"      ↳ {ad}: \"{k}\"")
 
     if ai_acik:
-        print("\n=== YAPAY ZEKÂ (ANLAMSAL) ANALİZİ ===")
-        if maskesiz:
-            print("Uyarı: --maskesiz ve --ai birlikte kullanıldı; kişisel veriler maskelenmeden gönderiliyor.")
+        print("\n=== ÇEVRİMDIŞI YEREL LLM (ANLAMSAL) ANALİZİ ===")
+        print("Gizlilik: Yerel çevrimdışı mod aktif (yalnız localhost; veri bilgisayarın dışına çıkmaz).")
         if sonuc["ai_hata"]:
             print(f"Yapay zekâ katmanı çalıştırılamadı: {sonuc['ai_hata']}")
         elif sonuc["ai"]:
             ai_tut = sonuc["ai"]["tutarsizliklar"]
             ai_risk = sonuc["ai"]["riskler"]
-            print(f"Model: {sonuc['ai']['model']} | Olası tutarsızlık: {len(ai_tut)} | Riskli cümle: {len(ai_risk)}")
+            mod_etiket = "çevrimdışı/yerel" if sonuc["ai"].get("cevrimdisi") else "bulut"
+            tekil = sonuc["ai"].get("tekillestirilen_sayisi", 0)
+            tekil_not = f" | Kural motoruyla teyitli: {tekil}" if tekil else ""
+            print(f"Model: {sonuc['ai']['model']} ({mod_etiket}) | Yeni AI bulgusu: {len(ai_tut)}{tekil_not} | Riskli cümle: {len(ai_risk)}")
             if not ai_tut:
-                print("Anlamsal tutarsızlık bulunamadı.")
+                print("Kural motoruna ek anlamsal tutarsızlık bulunamadı.")
             for i, c in enumerate(ai_tut, 1):
                 print(f"\n{i}) {c['etiket'].upper()} | güç: {c['guc'].upper()}  [{c['konusmaci']}]")
                 print(f"   #{c['ifade_a']['sira']}: \"{c['ifade_a']['cumle']}\"")
                 print(f"   #{c['ifade_b']['sira']}: \"{c['ifade_b']['cumle']}\"")
                 print(f"   Gerekçe: {c['gerekce']}")
+                if c.get("takip_sorulari"):
+                    print(f"   Takip Sorusu: {c['takip_sorulari'][0]}")
             if ai_risk:
                 print(f"\n-- Anlamsal Riskli Kalıplar ({len(ai_risk)}) --")
                 for r in ai_risk:

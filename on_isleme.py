@@ -17,13 +17,36 @@ def katla(s):
     return kucult(s).replace("ı", "i")
 
 
+_IFADE_SURUM_RE = re.compile(
+    r"\s*(?:\(|-|–)?\s*(?:ön\s*ifade|ek\s*ifade|ilk\s*ifade|ikinci\s*ifade|\d+\.\s*ifade|ifade\s*\d+)\s*\)?\s*$",
+    re.IGNORECASE,
+)
+
+
+def konusmaci_temel_adi(ad):
+    """Konuşmacı etiketinden '(Ön İfade)' / '(Ek İfade)' gibi sürüm eklerini temizler."""
+    s = (ad or "").strip()
+    m = _IFADE_SURUM_RE.search(s)
+    if m:
+        temel = s[:m.start()].strip()
+        if temel:
+            return temel
+    return s
+
+
+def konusmaci_anahtari(ad):
+    """'Tanık', 'tanık', 'Şüpheli (Ön İfade)' ve 'Şüpheli (Ek İfade)' aynı temel kişidir."""
+    return " ".join(kucult(konusmaci_temel_adi(ad)).split())
+
+
 SATIR = re.compile(r"^\s*([^:\n]{1,40}?)\s*:\s*(.+?)\s*$")
 TOKEN = re.compile(r"(?:\[[a-zçğıöşüâîû0-9_-]+\]|[a-zçğıöşüâîû0-9]+)(?:['’][a-zçğıöşüâîû]+)?")
 
 # Bunlardan sonra gelen nokta cümle sonu değildir ("Dr. Ali geldi.").
 KISALTMALAR = {
     "dr", "prof", "doç", "doc", "yrd", "uzm", "op", "av", "sn", "bkz", "vb", "vs", "no", "nu",
-    "mah", "cad", "sok", "sk", "apt", "bşk", "müd", "alb", "yzb", "tğm", "ütğm", "bnb", "kur",
+    "mah", "mh", "cad", "cd", "sok", "sk", "blv", "bulv", "apt", "bşk", "müd", "md", "şb",
+    "alb", "yzb", "tğm", "ütğm", "bnb", "kur", "kom",
     "org", "gen", "st", "hz", "ord", "öğr", "gör", "arş", "ecz", "tel", "örn",
 }
 _SON = re.compile(r"[.!?…]+")

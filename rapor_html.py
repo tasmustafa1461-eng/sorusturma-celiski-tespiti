@@ -12,7 +12,7 @@ def _esc(deger):
     return html.escape(str(deger or ""), quote=True)
 
 
-def _kart_html(baslik, guc, konusmaci, a, b, gerekce, renk_sinif, sorular=None, not_kayit=None):
+def _kart_html(baslik, guc, konusmaci, a, b, gerekce, renk_sinif, sorular=None, not_kayit=None, ai_teyitli=False):
     a_etiket = f"#{a['sira']}" + (f" ({a['konusmaci']})" if a.get("konusmaci") else "")
     b_etiket = f"#{b['sira']}" + (f" ({b['konusmaci']})" if b.get("konusmaci") else "")
     guc_sinif = "guc-dusuk" if guc == "düşük" else ("guc-orta" if guc == "orta" else "guc-yuksek")
@@ -27,6 +27,8 @@ def _kart_html(baslik, guc, konusmaci, a, b, gerekce, renk_sinif, sorular=None, 
         if not_kayit.get("not"):
             not_html = f'<div class="inceleme-not"><b>Soruşturmacı Notu:</b> {_esc(not_kayit["not"])}</div>'
 
+    teyit_html = '<span class="ai-teyit-rozet">AI TEYİTLİ</span>' if ai_teyitli else ""
+
     soru_html = ""
     if sorular:
         maddeler = "".join(f"<li>{_esc(s)}</li>" for s in sorular)
@@ -36,7 +38,7 @@ def _kart_html(baslik, guc, konusmaci, a, b, gerekce, renk_sinif, sorular=None, 
         f'<div class="kart {renk_sinif}">'
         f'<div class="kart-ust"><span class="rozet">{_esc(baslik)}</span>'
         f'<span class="konusmaci">{_esc(konusmaci)}</span>'
-        f'{durum_html}'
+        f'{teyit_html}{durum_html}'
         f'<span class="guc {guc_sinif}">{_esc(guc.upper())}</span></div>'
         f'<div class="satir"><b>{_esc(a_etiket)}:</b> "{_esc(a["cumle"])}"</div>'
         f'<div class="satir"><b>{_esc(b_etiket)}:</b> "{_esc(b["cumle"])}"</div>'
@@ -69,6 +71,7 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
                     renk,
                     sorular=c.get("takip_sorulari"),
                     not_kayit=n_kayit,
+                    ai_teyitli=bool(c.get("ai_teyitli")),
                 )
             )
         bolumler.append(f"<h2>{_esc(ad)} ({len(liste)})</h2>" + "".join(kartlar))
@@ -157,13 +160,43 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
             f"<tbody>{r_satir}</tbody></table>"
         )
 
-    if sonuc.get("ai") and sonuc["ai"].get("tutarsizliklar"):
-        bolum_ekle(
-            f"Yapay Zekâ Anlamsal Bulguları ({sonuc['ai']['model']})",
-            sonuc["ai"]["tutarsizliklar"],
-            "YAPAY ZEKÂ BULGUSU",
-            "kart-ai",
+    if sonuc.get("ai_hata"):
+        bolumler.append(
+            '<h2>Yapay Zekâ Anlamsal Katmanı</h2>'
+            f'<div class="ai-hata"><b>Katman çalıştırılamadı:</b> {_esc(sonuc["ai_hata"])}</div>'
         )
+
+    ai_veri = sonuc.get("ai")
+    if ai_veri:
+        mod_etiket = "Çevrimdışı Yerel" if ai_veri.get("cevrimdisi") else "Bulut"
+        model_etiket = f"{ai_veri.get('model', '')} · {mod_etiket}"
+        if ai_veri.get("tutarsizliklar"):
+            bolum_ekle(
+                f"Yapay Zekâ Anlamsal Bulguları ({model_etiket})",
+                ai_veri["tutarsizliklar"],
+                "YAPAY ZEKÂ BULGUSU",
+                "kart-ai",
+            )
+        if ai_veri.get("tekillestirilen_sayisi"):
+            bolumler.append(
+                f'<div class="meta">Not: Yerel/anlamsal modelin kural motoruyla aynı çiftte teyit ettiği '
+                f'{ai_veri["tekillestirilen_sayisi"]} bulgu çift kart olmaması için yukarıdaki kural kartlarında '
+                f'"AI TEYİTLİ" olarak işaretlendi.</div>'
+            )
+        if ai_veri.get("riskler"):
+            ar_satir = "".join(
+                f"<tr><td>#{r['sira']}</td><td><b>{_esc(r['seviye'])}</b></td>"
+                f"<td>{_esc(r.get('kategori', 'Anlamsal risk'))}</td>"
+                f"<td>{_esc(r['konusmaci'])}</td><td>{_esc(r['cumle'])}</td>"
+                f"<td>{_esc(r.get('neden', ''))}</td></tr>"
+                for r in ai_veri["riskler"]
+            )
+            bolumler.append(
+                f"<h2>Yapay Zekâ Anlamsal Riskli Kalıplar ({len(ai_veri['riskler'])} · {_esc(model_etiket)})</h2>"
+                f"<table><thead><tr><th>Satır</th><th>Seviye</th><th>Kategori</th>"
+                f"<th>Konuşmacı</th><th>Cümle</th><th>Neden</th></tr></thead>"
+                f"<tbody>{ar_satir}</tbody></table>"
+            )
 
     maske_ozet = ", ".join(f"{k}={v}" for k, v in sonuc["maske_sayac"].items()) or "Yok"
     govde = "".join(bolumler) or "<p>Desteklenen kalıplarda olası çelişki bulunamadı.</p>"
@@ -205,6 +238,8 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
   .durum-onemli {{ background: #dc2626; color: #fff; }}
   .durum-incelendi {{ background: #16a34a; color: #fff; }}
   .durum-degil {{ background: #64748b; color: #fff; }}
+  .ai-teyit-rozet {{ font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: #0d9488; color: #fff; }}
+  .ai-hata {{ padding: 10px 12px; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; color: #991b1b; font-size: 13px; white-space: pre-wrap; }}
   .satir {{ margin: 4px 0; }}
   .gerekce {{ margin-top: 6px; font-size: 13px; color: #334155; }}
   .soru-kutu {{ margin-top: 8px; padding: 8px 10px; background: rgba(255,255,255,0.8); border: 1px dashed #94a3b8; border-radius: 6px; font-size: 13px; }}

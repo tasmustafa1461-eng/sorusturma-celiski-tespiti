@@ -11,9 +11,11 @@ import base64
 import json
 import os
 import sys
+import urllib.parse
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from anlamsal import yerel_modelleri_listele
 from boru_hatti import SURUM, UYARI_NOTU, analiz_et
 from on_isleme import docx_metin_oku, udf_metin_oku
 from rapor_html import html_rapor_olustur
@@ -62,10 +64,18 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
         self.wfile.write(veri_bytes)
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        parca = urllib.parse.urlparse(self.path)
+        yol = parca.path
+        if yol in ("/", "/index.html"):
             self._gonder(200, "text/html; charset=utf-8", ANA_SAYFA_HTML.encode("utf-8"))
-        elif self.path == "/api/saglik":
+        elif yol == "/api/saglik":
             veri = json.dumps({"durum": "ok", "surum": SURUM}, ensure_ascii=False).encode("utf-8")
+            self._gonder(200, "application/json; charset=utf-8", veri)
+        elif yol == "/api/yerel_llm":
+            sorgu = urllib.parse.parse_qs(parca.query)
+            hedef_url = (sorgu.get("url") or [None])[0]
+            bilgi = yerel_modelleri_listele(yerel_url=hedef_url or None)
+            veri = json.dumps(bilgi, ensure_ascii=False).encode("utf-8")
             self._gonder(200, "application/json; charset=utf-8", veri)
         else:
             self._gonder(404, "text/plain; charset=utf-8", b"Bulunamadi")
@@ -97,6 +107,10 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
                 kisi_adlari=istek.get("kisi_adlari"),
                 onceki_bulgu_idleri=istek.get("onceki_bulgu_idleri"),
                 notlar=notlar,
+                ai_saglayici=istek.get("ai_saglayici") or ("yerel" if istek.get("ai") else None),
+                ai_model=istek.get("ai_model") or None,
+                ai_url=istek.get("ai_url") or None,
+                ai_min_guc=istek.get("ai_min_guc") or "orta",
             )
         except Exception as e:
             self._gonder(400, "application/json; charset=utf-8", json.dumps({"hata": str(e)}, ensure_ascii=False).encode("utf-8"))
@@ -123,7 +137,8 @@ def sunucu_olustur(port=8765, deneme=20):
     son_hata = None
     for p in range(port, port + max(1, deneme)):
         try:
-            return YerelHTTPServer(("127.0.0.1", p), ArayuzIsleyici), p
+            srv = YerelHTTPServer(("127.0.0.1", p), ArayuzIsleyici)
+            return srv, srv.server_address[1]
         except OSError as e:
             son_hata = e
     raise son_hata

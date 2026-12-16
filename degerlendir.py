@@ -1,9 +1,12 @@
-"""Kural tabanlı sistemi etiketli veri setlerinde ölçer.
+"""Kural tabanlı sistemi (ve isteğe bağlı çevrimdışı yerel LLM hibrit katmanını) etiketli veri setlerinde ölçer.
 
 Kullanım:
-  python degerlendir.py                                   (iki ölçüm de, varsayılan dosyalar)
-  python degerlendir.py veri/celiski_veri_v1.csv          (yalnız çelişki ölçümü)
-  python degerlendir.py --risk veri/risk_veri_v1.csv      (yalnız risk ölçümü)
+  python degerlendir.py                                             (iki ölçüm de, varsayılan dosyalar)
+  python degerlendir.py veri/celiski_veri_v1.csv                    (yalnız kural motoru çelişki ölçümü)
+  python degerlendir.py veri/celiski_test_v5.csv --ai-yerel         (kural + yerel LLM hibrit ölçümü)
+  python degerlendir.py veri/celiski_test_v5.csv --ai-yerel --ai-model qwen2.5:7b --ai-min-guc orta
+  python degerlendir.py veri/celiski_test_v5.csv --ai-sadece        (yalnız yerel LLM ölçümü)
+  python degerlendir.py --risk veri/risk_veri_v1.csv                (yalnız risk ölçümü)
 
 Çelişki ölçümü. Sistem yalnızca 'tutarsızlık var / yok' der:
   etiket == 'celiski'             -> pozitif
@@ -18,6 +21,7 @@ import os
 import sys
 from collections import defaultdict
 
+from anlamsal import anlamsal_analiz
 from celiski import celiskileri_bul
 from risk import cumleyi_tara
 
@@ -32,12 +36,68 @@ def csv_oku(yol):
     return list(csv.DictReader(satirlar))
 
 
-def tahmin_et(c1, c2):
+def tahmin_et(
+    c1,
+    c2,
+    ai_yerel=False,
+    ai_sadece=False,
+    ai_model=None,
+    ai_url=None,
+    ai_min_guc="orta",
+    ai_cagirici=None,
+):
+    """Tek cümle çifti için çelişki tahmini döndürür.
+
+    Varsayılan çağrıda (kural motoru) `bool` döndürür; `ai_yerel` veya `ai_sadece`
+    açıldığında dahili kullanım için `_tahmin_ayrintili` ile katman bilgisi de üretilir.
+    """
+    var, _, _ = _tahmin_ayrintili(
+        c1,
+        c2,
+        ai_yerel=ai_yerel,
+        ai_sadece=ai_sadece,
+        ai_model=ai_model,
+        ai_url=ai_url,
+        ai_min_guc=ai_min_guc,
+        ai_cagirici=ai_cagirici,
+    )
+    return var
+
+
+def _tahmin_ayrintili(
+    c1,
+    c2,
+    ai_yerel=False,
+    ai_sadece=False,
+    ai_model=None,
+    ai_url=None,
+    ai_min_guc="orta",
+    ai_cagirici=None,
+):
+    """(tahmin: bool, kaynak: 'kural'|'ai'|'yok', hata: str|None) döndürür."""
     konusma = [
         {"sira": 1, "konusmaci": "K", "cumle": c1},
         {"sira": 2, "konusmaci": "K", "cumle": c2},
     ]
-    return len(celiskileri_bul(konusma)) > 0
+    if not ai_sadece and len(celiskileri_bul(konusma)) > 0:
+        return True, "kural", None
+    if ai_yerel or ai_sadece:
+        try:
+            sonuc = anlamsal_analiz(
+                konusma,
+                model=ai_model,
+                cagirici=ai_cagirici,
+                min_guc=ai_min_guc,
+                capraz_dahil=False,
+                saglayici="yerel",
+                yerel_url=ai_url,
+            )
+            if sonuc.get("tutarsizliklar"):
+                return True, "ai", None
+            return False, "yok", None
+        except Exception as e:
+            return False, "yok", str(e)
+    return False, "yok", None
 
 
 def oran(a, b):
@@ -50,14 +110,38 @@ def ikili_ozet(tp, fp, fn, tn):
     return oran(tp + tn, tp + fp + fn + tn), kesinlik, duyarlilik, f1
 
 
-def celiski_olc(yol, ayrintili=True):
+def celiski_olc(
+    yol,
+    ayrintili=True,
+    ai_yerel=False,
+    ai_sadece=False,
+    ai_model=None,
+    ai_url=None,
+    ai_min_guc="orta",
+    ai_cagirici=None,
+):
     satirlar = csv_oku(yol)
     tp = fp = tn = fn = 0
+    kural_tp = ai_tp = ai_fp = ai_hata_sayisi = 0
+    ilk_ai_hata = None
     kat = defaultdict(lambda: [0, 0, 0, 0])     # kategori -> [tp, fp, fn, tn]
     belirsiz = [0, 0]                           # [sistem 'var' dedi, toplam]
     hatalar = []
     for s in satirlar:
-        tahmin = tahmin_et(s["cumle_1"], s["cumle_2"])
+        tahmin, kaynak, hata = _tahmin_ayrintili(
+            s["cumle_1"],
+            s["cumle_2"],
+            ai_yerel=ai_yerel,
+            ai_sadece=ai_sadece,
+            ai_model=ai_model,
+            ai_url=ai_url,
+            ai_min_guc=ai_min_guc,
+            ai_cagirici=ai_cagirici,
+        )
+        if hata:
+            ai_hata_sayisi += 1
+            if ilk_ai_hata is None:
+                ilk_ai_hata = hata
         if s["etiket"] == "baglam_yetersiz":
             belirsiz[0] += tahmin
             belirsiz[1] += 1
@@ -66,8 +150,14 @@ def celiski_olc(yol, ayrintili=True):
         k = kat[s["kategori"]]
         if gercek and tahmin:
             tp += 1; k[0] += 1
+            if kaynak == "kural":
+                kural_tp += 1
+            elif kaynak == "ai":
+                ai_tp += 1
         elif not gercek and tahmin:
             fp += 1; k[1] += 1
+            if kaynak == "ai":
+                ai_fp += 1
             hatalar.append(("YANLIŞ ALARM", s))
         elif gercek and not tahmin:
             fn += 1; k[2] += 1
@@ -78,9 +168,11 @@ def celiski_olc(yol, ayrintili=True):
     n = tp + fp + fn + tn
     dogruluk, kesinlik, duyarlilik, f1 = ikili_ozet(tp, fp, fn, tn)
     cogunluk = oran(max(tp + fn, tn + fp), n)
-    komut = f"python degerlendir.py {os.path.relpath(yol, KLASOR) if os.path.isabs(yol) else yol}"
+    kip_ek = " --ai-sadece" if ai_sadece else (" --ai-yerel" if ai_yerel else "")
+    komut = f"python degerlendir.py {os.path.relpath(yol, KLASOR) if os.path.isabs(yol) else yol}{kip_ek}"
+    kip_ad = "YALNIZ YEREL LLM" if ai_sadece else ("HİBRİT: KURAL + YEREL LLM" if ai_yerel else "KURAL MOTORU")
 
-    print(f"=== ÇELİŞKİ ÖLÇÜMÜ ===   (komut: {komut})")
+    print(f"=== ÇELİŞKİ ÖLÇÜMÜ ({kip_ad}) ===   (komut: {komut})")
     print(f"Veri: {os.path.basename(yol)} | {len(satirlar)} çift | ikili skorda {n} çift "
           f"(çelişki: {tp + fn}, çelişki değil: {tn + fp}) | bağlam yetersiz: {belirsiz[1]}\n")
     print(f"Doğruluk   : {dogruluk:.1%}   (her zaman çoğunluk sınıfını diyen sistem: {cogunluk:.1%})")
@@ -88,6 +180,13 @@ def celiski_olc(yol, ayrintili=True):
     print(f"Duyarlılık : {duyarlilik:.1%}   (gerçek çelişkilerin kaçını yakaladı)")
     print(f"F1         : {f1:.1%}")
     print(f"\nKarışıklık: doğru yakalama={tp}, yanlış alarm={fp}, kaçırılan={fn}, doğru 'yok'={tn}")
+    if ai_yerel or ai_sadece:
+        print(
+            f"Katman katkısı: kural yakalama={kural_tp} | yerel LLM ek yakalama={ai_tp} "
+            f"| yerel LLM yanlış alarm={ai_fp} | AI eşiği={ai_min_guc} | AI hata={ai_hata_sayisi}"
+        )
+        if ilk_ai_hata:
+            print(f"İlk AI hatası: {ilk_ai_hata.splitlines()[0]}")
     print(f"Bağlam yetersiz ({belirsiz[1]} çift, skora girmez): sistem {belirsiz[0]} tanesinde 'var' dedi")
 
     print("\nKategori bazında:")
@@ -102,7 +201,17 @@ def celiski_olc(yol, ayrintili=True):
             print(f"  [{tur}] #{s['id']} ({s['kategori']}, etiket={s['etiket']})")
             print(f"      1: {s['cumle_1']}")
             print(f"      2: {s['cumle_2']}")
-    return {"tp": tp, "fp": fp, "fn": fn, "tn": tn, "belirsiz": belirsiz}
+    return {
+        "tp": tp,
+        "fp": fp,
+        "fn": fn,
+        "tn": tn,
+        "belirsiz": belirsiz,
+        "kural_tp": kural_tp,
+        "ai_tp": ai_tp,
+        "ai_fp": ai_fp,
+        "ai_hata_sayisi": ai_hata_sayisi,
+    }
 
 
 def risk_olc(yol, ayrintili=True):
@@ -135,17 +244,48 @@ def risk_olc(yol, ayrintili=True):
     return sonuc
 
 
-def main():
+def _bayrak_al(argv, bayrak):
+    if bayrak in argv:
+        idx = argv.index(bayrak)
+        if idx + 1 >= len(argv):
+            sys.exit(f"Hata: {bayrak} seçeneği bir değer gerektirir.")
+        return argv[idx + 1], argv[:idx] + argv[idx + 2:]
+    return None, argv
+
+
+def main(argv=None):
     os.chdir(KLASOR)
-    argv = sys.argv[1:]
-    if not argv:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in ("-h", "--help", "/?"):
+        print(__doc__)
+        return
+
+    ai_yerel = "--ai-yerel" in argv
+    ai_sadece = "--ai-sadece" in argv
+    risk_modu = "--risk" in argv
+    argv = [a for a in argv if a not in ("--ai-yerel", "--ai-sadece", "--risk")]
+
+    ai_model, argv = _bayrak_al(argv, "--ai-model")
+    ai_url, argv = _bayrak_al(argv, "--ai-url")
+    ai_min_guc, argv = _bayrak_al(argv, "--ai-min-guc")
+    ai_min_guc = (ai_min_guc or "orta").strip().lower()
+
+    if risk_modu:
+        risk_olc(argv[0] if argv else VARSAYILAN_RISK)
+    elif not argv and not (ai_yerel or ai_sadece):
         celiski_olc(VARSAYILAN_CELISKI)
         print()
         risk_olc(VARSAYILAN_RISK)
-    elif argv[0] == "--risk":
-        risk_olc(argv[1] if len(argv) > 1 else VARSAYILAN_RISK)
     else:
-        celiski_olc(argv[0])
+        hedef = argv[0] if argv else VARSAYILAN_CELISKI
+        celiski_olc(
+            hedef,
+            ai_yerel=ai_yerel,
+            ai_sadece=ai_sadece,
+            ai_model=ai_model,
+            ai_url=ai_url,
+            ai_min_guc=ai_min_guc,
+        )
     print("Not: Veri setleri küçüktür ve kuralları yazan kişi (yapay zekâ) tarafından etiketlenmiştir; "
           "ölçüm bağımsız değildir. Bir iki örnek yüzdeleri çok oynatır. Sonuçlar kesin başarı ölçüsü değildir.")
 

@@ -18,10 +18,29 @@ from on_isleme import dosya_oku, kucult
 IBAN = re.compile(r"\bTR\s?\d{2}(?:\s?\d{4}){5}\s?\d{2}\b", re.IGNORECASE)
 KART = re.compile(r"(?<!\d)(?:\d{4}[\s-]?){3}\d{4}(?!\d)")
 TCKN = re.compile(r"(?<!\d)[1-9]\d{10}(?!\d)")
-TELEFON = re.compile(r"(?<![\d+])(?:\+90[\s-]?|0)?\(?[2-5]\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)")
+TELEFON = re.compile(r"(?<![\d+])(?:\+90[\s-]?|0[\s-]?)?\(?[2-5]\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)")
 EPOSTA = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 # Türk araç plakası: 01-81 il kodu + 1-3 büyük harf + 2-4 rakam (örn. 34 ABC 123, 06 A 1234)
 PLAKA = re.compile(r"\b(?:0[1-9]|[1-7]\d|8[01])\s?[A-Z]{1,3}\s?\d{2,4}\b")
+_PLAKA_BIRIM_DISLA = {
+    "KG", "GR", "MG", "TON", "LT", "ML", "CL", "DL",
+    "CM", "MM", "KM", "DM", "MT", "M", "G", "L",
+    "TL", "KR", "USD", "EUR", "GBP", "CHF", "TRY",
+    "GB", "MB", "KB", "TB", "PB", "GHZ", "MHZ", "KHZ", "HZ",
+    "KW", "MW", "W", "V", "A", "MA", "MAH", "WH", "KWH",
+    "MP", "FPS", "DPI", "RPM", "BAR", "PSI", "CAL", "KCAL",
+    "NO", "NU", "KAT", "APT", "BLV", "CAD", "SOK",
+    "AY", "YIL", "GUN", "DK", "SN", "SA", "HFT",
+    "OCA", "SUB", "MAR", "NIS", "MAY", "HAZ", "TEM", "AGU", "EYL", "EKI", "KAS", "ARA",
+}
+
+
+def plaka_gecerli(ham):
+    """Ölçü birimi, para birimi veya kapasite ifadelerini ('20 KG 500', '34 TL 50', '16 GB 256') plaka sanmaz."""
+    m = re.search(r"[A-Z]{1,3}", ham)
+    if not m:
+        return False
+    return m.group(0) not in _PLAKA_BIRIM_DISLA
 # Açık adres parçası: büyük harfle başlayan "... Mahallesi ... Sokak/Cadde ... No: 12"
 ADRES = re.compile(
     r"\b(?:[A-ZÇĞİÖŞÜ][a-zçğıöşü0-9]+\s+){1,3}"
@@ -110,7 +129,7 @@ def maskele(metin, kisi_adlari=None, harita=None):
     degistir(KART, "KART", luhn_gecerli)
     degistir(TCKN, "TCKN", tckn_gecerli)
     degistir(TELEFON, "TELEFON")
-    degistir(PLAKA, "PLAKA")
+    degistir(PLAKA, "PLAKA", plaka_gecerli)
     degistir(ADRES, "ADRES")
     if kisi_adlari:
         temiz = sorted({a.strip() for a in kisi_adlari if a and len(a.strip()) >= 3}, key=len, reverse=True)

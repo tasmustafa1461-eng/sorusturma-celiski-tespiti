@@ -24,10 +24,14 @@ from on_isleme import kucult
 
 _KELIME = re.compile(r"[a-zçğıöşüâîû0-9]+")
 
-# İstek/emir biçimleri: söyleyin, söyler misiniz, söylemeniz (gerekiyor), göndermelisiniz ...
+# İstek/emir/koşul biçimleri: söyleyin, söyler misiniz, söylerseniz, söylemeniz (gerekiyor), göndermelisiniz ...
 # Olumsuz biçimler (söyleme, söylemeyin) bilerek DIŞARIDA: (?!m[ea](?:y|$))
-_ISTEK_EKI = r"(?!m[ea](?:y|$))(?:|y?in|y?iniz|y?un|y?unuz|y?in|r|ir|ur|er|ar|m[ea]n\w*|m[ea]li\w*|m[ea]m[iu]z|sene|sana)"
-_ISTEK_FIIL = r"(?:soyle|söyle|paylas|paylaş|ver|gonder|gönder|ilet|oku|yaz|gir|yolla|ode|öde|yatir|aktar|tikla|tıkla)"
+_ISTEK_EKI = (
+    r"(?!m[ea](?:y|$))"
+    r"(?:|y?in|y?iniz|y?un|y?unuz|r|ir|ur|er|ar|m[ea]n\w*|m[ea]li\w*|m[ea]m[iu]z|sene|sana|"
+    r"[aeıiuü]?rs[ae]n(?:[ıi]z)?|y?[ae]bilir\w*)"
+)
+_ISTEK_FIIL = r"(?:soyle|söyle|paylas|paylaş|ver|gonder|gönder|ilet|oku|yaz|gir|yolla|ode|öde|yatir|yatır|aktar|tikla|tıkla|teslim|teyit|dogrula|doğrula|onayla|al|indir|kur|cek|çek|birak|bırak)"
 ISTEK = _ISTEK_FIIL + _ISTEK_EKI
 OLUMSUZ_PAYLAS = r"(?:söyle|paylaş|ver|gönder|ilet|oku|anlat|bahset|yaz)m[ea]\w*"
 KIMLIK_BILGISI = r"(?:kod\w*|şifre\w*|parola\w*|pin\w*|kart\w*|cvv)"
@@ -38,51 +42,87 @@ KALIPLAR = {
     "Acele ettirme": ([
         (("acil|acilen",), 0),
         (("derhal",), 0),
-        (("son", "dakika"), 0),
-        (("vakit|zaman", "yok"), 0),
-        (("bugün", "içinde"), 0),
-        (("acele", "et|edin|ediniz|etmeniz\\w*|etmelisiniz|etmeli\\w*|eder misiniz"), 0),
+        (("son", "dakika\\w*"), 1),
+        (("vakit|zaman|vaktimiz|zamanımız", "yok|az"), 2),
+        (("bugün", "içinde", "(?:yap|öde|gönder|yatır|aktar|dönüş|işlem|onayla|tamamla|hallet|başvur|ver|ilet|teslim)\\w*"), 2),
+        (("bugün", "son", "gün"), 0),
+        (("(?:yarım|bir|on|beş|iki|üç|onbeş|yirmi|otuz|\\d+)", "(?:saat|dakika|dk)", "içinde", "(?:ödeme|dönüş|işlem|yap|gönder|yatır|aktar|onayla|ver)\\w*"), 2),
+        (("acele", "et|edin|ediniz|edelim|etmeniz\\w*|etmelisiniz|etmeli\\w*|eder"), 0),
         (("hemen|şimdi|çabuk|hızla|derhal", ISTEK), 2),
         (("hemen|şimdi|çabuk", "işlem", "yap\\w*"), 0),
+        (("hemen|şimdi", "(?:kredi|para|hesaba)", "(?:çek|aktar|gönder|yatır)\\w*"), 3),
     ], 2),
     "Gizlilik isteme": ([
-        (("kimseye|kimseyle", "(?:söyle|anlat|bahset)m[ea]\\w*"), 2),
+        (("kimseye|kimseyle", "(?:söyle|anlat|bahset|paylaş)m[ea]\\w*"), 2),
+        (("kimseye", "haber", "verme\\w*"), 1),
+        (("kimseye", "tek", "kelime", "etme\\w*"), 1),
+        (("kimseyi", "arama\\w*"), 1),
+        (("kimsenin", "bilmesine", "gerek", "yok"), 1),
         (("aramızda", "kalsın|kalmalı\\w*"), 0),
         (("sadece", "sen|siz", "bil\\w*"), 0),
         (("kimse", "duymasın|bilmesin|bilmemeli\\w*"), 0),
-        (("aile\\w*|eşin\\w*|eşiniz\\w*|banka\\w*|polis\\w*|çocuk\\w*", "(?:söyle|anlat|bahset)m[ea]\\w*"), 1),
+        (("aile\\w*|eşin\\w*|eşiniz\\w*|banka\\w*|polis\\w*|çocuk\\w*|görevli\\w*", "(?:söyle|anlat|bahset|paylaş|görüş|haber)m[ea]\\w*"), 3),
+        (("aile\\w*", "haber", "verme\\w*"), 1),
+        (("şubeye", "gitmenize", "gerek", "yok"), 1),
+        (("soruşturma", "gizli"), 1),
     ], 3),
     "Para/şifre/kod": ([
         (("iban|ibanı|ibanını|ibanınızı|ibanınız|ibanın",), 0),
         (("şifre\\w*",), 0),
         (("parola\\w*",), 0),
-        (("doğrulama|onay|güvenlik|sms|aktivasyon|tek", "kod\\w*"), 2),
+        (("doğrulama|onay|güvenlik|sms|aktivasyon|tek", "kod\\w*|numara\\w*|mesaj\\w*"), 2),
         (("kod\\w*", ISTEK + "|" + OLUMSUZ_PAYLAS), 2),
-        (("havale\\w*",), 0),
-        (("eft",), 0),
-        (("kart\\w*", "numara\\w*|bilgi\\w*|şifre\\w*"), 0),
+        (("(?:altı|üç|dört|on)", "(?:hane\\w*|rakam\\w*)", ISTEK), 3),
+        (("son", "üç", "rakam\\w*", ISTEK), 2),
+        (("ekrandaki", "numara\\w*|kod\\w*", ISTEK), 3),
+        (("havale\\w*|eft\\w*", "(?:yap|et|ed|gönder|yolla|at|ilet|çıkar|ol)(?!m[ea])\\w*"), 2),
+        (("(?:hemen|acil|acilen|derhal|hesaba|hesabına|hesabımıza|bana|bize)", "havale\\w*|eft\\w*"), 2),
+        (("havale\\w*|eft\\w*", "(?:lazım|gerekiyor|gerekir|şart|zorunda\\w*)"), 2),
+        (("kart\\w*", "numara\\w*|bilgi\\w*|şifre\\w*|limit\\w*"), 1),
+        (("kart\\w*", "son", "kullanma", "tarih\\w*"), 2),
+        (("kart\\w*", "arkasındaki", "(?:üç|son|numara|rakam|hane)\\w*"), 2),
         (("cvv",), 0),
-        (("para\\w*", "(?:gönder|yatır|aktar|yolla)(?!m[ea])\\w*"), 2),
+        (("para\\w*|birikim\\w*|altın\\w*|döviz\\w*", "(?:gönder|yatır|aktar|yolla|transfer|çek|çekip|teslim|bırak)(?!m[ea])\\w*"), 4),
+        (("güvenli|geçici", "hesap|hesaba|kasa", "(?:aktar|gönder|yatır|transfer|söylüyorum|al)\\w*"), 3),
+        (("kargo|vergi|işlem", "ücret\\w*|bedel\\w*", "(?:yatır|öde|gönder)\\w*"), 2),
         (("\\d+", "lira|tl|dolar|euro|avro", "(?:gönder|yatır|aktar|yolla|öde)(?!m[ea])\\w*"), 1),
+        (("uzaktan", "erişim", "uygulama\\w*|program\\w*"), 2),
+        (("destek", "uygulama\\w*", "kur\\w*|indir\\w*"), 2),
+        (("bağlantı", "numara\\w*|kod\\w*", ISTEK), 2),
+        (("ekranınızı", "paylaş\\w*"), 1),
+        (("link\\w*|bağlantı\\w*", "(?:tıkla|gir)\\w*", "bilgi\\w*"), 3),
+        (("giriş", "bilgi\\w*", "(?:teyit|yaz|gir|ver|paylaş)\\w*"), 2),
+        (("kimlik", "kart\\w*", "fotoğraf\\w*"), 4),
+        (("kurtarma", "kelime\\w*", ISTEK), 2),
     ], 3),
     "Korkutma": ([
         (("tutukla\\w*",), 0),
+        (("gözaltı\\w*",), 0),
+        (("yakalama", "karar\\w*"), 1),
         (("kapanacak\\w*|kapatılacak\\w*",), 0),
+        (("askıya", "alın\\w*"), 1),
+        (("hesabınız", "silin\\w*|kapan\\w*|bloke\\w*"), 2),
+        (("elektriğiniz|hattınız", "kesilecek\\w*"), 1),
         (("bloke\\w*",), 0),
         (("dava\\w*",), 0),
         (("icra|icraya|icrada|icradan|icralık",), 0),
         (("yakalan\\w*",), 0),
         (("haciz\\w*|haczedil\\w*",), 0),
         (("el", "kon\\w*|koy\\w*"), 0),
+        (("telefonu|hattı", "kapatma(?:yın|yınız)?"), 1),
+        (("kimliğiniz|adınız\\w*", "(?:suç\\w*|soruşturma\\w*|dosya\\w*|terör\\w*|kara)", "(?:kullanıl\\w*|karış\\w*|açıl\\w*|başlatıl\\w*|var)"), 3),
+        (("kara", "para", "soruşturma\\w*"), 2),
+        (("polis|emniyet|savcılık|savcılıktan|komiser|devlet", "(?:merkezinden|adına|arıyor\\w*|çalışıyor\\w*|memur\\w*|komiser\\w*)"), 3),
     ], 2),
     "Güven telkini": ([
         (("yemin\\w*",), 0),
-        (("kesinlikle",), 0),
+        (("kesinlikle", "güvenli|sorun|resmi|yasal|garanti|güvenin|güveniniz|merak|endişe\\w*"), 2),
         (("inan|inanın|inanınız",), 0),
-        (("bana", "güven\\w*"), 0),
+        (("bana|bize", "güven\\w*"), 1),
         (("güvenin|güveniniz",), 0),
         (("merak", "etmeyin|etmeyiniz|etme"), 0),
         (("endişelenmeyin|endişelenme",), 0),
+        (("banka", "müdür\\w*", "bilgi\\w*"), 4),
     ], 1),
 }
 MASKE = re.compile(r"\[(IBAN|KART|TCKN)(?:_\d+)?\]")
@@ -106,13 +146,14 @@ _ISTEK = _derle(ISTEK)
 _ASLA = _derle("asla|hiçbir|hiç")
 _SORMAZ = _derle("(?:sor|iste)m[ae]z\\w*|(?:sor|iste)mey\\w*")
 _SORMAZ_GENIS = _derle("(?:sor|iste)m[ae]z\\w*")      # v0.1.3: "istemez" tek başına yeter
+_TALEP_ETMEZ = (_derle("talep"), _derle("etm[ae]z\\w*"))
 _TUS = _derle("tuş\\w*|düğme\\w*|buton\\w*")
 
 # v0.1.2. Kendi eylemini anlatma: son kelime 1. kişi çekimli fiil ("gönderdim", "kullanmıyorum",
 # "ödedik", "yapacağım") ve cümlede karşıya hitap yok. Kalıplar konuşmacının karşısındakinden bir şey
 # istemesiyle ilgilidir; "EFT ile kirayı gönderdim" bir istek değildir. Güven telkini bu kuraldan muaf.
 _BIRINCI_KISI_FIIL = _derle(r"\w{2,}(?:[dt][ıuü][mk]|[ıuü]?yor(?:um|uz)|(?:acağ|eceğ)(?:ım|ız)|[ae]r[ıuü][mz]|m[ae]m|m[ae]y[ıi]z)")
-_HITAP = _derle(r"sen|siz|sana|size|seni|sizi|senin|sizin|\w*n[ıuü]z\w*|\w*m[ae]y[ıi]n\w*")
+_HITAP = _derle(r"sen|siz|sana|size|seni|sizi|senin|sizin|\w*n[ıuü]z\w*|\w+m[ae]y[ıi]n(?:[ıi]z)?")
 KENDI_EYLEMI_MUAF = {"Güven telkini"}
 
 
@@ -160,6 +201,7 @@ def _koruyucu_mu(ara):
         return False
     return (any(_KORUYUCU_FIIL.fullmatch(k) for k in ara)
             or any(_SORMAZ_GENIS.fullmatch(k) for k in ara)
+            or any(_TALEP_ETMEZ[0].fullmatch(ara[i]) and _TALEP_ETMEZ[1].fullmatch(ara[i + 1]) for i in range(len(ara) - 1))
             or (any(_ASLA.fullmatch(k) for k in ara) and any(_SORMAZ.fullmatch(k) for k in ara)))
 
 

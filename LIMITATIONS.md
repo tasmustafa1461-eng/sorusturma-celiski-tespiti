@@ -1,4 +1,4 @@
-# Sınırlar (LIMITATIONS — v2.0)
+# Sınırlar (LIMITATIONS — v2.0.6 + Çevrimdışı Yerel LLM)
 
 Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bilmek, ne yaptığını bilmek kadar önemlidir.
 
@@ -14,13 +14,21 @@ Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bil
 - **"Eşleşme gücü" bir olasılık değildir.** YÜKSEK, ORTA ve DÜŞÜK yalnız kuralın kaç koşulunun
   tuttuğunu gösterir. Kalibre edilmemiştir; yüzde olarak okunmamalıdır.
 
-## Teknik sınırlar (v2.0)
+## Teknik sınırlar (v2.0.6 + Çevrimdışı Yerel LLM)
 
-- **Serbest anlamı (açık dünya bilgisi) sınırlı görür.** Kural motoru eş anlamlı fiil/durum
-  listeleri, `anlam_kurallari.py` ve `bilgi_tabani.json` sembolik ön koşul tablosuyla
-  güçlendirilmiştir; ancak bu listelerde olmayan tamamen farklı ifadelerle kurulan örtük
-  çelişkiler çevrimdışı modda kaçabilir. İsteğe bağlı `--ai` katmanı yalnızca kurgusal
-  testler içindir; gerçek dosyalarda kapalı tutulmalıdır.
+- **Serbest anlamı (açık dünya bilgisi) kural motoru sınırlı görür.** Kural motoru eş anlamlı
+  fiil/durum listeleri, `anlam_kurallari.py` ve `bilgi_tabani.json` sembolik ön koşul tablosuyla
+  güçlendirilmiştir; ancak tamamen farklı ifadelerle kurulan örtük çelişkiler yalnızca kural
+  motoruyla kaçabilir.
+- **İsteğe bağlı çevrimdışı yerel LLM katmanı (`--ai-yerel`) sınırları:**
+  * Yalnızca bu bilgisayarda çalışan yerel sunuculara (`127.0.0.1`, `localhost`, `::1` — Ollama
+    veya LM Studio / llama-server) bağlanır; bulut sağlayıcılar gizlilik sınırı gereği kapalıdır.
+  * Küçük yerel modeller (ör. 4B parametre) zaman zaman zorlama bağlantılar veya yanlış alarmlar
+    üretebilir; bu nedenle varsayılan güç eşiği `min_guc="orta"` tutulur ve çıktılar insan
+    denetimine sunulur.
+  * Uzun tutanaklar örtüşmeli parçalara (`60` satır / `9000` karakter) bölünerek işlenir; çok uzak
+    iki parça arasındaki örtük çelişkiler (ör. 1. satır ile 150. satır arası) yerel LLM
+    parçalamasında kaçabilir (kural motoru tüm tutanağı birlikte taramaya devam eder).
 - **Morfolojik çözümleyici sözlüksüzdür.** Geniş zaman olumsuz, tek başına `-mış`, geçmiş,
   şimdiki, gelecek, `-malı/-meli` gereklilik ve yeterlilik ekleri desteklenir; ancak ulaçlar
   ("okuyup") ve ettirgen/edilgen dönüşümler ("yıkadım" / "yıkattım") hâlâ sınırlıdır.
@@ -43,16 +51,21 @@ Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bil
 ## Ölçümün sınırları
 
 - Kural tabanlı çelişki motoru v1–v5 kurgusal veri setlerinde **%100 kesinlik (0 yanlış alarm)**
-  korumaktadır (`v1` %100,0, `v2` %50,9, `v3` %64,9, `v4` %65,4, `v5` %66,7 duyarlılık).
-- Ancak bütün ölçüm verileri kurgusaldır ve veri setleriyle kuralların önemli bölümü aynı
-  geliştirme sürecinde üretilmiştir. **Gerçek soruşturma dosyalarındaki başarı henüz bağımsız
-  olarak ölçülmemiştir.**
+  korumaktadır (`v1` %100.0, `v2` %54.4, `v3` %70.2, `v4` %69.2, `v5` %70.6 duyarlılık; v2–v5
+  geliştirme sürecinde **görülmüş** setlerdir).
+- Çevrimdışı yerel LLM hibrit katmanının (`degerlendir.py --ai-yerel`) gerçek Türkçe modellerle
+  canlı kesinlik/duyarlılık ölçümü henüz tamamlanmamıştır; bu katman için doğrulanmış bir başarı
+  yüzdesi iddia edilmez.
+- Bütün ölçüm verileri kurgusaldır ve veri setleriyle kuralların önemli bölümü aynı geliştirme
+  sürecinde üretilmiştir. **Gerçek soruşturma dosyalarındaki başarı ve bağımsız görülmemiş yeni
+  veri seti (`v6`) henüz ölçülmemiştir.**
 
 ## Gizlilik
 
 - Depoda gerçek ifade, ad, IBAN, plaka veya telefon yoktur; eklenmemelidir.
-- Yerel web arayüzü (`arayuz.py`) yalnızca `127.0.0.1` üzerinde çalışır ve ağ bağlantısı kurmaz.
-  İsteğe bağlı yapay zekâ kutucuğu işaretlenmediği sürece hiçbir metin bilgisayarın dışına çıkmaz.
+- Yerel web arayüzü (`arayuz.py`) yalnızca `127.0.0.1` üzerinde çalışır ve dış ağ bağlantısı kurmaz.
+- Anlamsal yapay zekâ katmanı (`anlamsal.py`) yalnızca yerel geri döngü adreslerine (`127.0.0.1`,
+  `localhost`, `::1`) izin verir; dış ağ adresleri ve bulut sağlayıcılar kod düzeyinde reddedilir.
   Vaka `.json` dosyaları ve HTML raporlar yalnızca kullanıcının kendi bilgisayarına kaydedilir.
 
 ## Bilinçli olarak eklenmeyenler

@@ -16,11 +16,14 @@ ek kütüphane yok. Kaynak belge: `Celiski_ve_Risk_Tespiti_v0.1_ekler.pdf`.
   sayılar yazılır; her sayının yanında komutu bulunur.
 - **Gerçek kişisel veri yok (KVKK).** Depoya gerçek ad, IBAN, telefon, TC kimlik no eklenmez. Bütün
   veri kurgusaldır.
-- **Herkese açık bir "döküm yapıştır" sitesi yapılmaz.** Araç yerelde çalışır, ağa bağlanmaz.
+- **Herkese açık bir "döküm yapıştır" sitesi yapılmaz.** Araç %100 yerelde çalışır, dış ağa
+  bağlanmaz. İsteğe bağlı anlamsal katman (`--ai-yerel`) yalnızca yerel geri döngü adreslerine
+  (`127.0.0.1`, `localhost`, `::1`) bağlanır; bulut sağlayıcılar kodda kapalıdır.
 - **Yol haritasının sırası değiştirilmez** (aşağıda). Kullanıcı açıkça seçmedikçe araya iş sokulmaz.
 - **"Eşleşme gücü" (yüksek/orta/düşük) olasılık değildir;** yüzde olarak sunulmaz.
-- **Depo yereldir.** Şu an uzak depo (GitHub vb.) yok; push yapılmaz. Musti kendi özel deposunu
-  açarsa bu satır güncellenir. Depo hiçbir zaman herkese açık yapılmaz.
+- **Depo özeldir.** Uzak depo: Musti'nin özel GitHub deposu
+  (`https://github.com/tasmustafa1461-eng/sorusturma-celiski-tespiti.git`). Push yalnız Musti
+  onayıyla yapılır; depo hiçbir zaman herkese açık yapılmaz.
 - Proje Musti'nin bilgisayarında `C:\Users\MSİ\Projeler\celiski_projesi` klasöründedir. Notlar ve
   kararlar Obsidian kasasında (`Beynim/🏰 300-Projects/celiski-risk-tespiti/`), kod burada tutulur.
 
@@ -53,17 +56,18 @@ Türkçe çıktı için PowerShell'de `$env:PYTHONIOENCODING='utf-8'`, Git Bash'
 `PYTHONIOENCODING=utf-8` ayarlanır.
 
 ```
-python calistir.py [dosya] [--maskesiz]        # rapor (maskeleme varsayılan açık)
-python degerlendir.py                          # geliştirme setinde ölçüm (çelişki + risk)
-python degerlendir.py veri/celiski_test_v5.csv # bir çelişki setinde ölçüm
+python calistir.py [dosya] [--maskesiz] [--ai-yerel] [--ai-model gemma3:4b] [--ai-url ...] [--ai-min-guc orta]
+python arayuz.py [--port 8765] [--no-browser]               # yerel web çalışma tezgâhı (127.0.0.1)
+python degerlendir.py                                       # geliştirme setinde ölçüm (çelişki + risk)
+python degerlendir.py veri/celiski_test_v5.csv              # yalnız kural motoru ölçümü
+python degerlendir.py veri/celiski_test_v5.csv --ai-yerel   # kural + çevrimdışı yerel LLM hibrit ölçümü
 python degerlendir.py --risk veri/risk_test_v4.csv
-python -m unittest testler testler_ekler testler_kabul testler_v012 testler_kit testler_v013 testler_v014
-python kabul_denemesi.py                       # belge 7. bölüm tablosu (0 kırmızı beklenir)
-python rapor_olustur.py --pdf                  # rapor/Celiski_ve_Risk_Tespiti_v0.1.4.{html,pdf}
-python etiketleme_kiti.py olustur | karsilastir <csv>   # ikinci etiketleyici ve kappa
-python etiketleme_kiti.py paket                 # etiketleme/etiketleme_paketi.zip (ikinci kişiye)
-python etiketleme_kiti.py kontrol <csv>         # geri gelen yeni veriyi denetle (etiket, tekrar, kişisel veri)
-                                                # not: yalnız şablon başlığını kabul eder; id/kategori sütunlu iç setleri değil
+python -m unittest discover -p "testler*.py"                # tüm birim testleri
+python kabul_denemesi.py                                    # belge 7. bölüm tablosu (0 kırmızı beklenir)
+python rapor_olustur.py --pdf                               # sürüm raporu üretimi
+python etiketleme_kiti.py olustur | karsilastir <csv>       # ikinci etiketleyici ve kappa
+python etiketleme_kiti.py paket                             # etiketleme/etiketleme_paketi.zip (ikinci kişiye)
+python etiketleme_kiti.py kontrol <csv>                     # geri gelen yeni veriyi denetle
 ```
 
 Depo yerel git'tir (`core.autocrlf false`). Etiketler: `v0.1.1`, `v0.1.2`, `v0.1.3`, `v0.1.4`. PDF'ler ve zip gitignore'dadır.
@@ -72,13 +76,16 @@ Depo yerel git'tir (`core.autocrlf false`). Etiketler: `v0.1.1`, `v0.1.2`, `v0.1
 
 | Dosya | Görevi |
 |---|---|
-| `celiski.py` | İddia çıkarma ve olası tutarsızlık kuralları |
-| `morfoloji.py` | Sözlüksüz fiil çözümleyici ve kök anahtarı (v0.1.4) |
-| `zaman.py` | Zaman ifadeleri ve karşılaştırma anahtarı |
+| `celiski.py`, `anlam_kurallari.py`, `mantik.py`, `bilgi_tabani.json` | İddia çıkarma, çapraz/delil/tanık-şüpheli çelişkileri ve sembolik kurallar |
+| `morfoloji.py` | Sözlüksüz fiil çözümleyici ve kök anahtarı |
+| `zaman.py` | Zaman ifadeleri, göreli tarih sabitleme ve karşılaştırma anahtarı |
 | `risk.py` | Riskli kalıplar, koruyucu uyarı, kendi eylemi kuralı |
-| `on_isleme.py` | Dosya okuma (UTF-8 / cp1254), cümle bölme, kelimeler |
-| `calistir.py`, `cizelge.py`, `duzeltme.py`, `maskeleme.py` | Çıktı, zaman çizelgesi, düzeltme etiketi, maskeleme |
-| `degerlendir.py`, `kappa.py`, `etiketleme_kiti.py` | Ölçüm, etiketleyiciler arası uyum |
+| `anlamsal.py` | %100 çevrimdışı yerel LLM istemcisi (Ollama / OpenAI-uyumlu localhost, `num_ctx`, örtüşmeli parçalama) |
+| `boru_hatti.py`, `sorusturma_ek.py` | Ortak analiz boru hattı, kural↔AI tekilleştirme, zamir çözümleme, takip sorusu, ifade farkı, zaman boşluğu, varlık özeti |
+| `on_isleme.py` | Dosya okuma (`.txt` UTF-8/cp1254, `.docx`, UYAP `.udf`), cümle bölme |
+| `calistir.py`, `arayuz.py`, `web/index.html`, `rapor_html.py` | CLI, yerel `127.0.0.1` web arayüzü ve yazdırılabilir HTML rapor |
+| `cizelge.py`, `duzeltme.py`, `maskeleme.py` | Zaman çizelgesi, düzeltme etiketi, kişisel veri maskeleme |
+| `degerlendir.py`, `kappa.py`, `etiketleme_kiti.py` | Kural + `--ai-yerel` hibrit ölçüm, etiketleyiciler arası uyum |
 | `testler*.py`, `kabul_denemesi.py` | Birim ve kabul testleri |
 | `rapor_olustur.py` | Sürüm raporu (önceki sürümün sayılarını `olcumler/` kayıtlarından okur; `ONCEKI`) |
 | `veri/`, `olcumler/`, `rapor/`, `etiketleme/` | Veri, kayıtlı ölçüm çıktıları, raporlar, boş etiketleme sayfası |
@@ -148,30 +155,35 @@ Depo yerel git'tir (`core.autocrlf false`). Etiketler: `v0.1.1`, `v0.1.2`, `v0.1
 - v5'te kalan 2 zamansal hata morfoloji değil: bağlam kuralı ("erken uyudum" / "uyuyamadım") ve 4
   kelimelik bağlam penceresi. Ayrıntı: `olcumler/BULGULAR_v0.1.4.md`.
 
+### v2.0 – v2.0.6 + Çevrimdışı Yerel LLM (2026-12, kullanıcının seçimiyle araya girdi)
+
+- Soruşturma çalışma tezgâhı (`boru_hatti.py`, `arayuz.py`, `web/index.html`, `rapor_html.py`,
+  `sorusturma_ek.py`): `.docx` ve UYAP `.udf` okuma, Delil↔İfade / Tanık↔Şüpheli / Çapraz ifade
+  karşılaştırması, Ön↔Ek ifade farkı, zaman boşluğu, varlık özeti, zamir çözümleme, vaka kaydet/yükle.
+- Türkçe dil incelikleri (v2.0.4–v2.0.6): kural motoru görülmüş setlerde `v1` %100.0, `v2` %54.4,
+  `v3` %70.2, `v4` %69.2, `v5` %70.6 duyarlılığa ulaştı (tüm setlerde %100.0 kesinlik / 0 yanlış
+  alarm; **v2–v5 görülmüş setlerdir, bağımsız yeni ölçüm yerine geçmez**).
+- %100 çevrimdışı yerel LLM katmanı (`anlamsal.py`): saf Python (sıfır pip paketi), yalnız
+  loopback (`127.0.0.1` / `localhost` / `::1`), Ollama (`/api/chat`, dinamik `num_ctx`) ve
+  OpenAI-uyumlu yerel sunucular (`/v1/chat/completions`), örtüşmeli uzun tutanak parçalama,
+  kural↔AI çift kart tekilleştirme (`ai_teyitli`), AI kart kimliği/takip sorusu ve
+  `degerlendir.py --ai-yerel` hibrit ölçüm desteği. Bulut (`--ai` / Gemini) seçeneği gizlilik
+  sınırı gereği tamamen kaldırıldı.
+- **Canlı ölçüm notu:** Gerçek yerel Türkçe model (`gemma3:4b` / `qwen2.5:7b`) ile canlı hibrit
+  ölçüm henüz tamamlanmadı; yerel LLM için başarı yüzdesi iddia edilmez.
+
 ## Yapılacaklar (öncelik sırasıyla)
 
-1. **İkinci etiketleyici (v0.2'nin ön şartı).** Başka bir kişi `etiketleme/etiketleme_sayfasi.csv`
-   dosyasını yapay zekânın etiketlerini görmeden doldurur. `python etiketleme_kiti.py karsilastir
-   <csv>` ile Cohen's kappa hesaplanır. Kappa 0,6'nın altındaysa önce kılavuz düzeltilir. Bu adım
-   kullanıcıya bağlıdır; yapay zekâ yapamaz. Gönderilecek paket hazır: `python etiketleme_kiti.py
-   paket` (sayfa, kılavuz, yönerge, yeni veri şablonları).
-2. **Yeni veri (v0.2).** Başka kişilerden 150–300 yeni çelişki çifti ve risk cümlesi. Hem yeni
-   görülmemiş test seti, hem v0.3 için eğitim verisi olur. Veri kurgusal kalır. Gelen dosya önce
-   `python etiketleme_kiti.py kontrol <csv>` ile denetlenir; yapay zekâ gelen veriyi okuyup kural
-   ayarlamadan ÖNCE onu test seti olarak commit'ler.
-3. **Küçük kural düzeltmeleri** (v0.1.3'te yapıldı; kalanlar yeni test seti olmadan ölçülemez):
-   - koşul kipinde istek ("kodu söylerseniz") istek sayılmıyor;
-   - hitap deseni "gelmeyince"yi "söylemeyin" sanıyor (`risk._HITAP`);
-   - ay → gün kapsaması ("geçen ay" ⊇ "geçen ayın on beşi");
-   - yer ↔ eylem ("evden çıkmadım" / "eczaneye gittim").
-4. **Morfoloji sonrası küçük işler** (v0.1.4'te çözümleyici yapıldı; yeni test seti olmadan ölçülemez):
-   - bağlam penceresi 4 kelime; uzun nesne öbeğinde baştaki kelime düşüyor;
-   - olumlu taraftaki zarf ("erken uyudum") bağlamı farklı nesne sanılıyor;
-   - geniş zaman ("içerim"), tek başına -mış, ulaç ("okuyup") çözülmüyor.
-5. **v0.3: NumPy sınıflandırıcı.** Kelime sayılarına dayalı; önce risk (görülmemiş veride risk
-   duyarlılığı %28). Yeterli ve başkasının etiketlediği veri olmadan başlanmaz.
-6. **v0.4: NLI-TR / PyTorch.** Ön eğitimli model, kendi verisiyle ince ayar. Kaçırılan çelişkilerin
-   çoğu anlam gerektiriyor (v3'te anlamsal 28 çiftin 22'si kaçırılıyor).
+1. **Canlı yerel LLM hibrit ölçümü ve eşik kalibrasyonu.** Ollama üzerinde `gemma3:4b` / `qwen2.5:7b`
+   indirmesi tamamlandığında `python degerlendir.py veri/celiski_test_v5.csv --ai-yerel --ai-min-guc orta`
+   ile gerçek kesinlik/duyarlılık ve yanlış alarm sayısı ölçülür.
+2. **İkinci etiketleyici (bağımsız değerlendirmenin ön şartı).** Başka bir kişi
+   `etiketleme/etiketleme_sayfasi.csv` dosyasını doldurur; `python etiketleme_kiti.py karsilastir <csv>`
+   ile Cohen's kappa hesaplanır (hedef ≥ 0,6).
+3. **Yeni görülmemiş veri (v6 / v0.2).** Başka kişilerden 150–300 yeni kurgusal çelişki çifti ve
+   risk cümlesi. Gelen veri kural/prompt değiştirilmeden **önce** test seti olarak commit'lenir.
+4. **v0.3: NumPy sınıflandırıcı** ve **v0.4: NLI-TR / PyTorch** (yeterli bağımsız veri toplandıktan
+   sonra; kurallar gereği ölçülmemiş başarı iddia edilmez).
 
 Her yeni sürümde: README tabloları ve `rapor_olustur.py` güncellenir, ölçüm çıktıları
 `olcumler/vX_kurallari_<set>.txt` olarak kaydedilir, git etiketi atılır, temiz klonla yeniden

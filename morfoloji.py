@@ -34,8 +34,12 @@ _GENIS_OLUMLU = re.compile(
     r"([aeıiuü]?)r(ım|im|um|üm|sın|sin|sun|sün|ız|iz|uz|üz|sınız|siniz|sunuz|sünüz|lar|ler)$"
 )
 _GEREKLILIK = re.compile(r"m([ae])l([ıi])(yım|yim|sın|sin|yız|yiz|sınız|siniz|lar|ler)?$")
+_KOSUL_HIKAYE = re.compile(r"s([ae])yd([ıi])(m|n|k|nız|niz|lar|ler)?$")
+_KOSUL = re.compile(r"s([ae])(m|n|k|nız|niz|lar|ler)?$")
 _BILDIRME = re.compile(r"([dt])([ıiuü])r$")
 _BILDIRME_COGUL = re.compile(r"(lar|ler)([dt])([ıiuü])r$")
+_ZARF_MADAN = re.compile(r"m([ae])d\1n$")
+_ZARF_IP = re.compile(r"(y?)([ıiuü])p$")
 _KISI = {
     None: "3t", "m": "1t", "um": "1t", "ım": "1t", "im": "1t", "üm": "1t", "yım": "1t", "yim": "1t",
     "n": "2t", "sun": "2t", "sın": "2t", "sin": "2t", "sün": "2t",
@@ -56,6 +60,29 @@ ADLAR = {
     "duvarım", "kenarım", "kararım", "zararım", "baharım", "memurum", "doktorum",
     "müdürüm", "şoförüm", "yazarım", "komşum", "kardeşim",
 }
+_KOSUL_ADLAR = {
+    "masa", "kasa", "yasa", "tasa", "kısa", "arsa", "bursa", "hisse", "kase", "lise", "vize",
+    "masam", "kasam", "arsam", "hissem", "lisem", "kasem", "yasam",
+    "masan", "kasan", "arsan", "hissen", "lisen", "kasen", "yasan",
+    "masalar", "kasalar", "yasalar", "arsalar", "hisseler", "liseler", "kaseler",
+    "kimse", "herkese", "kimseye", "ise", "yoksa", "oysa", "neyse", "nasılsa",
+}
+_MADAN_ADLAR = {
+    "sinemadan", "firmadan", "elmadan", "sarmadan", "dolmadan", "kremadan", "düğmeden",
+    "çizmeden", "şemadan", "temadan", "travmadan", "komadan", "romadan", "cumadan", "dramadan",
+    "armadan", "hurmadan", "lokmadan", "basmadan", "yazmadan", "kıymadan",
+}
+_IP_ADLAR = {
+    "kalıp", "tabip", "garip", "nasip", "sahip", "rakip", "ekip", "takip", "tertip",
+    "kayıp", "ayıp", "katip", "hatip", "talip", "galip", "cazip", "acayip", "muhip",
+    "grup", "kulüp", "tüp", "küp", "tip", "kip", "çip", "dip",
+}
+_EDILGEN_ISTISNA = {
+    "bulun", "katıl", "ayrıl", "kullan", "davran", "inan", "dayan", "uyan", "uzan",
+    "sığın", "yakalan", "saklan", "dokun", "bakın", "geçin", "sevin", "üzül", "yorul",
+    "bayıl", "kırıl", "dökül", "bozul", "çözül", "takıl", "sarıl",
+}
+_EDILGEN_EKLER = ("an", "en", "ın", "in", "un", "ün", "ıl", "il", "ul", "ül", "n", "l")
 DISLA = {"değil", "yok", "var"}          # "değildim, yoktum, vardı": yer/varlık bildirir
 TEK_HARF = {"y", "d"}                     # "yiyor" (ye), "diyor" (de)
 
@@ -122,7 +149,47 @@ def cozumle(token):
             ic = cozumle(on_kok)
             if ic and ic["kisi"] == "3t" and ic["zaman"] in ("geçmiş", "şimdiki", "gelecek", "gereklilik"):
                 return ic
-    for ad in ("şimdiki", "gelecek", "gereklilik", "geçmiş", "mış", "geniş_olumsuz", "geniş_olumlu"):
+    for ad in ("şimdiki", "gelecek", "gereklilik", "koşul_hikaye", "koşul", "geçmiş", "mış", "geniş_olumsuz", "geniş_olumlu"):
+        if ad == "koşul_hikaye":
+            if token in _KOSUL_ADLAR:
+                continue
+            m = _KOSUL_HIKAYE.search(token)
+            if not m or m.start() < 2:
+                continue
+            kalan = token[:m.start()]
+            ek_a, ek_i, kisi_eki = m.group(1), m.group(2), m.group(3)
+            if (ek_a == "a") != (ek_i == "ı"):
+                continue
+            if kisi_eki and ((ek_a == "a" and kisi_eki in ("niz", "ler")) or (ek_a == "e" and kisi_eki in ("nız", "lar"))):
+                continue
+            u = _son_unlu(kalan)
+            if u is None or _ikili(u) != ek_a:
+                continue
+            govde, olumlu = _olumsuz_soy(kalan, False)
+            if not _gecerli_govde(govde, kalan, "koşul"):
+                continue
+            return {"anahtar": anahtar(govde), "olumlu": olumlu, "zaman": "koşul", "kisi": _KISI[kisi_eki]}
+        if ad == "koşul":
+            if token in _KOSUL_ADLAR:
+                continue
+            m = _KOSUL.search(token)
+            if not m or m.start() < 2:
+                continue
+            kalan = token[:m.start()]
+            ek_a, kisi_eki = m.group(1), m.group(2)
+            # Kişi ekisiz "-sa/-se" yönelme eki almış "-s" bitimli isimlerle ("ofis-e", "polis-e", "adres-e", "servis-e")
+            # karışabilir: ünlüyle biten kökte yalnızca olumsuz "-ma/-me" veya bilinen fiil gövdelerini kabul et.
+            if kisi_eki is None and kalan[-1] in UNLU and not kalan.endswith(("ma", "me")):
+                continue
+            if kisi_eki and ((ek_a == "a" and kisi_eki in ("niz", "ler")) or (ek_a == "e" and kisi_eki in ("nız", "lar"))):
+                continue
+            u = _son_unlu(kalan)
+            if u is None or _ikili(u) != ek_a:
+                continue
+            govde, olumlu = _olumsuz_soy(kalan, False)
+            if not _gecerli_govde(govde, kalan, "koşul"):
+                continue
+            return {"anahtar": anahtar(govde), "olumlu": olumlu, "zaman": "koşul", "kisi": _KISI[kisi_eki]}
         if ad == "gereklilik":
             m = _GEREKLILIK.search(token)
             if not m or m.start() < 2:
@@ -278,3 +345,43 @@ def _gecerli_govde(govde, kalan, ad):
     if ad == "geçmiş" and govde.endswith("y") and sum(h in UNLU for h in govde) > 1:
         return False
     return True
+
+
+def zarf_fiil_cozumle(token):
+    """Zarf-fiilleri (ulaç) çözümler:
+    - '-madan/-meden' (olumsuz): 'okumadan' -> {'anahtar': 'ok', 'olumlu': False, 'tur': 'madan'}
+    - '-(y)ıp/-(y)ip/-(y)up/-(y)üp' (olumlu): 'imzalayıp' -> {'anahtar': 'imzal', 'olumlu': True, 'tur': 'ip'}"""
+    if not token or len(token) < 4 or token in ADLAR:
+        return None
+    if token not in _MADAN_ADLAR:
+        m = _ZARF_MADAN.search(token)
+        if m and m.start() >= 2:
+            govde = token[:m.start()]
+            u = _son_unlu(govde)
+            if u is not None and _ikili(u) == m.group(1) and _gecerli_govde(govde, govde, "zarf"):
+                return {"anahtar": anahtar(govde), "olumlu": False, "tur": "madan"}
+    if token not in _IP_ADLAR:
+        m = _ZARF_IP.search(token)
+        if m and m.start() >= 2:
+            govde = token[:m.start()]
+            y_var, ek_u = bool(m.group(1)), m.group(2)
+            if y_var != (govde[-1] in UNLU):
+                return None
+            u = govde[-1] if y_var else _son_unlu(govde)
+            if u is not None and _DORTLU[u] == ek_u and _gecerli_govde(govde, govde, "zarf"):
+                return {"anahtar": anahtar(govde), "olumlu": True, "tur": "ip"}
+    return None
+
+
+def edilgen_etken_eslesir(k1, k2):
+    """İki fiil anahtarı biri diğerinin edilgen biçimi mi? ('imzalan' <-> 'imzal', 'öden' <-> 'öd', 'veril' <-> 'ver')."""
+    if not k1 or not k2 or k1 == k2:
+        return False
+    for edilgen, etken in ((k1, k2), (k2, k1)):
+        if edilgen in _EDILGEN_ISTISNA or len(edilgen) <= len(etken) or len(etken) < 2:
+            continue
+        if edilgen.startswith(etken):
+            ek = edilgen[len(etken):]
+            if ek in _EDILGEN_EKLER:
+                return True
+    return False

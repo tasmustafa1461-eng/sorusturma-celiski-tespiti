@@ -6,6 +6,7 @@
       "desen": "(\\d+(?:[.,]\\d+)?)\\s*(?:derece|°c|°)",
       "operator": ">=",
       "esik": 20,
+      "haric_baglam": ["ateş", "vücut", "hasta", "fırın", "su", "çay", "kahve", "yemek", "açı", "eğim", "miyop", "gözlük"],
       "etki": {"kar": false},
       "gerekce": "{deger} derece sıcaklıkta karlı ortam oluşamaz"
     },
@@ -14,6 +15,7 @@
       "desen": "(-\\d+|0)\\s*(?:derece|°c|°)",
       "operator": "<=",
       "esik": 0,
+      "haric_baglam": ["ateş", "vücut", "açı", "eğim", "miyop", "gözlük"],
       "etki": {"hava_sicak": false},
       "gerekce": "{deger} derece sıcaklıkta sıcak hava olamaz"
     }
@@ -106,6 +108,9 @@
       "kosul": "elektrik",
       "beklenen": true,
       "eylemler": ["televizyon", "fırın", "çamaşır makinesi", "bulaşık makinesi", "ütü", "elektrikli süpürge", "klima", "asansör", "mikrodalga"],
+      "eylem_haric": {
+        "fırın": ["fırından ekmek", "fırından simit", "fırından pide", "fırından poğaça", "ekmek fırın", "taş fırın", "odun fırın", "fırına git", "fırına uğra", "fırından al"]
+      },
       "aciklama": "elektrik gerektiren cihaz/etkinlik"
     },
     {
@@ -123,7 +128,13 @@
     {
       "kosul": "telefon_acik",
       "beklenen": true,
-      "eylemler": ["telefonumdan ara", "telefondan ara", "telefonla ara", "mesaj attım", "mesaj gönderdim", "telefonla konuş", "konum attım", "konum gönderdim", "whatsapp", "sms", "telegram"],
+      "eylemler": [
+        "telefonumdan ara", "telefondan ara", "telefonla ara", "telefonla konuş", "telefonda konuş",
+        "telefon aç", "arama yap", "mesaj attım", "mesaj gönderdim", "mesaj at", "mesaj gönder", "mesaj yaz",
+        "konum attım", "konum gönderdim", "whatsapp", "sms", "telegram",
+        "eşimi ara", "eşini ara", "annemi ara", "babamı ara", "kardeşimi ara", "oğlumu ara", "kızımı ara",
+        "arkadaşımı ara", "avukatımı ara", "polisi ara", "ambulansı ara", "112'yi ara", "155'i ara"
+      ],
       "aciklama": "açık telefon gerektiren eylem"
     },
     {
@@ -141,7 +152,15 @@
     {
       "kosul": "gorus_net",
       "beklenen": true,
-      "eylemler": ["yüzünü net gör", "plakasını net gör", "plakasını oku", "yüzünü açıkça gör"],
+      "eylemler": [
+        "yüzünü net gör", "plakasını net gör", "plakasını oku", "yüzünü açıkça gör",
+        "yüzünü gör", "yüzünü seç", "yüzünü tanı", "yüzünü teşhis", "eşkalini gör", "plakasını gör",
+        "net olarak gör", "net bir şekilde gör", "açıkça gör", "açıkça seç",
+        "rengini gör", "rengini seç", "metre öteden", "metreden gör", "metreden seç", "metreden tanı"
+      ],
+      "eylem_haric": {
+        "metre öteden": ["duydum", "duymuş", "ses", "bağır"]
+      },
       "aciklama": "net görüş gerektiren tanıklık"
     },
     {

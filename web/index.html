@@ -45,6 +45,7 @@
   .kart-ust { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
   .rozet { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: #1e293b; color: #fff; }
   .yeni-rozet { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #16a34a; color: #fff; }
+  .ai-teyit-rozet { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #0d9488; color: #fff; }
   .guc { margin-left: auto; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
   .guc-yuksek { background: #fee2e2; color: #991b1b; }
   .guc-orta { background: #fef3c7; color: #92400e; }
@@ -105,7 +106,20 @@
       <button class="gizli" id="btnKopyala">Özeti Kopyala</button>
       <button id="btnTemizle">Temizle</button>
       <label class="secenek"><input type="checkbox" id="chkMaskele" checked> Kişisel verileri maskele (TCKN, IBAN, Plaka, Adres, Kişi)</label>
-      <label class="secenek"><input type="checkbox" id="chkAi"> Yapay Zekâ katmanı (yalnız kurgusal test)</label>
+      <label class="secenek"><input type="checkbox" id="chkAi"> Çevrimdışı Yerel LLM katmanı</label>
+      <select id="selAiSaglayici" class="gizli" title="Yerel LLM protokolü (yalnız localhost)">
+        <option value="yerel" selected>Otomatik (Ollama / OpenAI-uyumlu)</option>
+        <option value="ollama">Ollama (/api/chat)</option>
+        <option value="openai_uyumlu">LM Studio / OpenAI-uyumlu (/v1)</option>
+      </select>
+      <input id="inpAiUrl" class="gizli" type="text" placeholder="Adres (varsayılan: http://127.0.0.1:11434)" style="width:230px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" title="Yalnız yerel adresler (ör. Ollama 127.0.0.1:11434 veya LM Studio http://127.0.0.1:1234/v1)">
+      <input id="inpAiModel" class="gizli" type="text" placeholder="Model (ör. gemma3:4b)" style="width:170px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" title="Boş bırakılırsa yüklü Türkçe model otomatik seçilir">
+      <select id="selAiMinGuc" class="gizli" title="AI minimum güç eşiği">
+        <option value="orta" selected>AI Eşik: Orta+</option>
+        <option value="yüksek">AI Eşik: Yalnız Yüksek</option>
+        <option value="düşük">AI Eşik: Tümü (Düşük+)</option>
+      </select>
+      <span id="yerelLlmDurum" class="gizli" style="font-size:12px;color:#475569;"></span>
     </div>
     <div id="hataAlani" class="hata-banner gizli"></div>
     <div id="bilgiAlani" class="bilgi-banner gizli"></div>
@@ -155,6 +169,9 @@ function tumBulguIdleri(s) {
   const idler = [];
   for (const k of ['delil_ifade', 'tanik_supheli', 'capraz', 'kendi_ici']) {
     for (const c of (s[k] || [])) { if (c.kart_id) idler.push(c.kart_id); }
+  }
+  if (s.ai && Array.isArray(s.ai.tutarsizliklar)) {
+    for (const c of s.ai.tutarsizliklar) { if (c.kart_id) idler.push(c.kart_id); }
   }
   return idler;
 }
@@ -223,6 +240,10 @@ document.getElementById('btnVakaKaydet').onclick = () => {
     metin: document.getElementById('metin').value,
     maskele: document.getElementById('chkMaskele').checked,
     ai: document.getElementById('chkAi').checked,
+    ai_saglayici: document.getElementById('selAiSaglayici').value,
+    ai_url: document.getElementById('inpAiUrl').value.trim(),
+    ai_model: document.getElementById('inpAiModel').value.trim(),
+    ai_min_guc: document.getElementById('selAiMinGuc').value,
     notlar: vakaNotlar,
     onceki_bulgu_idleri: sonSonuc ? tumBulguIdleri(sonSonuc) : oncekiBulguIdleri,
   };
@@ -247,6 +268,11 @@ document.getElementById('vakaYukle').onchange = async (e) => {
     document.getElementById('metin').value = paket.metin || '';
     if (typeof paket.maskele === 'boolean') document.getElementById('chkMaskele').checked = paket.maskele;
     if (typeof paket.ai === 'boolean') document.getElementById('chkAi').checked = paket.ai;
+    if (paket.ai_saglayici) document.getElementById('selAiSaglayici').value = paket.ai_saglayici;
+    if (paket.ai_url) document.getElementById('inpAiUrl').value = paket.ai_url;
+    if (paket.ai_model) document.getElementById('inpAiModel').value = paket.ai_model;
+    if (paket.ai_min_guc) document.getElementById('selAiMinGuc').value = paket.ai_min_guc;
+    aiAyarlariGuncelle();
     vakaNotlar = paket.notlar || {};
     oncekiBulguIdleri = Array.isArray(paket.onceki_bulgu_idleri) ? paket.onceki_bulgu_idleri : [];
     e.target.value = '';
@@ -308,6 +334,7 @@ function kartHtml(baslik, c, sinif) {
   const nk = vakaNotlar[kid] || { durum: '', not: '' };
   const soluk = nk.durum === 'degil' ? ' soluk' : '';
   const yeniHtml = c.yeni_mi ? '<span class="yeni-rozet">YENİ</span>' : '';
+  const teyitHtml = c.ai_teyitli ? '<span class="ai-teyit-rozet">AI TEYİTLİ</span>' : '';
 
   let soruHtml = '';
   if (c.takip_sorulari && c.takip_sorulari.length) {
@@ -323,7 +350,7 @@ function kartHtml(baslik, c, sinif) {
   </div>` : '';
 
   return `<div class="kart ${sinif}${soluk}">
-    <div class="kart-ust"><span class="rozet">${esc(baslik)}</span><b>${esc(c.konusmaci)}</b>${yeniHtml}<span class="guc ${gSinif}">${esc(guc.toUpperCase())}</span></div>
+    <div class="kart-ust"><span class="rozet">${esc(baslik)}</span><b>${esc(c.konusmaci)}</b>${teyitHtml}${yeniHtml}<span class="guc ${gSinif}">${esc(guc.toUpperCase())}</span></div>
     <div class="satir"><b>${esc(aEt)}:</b> "${esc(a.cumle)}"</div>
     <div class="satir"><b>${esc(bEt)}:</b> "${esc(b.cumle)}"</div>
     <div class="gerekce"><b>Gerekçe:</b> ${esc(c.gerekce)}</div>
@@ -444,10 +471,22 @@ function renderSonuc(s) {
     for (const r of s.riskler) out += `<tr><td>#${r.sira}</td><td><b>${esc(r.seviye)}</b></td><td>${esc(r.konusmaci)}</td><td>${esc(r.cumle)}</td></tr>`;
     out += `</tbody></table>`;
   }
-  if (s.ai_hata) out += `<h2>Yapay Zekâ Katmanı</h2><p style="color:#b91c1c;">Çalıştırılamadı: ${esc(s.ai_hata)}</p>`;
-  if (s.ai && s.ai.tutarsizliklar && s.ai.tutarsizliklar.length) {
-    out += `<h2>Yapay Zekâ Anlamsal Bulguları (${esc(s.ai.model)})</h2>`;
-    for (const c of s.ai.tutarsizliklar) out += kartHtml(c.etiket || 'AI BULGU', c, 'kart-ai');
+  if (s.ai_hata) out += `<h2>Yapay Zekâ Katmanı</h2><p style="color:#b91c1c;white-space:pre-wrap;">Çalıştırılamadı: ${esc(s.ai_hata)}</p>`;
+  if (s.ai) {
+    const modEtiket = s.ai.cevrimdisi ? 'Çevrimdışı Yerel' : 'Bulut';
+    const aiTut = (s.ai.tutarsizliklar || []).filter(filtreUygunMu);
+    if (aiTut.length) {
+      out += `<h2>Yapay Zekâ Anlamsal Bulguları (${esc(s.ai.model)} · ${modEtiket}) (${aiTut.length}${aiTut.length !== s.ai.tutarsizliklar.length ? ' / ' + s.ai.tutarsizliklar.length : ''})</h2>`;
+      for (const c of aiTut) out += kartHtml((c.etiket || 'AI BULGU').toUpperCase(), c, 'kart-ai');
+    }
+    if (s.ai.tekillestirilen_sayisi) {
+      out += `<div style="font-size:12px;color:#475569;margin-top:6px;">Not: Yerel/anlamsal modelin kural motoruyla aynı çiftte teyit ettiği ${s.ai.tekillestirilen_sayisi} bulgu çift kart olmaması için yukarıdaki kural kartlarında "AI TEYİTLİ" olarak işaretlendi.</div>`;
+    }
+    if (s.ai.riskler && s.ai.riskler.length) {
+      out += `<h2>Yapay Zekâ Anlamsal Riskli Kalıplar (${s.ai.riskler.length} · ${esc(s.ai.model)} · ${modEtiket})</h2><table><thead><tr><th>Satır</th><th>Seviye</th><th>Kategori</th><th>Konuşmacı</th><th>Cümle</th><th>Neden</th></tr></thead><tbody>`;
+      for (const r of s.ai.riskler) out += `<tr><td>#${r.sira}</td><td><b>${esc(r.seviye)}</b></td><td>${esc(r.kategori || 'Anlamsal risk')}</td><td>${esc(r.konusmaci)}</td><td>${esc(r.cumle)}</td><td>${esc(r.neden || '')}</td></tr>`;
+      out += `</tbody></table>`;
+    }
   }
   out += `<div class="uyari">${esc(s.uyari)}</div>`;
   alan.innerHTML = out;
@@ -480,6 +519,10 @@ document.getElementById('btnAnaliz').onclick = async () => {
         metin,
         maskele: document.getElementById('chkMaskele').checked,
         ai: document.getElementById('chkAi').checked,
+        ai_saglayici: document.getElementById('selAiSaglayici').value,
+        ai_url: document.getElementById('inpAiUrl').value.trim(),
+        ai_model: document.getElementById('inpAiModel').value.trim(),
+        ai_min_guc: document.getElementById('selAiMinGuc').value,
         kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
         onceki_bulgu_idleri: oncekiBulguIdleri,
       }),
@@ -510,6 +553,10 @@ document.getElementById('btnRapor').onclick = async () => {
         vaka_adi: document.getElementById('vakaAdi').value.trim(),
         maskele: document.getElementById('chkMaskele').checked,
         ai: document.getElementById('chkAi').checked,
+        ai_saglayici: document.getElementById('selAiSaglayici').value,
+        ai_url: document.getElementById('inpAiUrl').value.trim(),
+        ai_model: document.getElementById('inpAiModel').value.trim(),
+        ai_min_guc: document.getElementById('selAiMinGuc').value,
         kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
         notlar: vakaNotlar,
       }),
@@ -531,6 +578,55 @@ document.getElementById('btnRapor').onclick = async () => {
 };
 
 document.getElementById('btnYazdir').onclick = () => window.print();
+
+async function yerelLlmDurumKontrol() {
+  const span = document.getElementById('yerelLlmDurum');
+  const inp = document.getElementById('inpAiModel');
+  const urlVal = document.getElementById('inpAiUrl').value.trim();
+  span.textContent = 'Yerel sunucu kontrol ediliyor...';
+  try {
+    const uc = urlVal ? ('/api/yerel_llm?url=' + encodeURIComponent(urlVal)) : '/api/yerel_llm';
+    const r = await fetch(uc);
+    const b = await r.json();
+    if (b.hazir) {
+      const m = b.onerilen_model || (b.modeller && b.modeller[0]) || '';
+      if (m && !inp.value.trim()) inp.placeholder = 'Otomatik: ' + m;
+      span.style.color = '#15803d';
+      span.textContent = m ? `Hazır (${m} · ${b.protokol} · çevrimdışı)` : `Yerel sunucu açık (${b.protokol}, model yok)`;
+    } else if (b.hata && b.hata.includes('güvenlik sınırı')) {
+      span.style.color = '#b91c1c';
+      span.textContent = b.hata;
+    } else {
+      span.style.color = '#b45309';
+      span.textContent = `Yerel sunucu kapalı (${b.url}) — Ollama: ollama pull gemma3:4b`;
+    }
+  } catch (_) {
+    span.style.color = '#b45309';
+    span.textContent = 'Yerel sunucu durumu okunamadı.';
+  }
+}
+
+function aiAyarlariGuncelle() {
+  const acik = document.getElementById('chkAi').checked;
+  const sag = document.getElementById('selAiSaglayici');
+  const inpUrl = document.getElementById('inpAiUrl');
+  const inp = document.getElementById('inpAiModel');
+  const selGuc = document.getElementById('selAiMinGuc');
+  const durum = document.getElementById('yerelLlmDurum');
+  sag.classList.toggle('gizli', !acik);
+  inpUrl.classList.toggle('gizli', !acik);
+  inp.classList.toggle('gizli', !acik);
+  selGuc.classList.toggle('gizli', !acik);
+  durum.classList.toggle('gizli', !acik);
+  if (acik) yerelLlmDurumKontrol();
+}
+document.getElementById('chkAi').onchange = aiAyarlariGuncelle;
+document.getElementById('selAiSaglayici').onchange = aiAyarlariGuncelle;
+document.getElementById('inpAiUrl').onchange = () => {
+  if (document.getElementById('chkAi').checked) {
+    yerelLlmDurumKontrol();
+  }
+};
 
 document.getElementById('btnKopyala').onclick = async () => {
   if (!sonSonuc) return;

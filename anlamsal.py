@@ -1,24 +1,49 @@
-"""Anlamsal yapay zekâ katmanı (Gemini REST API — ek kütüphane gerektirmez).
+"""Anlamsal yapay zekâ katmanı (%100 Çevrimdışı Yerel LLM — ağa çıkmaz).
 
-Kural motorunun göremediği anlam düzeyindeki olası tutarsızlıkları (ör. "okula gittim / bu esnada
-internet kafedeydim", "kola içiyordum / gazozun tadı güzeldi", "dışarıdaydım / dışarı çıkmadım")
-ve dolaylı riskli ifadeleri bulmak için isteğe bağlı 2. katman olarak çalışır.
+Saf Python standart kütüphanesiyle çalışır; ek Python paketi (`pip`) gerektirmez.
 
-Güvenlik ve gizlilik:
-  * API anahtarı koda yazılmaz; GEMINI_API_KEY ortam değişkeninden ya da proje klasöründeki
-    .env dosyasından (.gitignore'da) okunur.
-  * calistir.py --ai kullanıldığında metin gönderilmeden önce maskeleme.py'den geçer.
-  * Çıktı delil değildir; "yalancı / dolandırıcı" hükmü vermez, insan incelemesine yardım eder.
+Çalışma ilkesi (`saglayici="yerel"`, `"ollama"` veya `"openai_uyumlu"`):
+  * Yalnız yerel geri döngü adreslerine (`127.0.0.1`, `localhost`, `::1`) bağlanır;
+    metin asla bilgisayarın dışına çıkmaz, bulut sağlayıcılar kapalıdır ve internet gerekmez.
+  * Ollama (`/api/chat`) ve OpenAI-uyumlu yerel sunucularla (LM Studio, llama-server,
+    vLLM vb. `/v1/chat/completions`) doğrudan çalışır.
+  * Türkçe dil yapısını anlayan açık kaynaklı modeller önerilir: `gemma3:4b`, `qwen2.5:7b`,
+    `qwen3:8b`, `llama3.1:8b`.
+
+Çıktı delil değildir; "yalancı / dolandırıcı" hükmü vermez, insan incelemesine yardım eder.
 """
 import json
 import os
+import re
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from celiski import konusmaci_rolu
+from morfoloji import cozumle as fiil_cozumle
+from on_isleme import kelimelere_ayir, kucult
+from zaman import KISIM_GUNLERI, zaman_bul
 
-VARSAYILAN_MODEL = "gemini-3.5-flash-lite"
-API_TABAN = "https://generativelanguage.googleapis.com/v1beta/models"
+VARSAYILAN_YEREL_MODEL = "gemma3:4b"
+VARSAYILAN_OLLAMA_URL = "http://127.0.0.1:11434"
+VARSAYILAN_NUM_CTX = 8192
+MAKS_NUM_CTX = 16384
+PARCA_MAKS_SATIR = 60
+PARCA_ORTUSME = 12
+PARCA_MAKS_KARAKTER = 9000
+YEREL_HOSTLAR = frozenset({"127.0.0.1", "localhost", "::1"})
+YEREL_SAGLAYICILAR = frozenset({"yerel", "ollama", "openai_uyumlu"})
+TURKCE_MODEL_ONCELIGI = (
+    "gemma3",
+    "qwen3",
+    "qwen2.5",
+    "trendyol",
+    "turkcell",
+    "llama3.1",
+    "llama3",
+    "mistral",
+    "gemma2",
+)
 
 SISTEM_TALIMATI = """\
 Sen Türkçe konuşma dökümlerini inceleyen titiz, tarafsız bir analiz yardımcısısın.
@@ -49,8 +74,37 @@ Görevin, verilen numaralı konuşma satırlarında iki şeyi tespit etmektir:
      "Evde değildim / okuldaydım"). Bunlar farklı kişilerin kendi hâlleridir; KESİNLİKLE çelişki
      sayma. Yalnızca aynı ortak olay, kişi veya nesneye dair çelişen beyanları işaretle.
    - İki cümle mantıken BİRLİKTE DOĞRU olabiliyorsa (ör. sadece konu değiştirmek, farklı olaylar
-     anlatmak, bir konuda başarılı olup başka bir konuda başarısız olmak) KESİNLİKLE çelişki sayma.
-   - Emin değilsen veya zayıf/zorlama bir bağ kurman gerekiyorsa sus ve listeye ekleme.
+     anlatmak, farklı zaman dilimlerinden bahsetmek, bir konuda başarılı olup başka bir konuda
+     başarısız olmak) KESİNLİKLE çelişki sayma.
+   - ÖRTÜK ANLAMSAL ÇELİŞKİLER: Sözcükler birebir zıt olmasa bile fiziksel veya mantıksal olarak
+     birlikte doğru olamayan eylem/durum çelişkilerini yakala (ör. bir nesneye hiç dokunmadığını
+     söyleyip onu aktif biçimde kullandığını anlatmak veya bir ortamda kimsenin bulunmadığını
+     söyleyip aynı anda orada bir başkasının varlığından söz etmek).
+   - TÜRKÇE DİL YAPISI DİKKAT NOKTALARI:
+     * Koşul/varsayım kiplerini ("gitseydim, görseydim, eğer, şayet") gerçek olgu iddiası sanma.
+     * Edilgen/etken çatı ve dolaylı anlatım farkını gözet ("imzalandı / tarafımdan imzalandı" vs
+       "imzalamadım"; "duyduğuma göre" vs doğrudan görgü).
+     * Devrik cümle, gizli özne ("Gittim, gördüm"), iyelik/yönelme/yokluk ekleri ("imzasız" vs
+       "imzalayıp", "ofise" ≠ koşul "-se") ve göreli zaman zarflarına ("evvelsi gün", "üç gün önce",
+       "gece yarısı" = 00:00, "öğlen" = 12:00, "geçen hafta sonu ⊇ geçen cumartesi") dikkat et.
+     * Pekiştirici deyimleri ("tek kuruş almadım" = 0 TL) sayısal 1 birim sanma.
+   - GÜÇ KALİBRASYONU: Yalnızca somut, kesin ve doğrudan mantıksal/fiziksel çelişkilerde "yüksek"
+     veya "orta" ver. Yoruma dayalı, zayıf veya zorlama bağlantıları "orta"/"yüksek" yapma;
+     emin değilsen HİÇ EKLEME.
+   - KESİN ELEME KONTROLÜ (Aşağıdakilerin HİÇBİRİ çelişki DEĞİLDİR — boş liste döndür):
+     1. FARKLI ZAMAN: Dün vs bugün, sabah vs akşam, geçen hafta vs bu hafta, geçen yıl vs bu yıl,
+        eskiden yapılan alışkanlık vs şimdi bırakmış olmak ("eskiden içerdim" + "artık içmiyorum"),
+        gelecek planı vs geçmiş/şimdi ("yapacağım" + "henüz yapmadım").
+     2. FARKLI ÖZNE / KİŞİ / YÖN: Konuşmacı vs başka biri ("ben yaptım" + "babam yapmadı"),
+        veya eylemin yönü farklı ("o beni aradı" + "ben onu aramadım").
+     3. FARKLI NESNE / KONU / EYLEM: İki farklı nesne veya iki uyumlu eylem ("kapıyı kilitledim"
+        + "pencereyi kilitlemedim", "buluşmadım" + "mesaj attım", "yardım ettim" + "para vermedim",
+        "pişirmedim" + "servis ettim", "kızmadım" + "sitem ettim", "çay içerim" + "kahve içmem").
+     4. KISMİ / BÜTÜN FARKI: Bir işin tamamını yapmamış olmak ama bir kısmını yapmış olmak
+        ("ödevi bitirmedim" + "ilk sayfasını bitirdim", "romanın tamamını okumadım" + "özetine baktım").
+     5. BELİRSİZ BAĞLAM / TAHMİN: "Galiba / sanırım" gibi tahminler, geniş zaman diliminde olumlu
+        + dar dilimde olumsuz ("dün görüştüm" + "dün akşam görüşmedim"), ya da iki cümlenin birlikte
+        doğru olabileceği makul bir açıklama varsa çelişki SAYMA.
    - Çelişki yoksa ASLA uydurma; boş liste döndür.
    - "Yalancı", "yalan söylüyor" gibi kesin yargı ifadeleri KULLANMA; yalnızca olgusal gerekçe yaz.
 
@@ -84,6 +138,187 @@ Yanıtı YALNIZCA geçerli bir JSON nesnesi olarak, tam olarak şu şemada ver:
 }
 """
 
+DOGRULAMA_TALIMATI = """\
+Sen Türkçe ifade çiftlerini tarafsız biçimde sınıflandıran bir mantık denetçisisin.
+Verilen İfade A ve İfade B'yi şu üç sınıftan TAM OLARAK BİRİNE ayır:
+- "celiski": A ve B aynı zaman, aynı kişi/özne ve aynı nesne/olay hakkında birbirini mantıken
+  veya fiziksel olarak KESİN dışlıyor; ikisi aynı anda doğru olamaz.
+- "tutarli": A ve B aynı anda doğru olabilir (farklı zaman, farklı kişi/özne/yön, farklı nesne
+  veya uyumlu farklı eylem, kısmi-bütün farkı, eskiden vs artık, gelecek planı vs şimdiki durum).
+- "belirsiz": Kesin çelişki demek için bağlam yetersiz (tahmin/olasılık "galiba", belirsiz özne,
+  geniş zaman diliminde olumlu + dar dilimde olumsuz, makul bir ara senaryo mümkün).
+
+Örnekler:
+1) A: "Kutu hiç açılmadı." | B: "Kutunun içindeki kabloları tek tek saydım."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Kutu açılmadan içindekiler sayılamaz; fiziksel olarak dışlayıcı.", "sinif": "celiski"}
+2) A: "Odaya kimse girmedi." | B: "Kardeşim odada ders çalışıyordu."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Odada biri varken kimse yok/girmedi denemez.", "sinif": "celiski"}
+3) A: "Trene yetiştim." | B: "Treni kaçırıp uçakla gittim."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Aynı yolculukta hem yetişip hem kaçırmak mantıken imkânsız.", "sinif": "celiski"}
+4) A: "Elektrik faturasını ödemedim." | B: "Su faturasını ödedim."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": true, "neden": "Farklı nesneler (elektrik faturası vs su faturası).", "sinif": "tutarli"}
+5) A: "Ödevi bitirmedim." | B: "Ödevin ilk iki sorusunu bitirdim."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Bütünün bitmemesi ile bir kısmının bitmesi uyumludur.", "sinif": "tutarli"}
+6) A: "Dün Ali'yle görüşmedim." | B: "Dün Ali'ye e-posta gönderdim."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Yüz yüze görüşmemek ile e-posta göndermek farklı ve uyumlu eylemlerdir.", "sinif": "tutarli"}
+7) A: "Kardeşim sinemaya gitmedi." | B: "Ben sinemaya gittim."
+   -> {"farkli_kisi_mi": true, "farkli_nesne_mi": false, "neden": "Farklı özneler (kardeşim vs ben).", "sinif": "tutarli"}
+8) A: "Eskiden her gün spor yapardım." | B: "Artık spor yapmıyorum."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Geçmişteki alışkanlık ile şimdiki durum zaman değişimidir.", "sinif": "tutarli"}
+9) A: "Galiba ilacımı unuttum." | B: "İlacımı içtim."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "İlk cümle tahmin ('galiba'), kesin olgu iddiası değil.", "sinif": "belirsiz"}
+
+Yanıtı YALNIZCA şu JSON biçiminde ver (önce alanları doldur, sonra sınıfı seç):
+{"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Tek cümlelik net gerekçe", "sinif": "celiski | tutarli | belirsiz"}
+"""
+
+_KAPSAMLI_ZAMAN_RE = re.compile(
+    r"\b(?:hiç|hiçbir|asla|hayatımda|hayatım\s+boyunca|henüz|hâlâ|hala|"
+    r"şimdiye\s+kadar|bugüne\s+kadar|bütün\s+gün|tüm\s+gün|gün\s+boyu|"
+    r"her\s+gün|her\s+akşam|her\s+sabah|her\s+zaman|hep|sürekli|aralıksız|"
+    r"bir\s+kez\s+bile|tek\s+bir\s+kez)\b",
+    re.IGNORECASE,
+)
+
+_AYRIK_DILIMLER = frozenset({
+    frozenset({"sabah", "öğlen"}),
+    frozenset({"sabah", "öğle"}),
+    frozenset({"sabah", "öğleden sonra"}),
+    frozenset({"sabah", "akşamüstü"}),
+    frozenset({"sabah", "akşam"}),
+    frozenset({"sabah", "gece"}),
+    frozenset({"öğlen", "akşam"}),
+    frozenset({"öğle", "akşam"}),
+    frozenset({"öğlen", "gece"}),
+    frozenset({"öğle", "gece"}),
+    frozenset({"öğleden sonra", "gece"}),
+})
+
+
+_ESKIDENVS_RE = re.compile(r"\b(?:eskiden|önceden|geçmişte|bir\s+zamanlar|evvelce)\b", re.IGNORECASE)
+_ARTIK_RE = re.compile(r"\b(?:artık|bıraktım|bırakmıştım|şimdi|şu\s+an|bundan\s+sonra)\b", re.IGNORECASE)
+_NIYET_RE = re.compile(r"\b(?:düşünüyorum|planlıyorum|niyetindeyim|istiyorum|hedefliyorum)\b", re.IGNORECASE)
+_GELECEK_IPUCU_RE = re.compile(r"\b(?:yarın|gelecek\s+(?:hafta|ay|yıl)|[a-zçğıöşü]+(?:acak|ecek)(?:mış|miş)?)\b", re.IGNORECASE)
+_GECMIS_IPUCU_RE = re.compile(r"\b(?:dün|dünkü|geçen|önceki|evvelsi)\b", re.IGNORECASE)
+_BU_DILIM_RE = re.compile(r"\bbu\s+(?:sabah|öğlen|öğle|akşam|gece)\b", re.IGNORECASE)
+_DOGRUDAN_ALINTI_RE = re.compile(r'["“”\'‘’][^"“”\'‘’]{2,}["“”\'‘’]\s*(?:dedi|demiş|söyledi|söylemiş|diye)\b', re.IGNORECASE)
+
+_DURAK_KELIMELER = frozenset({
+    "ben", "sen", "o", "biz", "siz", "onlar", "beni", "seni", "onu", "bana", "sana", "ona",
+    "benim", "senin", "onun", "bizim", "kendi", "kendim", "ve", "veya", "ya", "da", "de",
+    "ama", "fakat", "ancak", "ile", "için", "gibi", "kadar", "çok", "az", "bir", "bu", "şu",
+    "dün", "dünkü", "bugün", "yarın", "sabah", "öğlen", "öğle", "akşam", "gece", "geçen",
+    "önceki", "hafta", "ay", "yıl", "sene", "gün", "saat", "hiç", "asla", "hep", "her",
+    "bütün", "tüm", "henüz", "artık", "hala", "hâlâ", "yine", "tekrar", "biraz", "tam",
+    "kez", "kere", "defa", "iki", "üç", "dört", "beş",
+})
+
+
+def _ana_fiil_bul(cumle):
+    """Cümledeki son çekimli fiili (ana yüklem) morfoloji.cozumle ile döndürür."""
+    kelimeler = kelimelere_ayir(cumle or "")
+    for i in range(len(kelimeler) - 1, -1, -1):
+        coz = fiil_cozumle(kelimeler[i])
+        if coz:
+            return coz, i, kelimeler
+    return None, -1, kelimeler
+
+
+def _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b):
+    """İki cümlenin kesinlikle örtüşmeyen farklı zaman dilimlerinden bahsedip bahsetmediğini denetler.
+
+    Evrensel/kapsayıcı zaman belirteci ('hiç', 'asla', 'bütün gün', 'henüz' vb.) varsa False döner;
+    ancak 'eskiden ↔ artık' alışkanlık değişimi ve 'gelecek planı ↔ geçmiş/henüz değil' çiftleri
+    ayrı kurallarla güvenli biçimde elenir.
+    """
+    ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+    # 1. Geçmiş alışkanlık vs şimdiki durum ("eskiden içerdim" + "artık içmiyorum")
+    if (_ESKIDENVS_RE.search(ka) and _ARTIK_RE.search(kb)) or (_ESKIDENVS_RE.search(kb) and _ARTIK_RE.search(ka)):
+        return True
+
+    # 2. Gelecek planı/niyet/yarın vs geçmiş veya "henüz yapmadım"
+    fa, _, _ = _ana_fiil_bul(cumle_a)
+    fb, _, _ = _ana_fiil_bul(cumle_b)
+    niyet_a = bool(_NIYET_RE.search(ka) or _GELECEK_IPUCU_RE.search(ka)) or (fa is not None and fa.get("zaman") == "gelecek")
+    niyet_b = bool(_NIYET_RE.search(kb) or _GELECEK_IPUCU_RE.search(kb)) or (fb is not None and fb.get("zaman") == "gelecek")
+    if niyet_a != niyet_b:
+        diger_k = kb if niyet_a else ka
+        diger_f = fb if niyet_a else fa
+        niyet_k = ka if niyet_a else kb
+        if ("henüz" in diger_k and diger_f and not diger_f.get("olumlu")) or (
+            _GECMIS_IPUCU_RE.search(diger_k) and not _GECMIS_IPUCU_RE.search(niyet_k)
+        ):
+            return True
+
+    if _KAPSAMLI_ZAMAN_RE.search(ka) or _KAPSAMLI_ZAMAN_RE.search(kb):
+        return False
+
+    za, zb = zaman_bul(cumle_a or ""), zaman_bul(cumle_b or "")
+    ga, gb = za.get("gun"), zb.get("gun")
+    if ga is None and _BU_DILIM_RE.search(ka):
+        ga = ("göreli", 0)
+    if gb is None and _BU_DILIM_RE.search(kb):
+        gb = ("göreli", 0)
+
+    if ga and gb:
+        if ga[0] == gb[0] and ga[1] != gb[1]:
+            if ga[0] in ("göreli", "hafta", "ay", "yıl", "gün adı", "takvim", "tarih"):
+                return True
+        # "dün/bugün" vs "geçen hafta/ay/yıl"
+        if {ga[0], gb[0]} <= {"göreli", "hafta", "ay", "yıl"} and ga[0] != gb[0]:
+            gecen_var = (ga[0] in ("hafta", "ay", "yıl") and ga[1] < 0) or (gb[0] in ("hafta", "ay", "yıl") and gb[1] < 0)
+            if gecen_var:
+                return True
+        # "hafta sonu / hafta içi" vs gün adı (ör. hafta sonu ≠ cuma, hafta içi ≠ pazar)
+        if {ga[0], gb[0]} <= {"hafta kısmı", "gün adı", "hafta günü"} and "hafta kısmı" in (ga[0], gb[0]):
+            kisim_g = ga if ga[0] == "hafta kısmı" else gb
+            gun_g = gb if ga[0] == "hafta kısmı" else ga
+            kisim_ad = kisim_g[1][0]
+            if gun_g[0] == "gün adı":
+                gun_idx = gun_g[1]
+            elif gun_g[0] == "hafta günü":
+                gun_idx = gun_g[1][1]
+            else:
+                gun_idx = None
+            if gun_idx is not None and gun_idx not in KISIM_GUNLERI.get(kisim_ad, set()):
+                return True
+    # Aynı gün veya en az bir cümlede gün belirtilmemişse saat / gün dilimi ayrıklığına bak
+    if ga == gb or ga is None or gb is None:
+        sa, sb = za.get("saat"), zb.get("saat")
+        ara_a = za.get("aralik")
+        ara_b = zb.get("aralik")
+        if sa is not None and sb is not None and not ara_a and not ara_b:
+            if abs(sa - sb) > 0.25 + 1e-6:  # 15 dk'dan fazla fark
+                return True
+        da = za["dilim"][0] if za.get("dilim") else None
+        db = zb["dilim"][0] if zb.get("dilim") else None
+        if da and db and frozenset({da, db}) in _AYRIK_DILIMLER:
+            return True
+    return False
+
+
+def _ayni_fiil_farkli_ozne_veya_nesne_mi(cumle_a, cumle_b):
+    """Aynı fiil köküne ve zıt kutba sahip iki cümlede açık özne (kişi) veya nesne farkını yakalar."""
+    fa, ia, kela = _ana_fiil_bul(cumle_a)
+    fb, ib, kelb = _ana_fiil_bul(cumle_b)
+    if not fa or not fb:
+        return False
+    if fa["anahtar"] != fb["anahtar"] or fa["olumlu"] == fb["olumlu"]:
+        return False
+    # 1. Dilbilgisel kişi uyumsuzluğu (1. kişi vs 3. kişi -> farklı özneler)
+    kisi_a, kisi_b = fa.get("kisi", ""), fb.get("kisi", "")
+    if (kisi_a.startswith("1") and kisi_b.startswith("3")) or (kisi_b.startswith("1") and kisi_a.startswith("3")):
+        return True
+    # 2. Aynı kişi, aynı fiil, zıt kutup, evrensel inkâr yok -> içerik/nesne kelimeleri tamamen ayrık mı?
+    ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+    if _KAPSAMLI_ZAMAN_RE.search(ka) or _KAPSAMLI_ZAMAN_RE.search(kb):
+        return False
+    icerik_a = {w[:4] for idx, w in enumerate(kela) if idx != ia and len(w) >= 3 and w not in _DURAK_KELIMELER}
+    icerik_b = {w[:4] for idx, w in enumerate(kelb) if idx != ib and len(w) >= 3 and w not in _DURAK_KELIMELER}
+    if icerik_a and icerik_b and icerik_a.isdisjoint(icerik_b):
+        return True
+    return False
+
 
 def _env_dosyasindan_oku(anahtar, klasor=None):
     """Proje klasöründeki .env dosyasından basit ANAHTAR=DEGER satırını okur."""
@@ -105,26 +340,138 @@ def _env_dosyasindan_oku(anahtar, klasor=None):
     return None
 
 
-def api_anahtari_bul(klasor=None):
-    """Önce GEMINI_API_KEY ortam değişkenine, yoksa proje .env dosyasına bakar."""
-    return os.environ.get("GEMINI_API_KEY") or _env_dosyasindan_oku("GEMINI_API_KEY", klasor)
+def _ayar_bul(adlar, klasor=None):
+    """Verilen ortam değişkeni / .env anahtarlarından ilk dolu değeri döndürür."""
+    for ad in adlar:
+        deger = os.environ.get(ad) or _env_dosyasindan_oku(ad, klasor)
+        if deger:
+            return deger.strip()
+    return None
 
 
-def konusma_metni_hazirla(konusma):
-    """konusma listesini modele gönderilecek numaralı metne çevirir."""
-    return "\n".join(f"#{s['sira']} [{s['konusmaci']}]: {s['cumle']}" for s in konusma)
+def _yerel_adres_dogrula(url):
+    """Çevrimdışı yerel LLM adresinin yalnızca bu bilgisayara (loopback) işaret ettiğini doğrular."""
+    temiz = (url or VARSAYILAN_OLLAMA_URL).strip().rstrip("/")
+    if not temiz.startswith(("http://", "https://")):
+        temiz = "http://" + temiz
+    parca = urllib.parse.urlparse(temiz)
+    host = (parca.hostname or "").lower()
+    if host not in YEREL_HOSTLAR:
+        raise ValueError(
+            f"Çevrimdışı yerel LLM güvenlik sınırı: yalnız yerel adreslere (127.0.0.1, localhost, ::1) "
+            f"izin verilir; verilen adres reddedildi: '{url}'"
+        )
+    return temiz
 
 
-def _gemini_cagir(metin, api_anahtari, model=VARSAYILAN_MODEL, zaman_asimi=30):
-    """Gemini REST API'sine tek bir generateContent isteği gönderir ve ham metni döndürür."""
-    url = f"{API_TABAN}/{model}:generateContent?key={api_anahtari}"
+def _openai_uyumlu_mu(url, saglayici=None):
+    """Verilen yerel adres/sağlayıcının OpenAI `/v1/chat/completions` protokolü kullanıp kullanmadığı."""
+    if saglayici == "openai_uyumlu":
+        return True
+    if saglayici == "ollama":
+        return False
+    parca = urllib.parse.urlparse(url)
+    yol = (parca.path or "").rstrip("/")
+    return yol.endswith("/v1") or "/v1/" in (yol + "/")
+
+
+def _turkce_model_sec(modeller):
+    """Yüklü yerel modeller arasından Türkçe dil yapısında en güçlü adayı seçer."""
+    if not modeller:
+        return None
+    for on_ek in TURKCE_MODEL_ONCELIGI:
+        for ad in modeller:
+            if on_ek in ad.lower():
+                return ad
+    return modeller[0]
+
+
+def yerel_modelleri_listele(yerel_url=None, zaman_asimi=2):
+    """Yerel çevrimdışı LLM sunucusundaki yüklü modelleri listeler (ağa çıkmaz).
+
+    Dönüş: {'hazir': bool, 'url': str, 'protokol': 'ollama'|'openai_uyumlu',
+            'modeller': [...], 'onerilen_model': str|None, 'hata': str|None}
+    """
+    ham_url = yerel_url or _ayar_bul(("YEREL_LLM_URL", "OLLAMA_HOST")) or VARSAYILAN_OLLAMA_URL
+    try:
+        taban = _yerel_adres_dogrula(ham_url)
+    except ValueError as e:
+        return {
+            "hazir": False,
+            "url": ham_url,
+            "protokol": "ollama",
+            "modeller": [],
+            "onerilen_model": None,
+            "hata": str(e),
+        }
+
+    openai_modu = _openai_uyumlu_mu(taban)
+    uc = f"{taban}/models" if openai_modu and taban.endswith("/v1") else (
+        f"{taban}/v1/models" if openai_modu else f"{taban}/api/tags"
+    )
+    istek = urllib.request.Request(uc, method="GET")
+    try:
+        with urllib.request.urlopen(istek, timeout=zaman_asimi) as yanit:
+            veri = json.loads(yanit.read().decode("utf-8"))
+    except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as e:
+        return {
+            "hazir": False,
+            "url": taban,
+            "protokol": "openai_uyumlu" if openai_modu else "ollama",
+            "modeller": [],
+            "onerilen_model": None,
+            "hata": str(e),
+        }
+
+    if openai_modu:
+        modeller = [m["id"] for m in (veri.get("data") or []) if isinstance(m, dict) and m.get("id")]
+    else:
+        modeller = [m["name"] for m in (veri.get("models") or []) if isinstance(m, dict) and m.get("name")]
+
+    return {
+        "hazir": True,
+        "url": taban,
+        "protokol": "openai_uyumlu" if openai_modu else "ollama",
+        "modeller": modeller,
+        "onerilen_model": _turkce_model_sec(modeller),
+        "hata": None,
+    }
+
+
+def _num_ctx_hesapla(metin, num_ctx=None):
+    """Ollama bağlam penceresini (options.num_ctx) metin uzunluğuna göre güvenli biçimde belirler."""
+    if num_ctx is not None:
+        return max(2048, int(num_ctx))
+    # Türkçe metinde ~2.2 karakter ≈ 1 token; sistem talimatı + girdi + JSON yanıt payı
+    tahmini_token = int((len(SISTEM_TALIMATI) + len(metin)) / 2.2) + 1536
+    if tahmini_token <= VARSAYILAN_NUM_CTX:
+        return VARSAYILAN_NUM_CTX
+    return min(MAKS_NUM_CTX, max(VARSAYILAN_NUM_CTX, ((tahmini_token + 1023) // 1024) * 1024))
+
+
+def _ollama_cagir(
+    metin,
+    model=VARSAYILAN_YEREL_MODEL,
+    yerel_url=None,
+    zaman_asimi=120,
+    num_ctx=None,
+    sistem_talimati=SISTEM_TALIMATI,
+):
+    """Yerel Ollama sunucusunun `/api/chat` ucunu saf Python ile çevrimdışı çağırır."""
+    taban = _yerel_adres_dogrula(yerel_url or VARSAYILAN_OLLAMA_URL)
+    url = f"{taban}/api/chat"
     govde = {
-        "system_instruction": {"parts": [{"text": SISTEM_TALIMATI}]},
-        "contents": [{"role": "user", "parts": [{"text": metin}]}],
-        "generationConfig": {
-            "temperature": 0.1,
-            "responseMimeType": "application/json",
+        "model": model,
+        "stream": False,
+        "format": "json",
+        "options": {
+            "temperature": 0.0,
+            "num_ctx": _num_ctx_hesapla(metin, num_ctx=num_ctx),
         },
+        "messages": [
+            {"role": "system", "content": sistem_talimati},
+            {"role": "user", "content": metin},
+        ],
     }
     veri = json.dumps(govde, ensure_ascii=False).encode("utf-8")
     istek = urllib.request.Request(
@@ -142,22 +489,172 @@ def _gemini_cagir(metin, api_anahtari, model=VARSAYILAN_MODEL, zaman_asimi=30):
             detay = e.read().decode("utf-8", errors="ignore")[:240]
         except Exception:
             pass
-        raise RuntimeError(f"Gemini API HTTP {e.code} hatası: {detay}") from e
-    except urllib.error.URLError as e:
-        raise RuntimeError(f"Gemini API bağlantı hatası: {e.reason}") from e
+        if e.code == 404:
+            raise RuntimeError(
+                f"Yerel Ollama modeli bulunamadı: '{model}'. İndirmek için terminalde çalıştırın:\n"
+                f"  ollama pull {model}"
+            ) from e
+        raise RuntimeError(f"Yerel Ollama HTTP {e.code} hatası: {detay}") from e
+    except (urllib.error.URLError, OSError) as e:
+        raise RuntimeError(
+            f"Çevrimdışı yerel LLM sunucusuna ({taban}) bağlanılamadı.\n"
+            f"  1) Ollama kurulu değilse: https://ollama.com adresinden kurun.\n"
+            f"  2) Türkçe model indirin: ollama pull {model}\n"
+            f"  3) Ollama servisinin açık olduğundan emin olun (ollama serve)."
+        ) from e
 
-    adaylar = cevap.get("candidates") or []
-    if not adaylar:
-        raise RuntimeError("Gemini API boş yanıt döndürdü.")
-    parcalar = (adaylar[0].get("content") or {}).get("parts") or []
-    if not parcalar or "text" not in parcalar[0]:
-        raise RuntimeError("Gemini API metin içeriği döndürmedi.")
-    return parcalar[0]["text"]
+    icerik = (cevap.get("message") or {}).get("content")
+    if not icerik:
+        raise RuntimeError("Yerel Ollama boş yanıt döndürdü.")
+    return icerik
+
+
+def _openai_uyumlu_yerel_cagir(
+    metin,
+    model=VARSAYILAN_YEREL_MODEL,
+    yerel_url=None,
+    zaman_asimi=120,
+    sistem_talimati=SISTEM_TALIMATI,
+):
+    """OpenAI-uyumlu yerel sunucuyu (LM Studio, llama-server vb.) saf Python ile çevrimdışı çağırır."""
+    taban = _yerel_adres_dogrula(yerel_url or "http://127.0.0.1:1234/v1")
+    url = f"{taban}/chat/completions" if taban.endswith("/v1") else f"{taban}/v1/chat/completions"
+    govde = {
+        "model": model,
+        "temperature": 0.0,
+        "messages": [
+            {"role": "system", "content": sistem_talimati},
+            {"role": "user", "content": metin},
+        ],
+    }
+    veri = json.dumps(govde, ensure_ascii=False).encode("utf-8")
+    istek = urllib.request.Request(
+        url,
+        data=veri,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(istek, timeout=zaman_asimi) as yanit:
+            cevap = json.loads(yanit.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        detay = ""
+        try:
+            detay = e.read().decode("utf-8", errors="ignore")[:240]
+        except Exception:
+            pass
+        raise RuntimeError(f"Yerel LLM HTTP {e.code} hatası: {detay}") from e
+    except (urllib.error.URLError, OSError) as e:
+        raise RuntimeError(
+            f"Çevrimdışı yerel LLM sunucusuna ({taban}) bağlanılamadı ({e}). "
+            f"LM Studio / llama-server sunucusunun yerel portta açık olduğundan emin olun."
+        ) from e
+
+    secenekler = cevap.get("choices") or []
+    if not secenekler:
+        raise RuntimeError("Yerel LLM boş yanıt döndürdü.")
+    icerik = (secenekler[0].get("message") or {}).get("content")
+    if not icerik:
+        raise RuntimeError("Yerel LLM metin içeriği döndürmedi.")
+    return icerik
+
+
+def konusma_metni_hazirla(konusma):
+    """konusma listesini modele gönderilecek numaralı metne çevirir."""
+    return "\n".join(f"#{s['sira']} [{s['konusmaci']}]: {s['cumle']}" for s in konusma)
+
+
+def konusma_parcala(
+    konusma,
+    maks_satir=PARCA_MAKS_SATIR,
+    ortusme=PARCA_ORTUSME,
+    maks_karakter=PARCA_MAKS_KARAKTER,
+):
+    """Uzun tutanakları satır ve karakter sınırına göre örtüşmeli (overlap) parçalara böler.
+
+    Kısa konuşmalar tek parça halinde döner; her parça orijinal `#sira` numaralarını korur.
+    """
+    if not konusma:
+        return []
+    if len(konusma) <= maks_satir and len(konusma_metni_hazirla(konusma)) <= maks_karakter:
+        return [list(konusma)]
+
+    satir_uzunluk = [
+        len(f"#{s['sira']} [{s['konusmaci']}]: {s['cumle']}") + 1
+        for s in konusma
+    ]
+    parcalar = []
+    bas = 0
+    n = len(konusma)
+    etkin_ortusme = max(0, min(ortusme, max(0, maks_satir - 1)))
+
+    while bas < n:
+        son = bas
+        karakter = 0
+        while son < n and (son - bas) < maks_satir:
+            ek = satir_uzunluk[son]
+            if son > bas and (karakter + ek) > maks_karakter:
+                break
+            karakter += ek
+            son += 1
+        if son == bas:
+            son = bas + 1
+        parcalar.append(konusma[bas:son])
+        if son >= n:
+            break
+        yeni_bas = max(bas + 1, son - etkin_ortusme)
+        bas = yeni_bas
+    return parcalar
+
+
+_RISK_SIRASI = {"DÜŞÜK": 1, "ORTA": 2, "YÜKSEK": 3}
+
+
+def _parca_sonuclarini_birlestir(parca_sonuclari):
+    """Birden fazla parçadan dönen AI bulgularını satır çiftine / satıra göre tekilleştirip birleştirir."""
+    tut_harita = {}
+    tut_sirasi = []
+    risk_harita = {}
+    risk_sirasi = []
+
+    for ps in parca_sonuclari:
+        for t in ps.get("tutarsizliklar") or []:
+            sa = t["ifade_a"]["sira"]
+            sb = t["ifade_b"]["sira"]
+            anahtar = (min(sa, sb), max(sa, sb), t["etiket"])
+            if anahtar not in tut_harita:
+                tut_harita[anahtar] = t
+                tut_sirasi.append(anahtar)
+            else:
+                mevcut = tut_harita[anahtar]
+                if (_GUC_SIRASI.get(t["guc"], 0), len(t["gerekce"])) > (
+                    _GUC_SIRASI.get(mevcut["guc"], 0),
+                    len(mevcut["gerekce"]),
+                ):
+                    tut_harita[anahtar] = t
+
+        for r in ps.get("riskler") or []:
+            sira = r["sira"]
+            if sira not in risk_harita:
+                risk_harita[sira] = r
+                risk_sirasi.append(sira)
+            else:
+                mevcut = risk_harita[sira]
+                if (_RISK_SIRASI.get(r["seviye"], 0), len(r["neden"])) > (
+                    _RISK_SIRASI.get(mevcut["seviye"], 0),
+                    len(mevcut["neden"]),
+                ):
+                    risk_harita[sira] = r
+
+    return {
+        "tutarsizliklar": [tut_harita[k] for k in tut_sirasi],
+        "riskler": [risk_harita[k] for k in risk_sirasi],
+    }
 
 
 def _json_coz(ham_metin):
-    """Model yanıtından (varsa ```json ... ``` bloğunu soyarak) JSON sözlüğü çıkarır."""
-    s = ham_metin.strip()
+    """Model yanıtından (<think> blokları, ```json``` çitleri veya ön/son metni soyarak) JSON sözlüğü çıkarır."""
+    s = re.sub(r"<think>.*?</think>", "", ham_metin or "", flags=re.DOTALL | re.IGNORECASE).strip()
     if s.startswith("```"):
         satirlar = s.splitlines()
         if satirlar and satirlar[0].startswith("```"):
@@ -165,7 +662,14 @@ def _json_coz(ham_metin):
         if satirlar and satirlar[-1].strip() == "```":
             satirlar = satirlar[:-1]
         s = "\n".join(satirlar).strip()
-    veri = json.loads(s)
+    try:
+        veri = json.loads(s)
+    except json.JSONDecodeError:
+        bas = s.find("{")
+        son = s.rfind("}")
+        if bas == -1 or son == -1 or son <= bas:
+            raise
+        veri = json.loads(s[bas:son + 1])
     if not isinstance(veri, dict):
         raise ValueError("Model yanıtı JSON nesnesi değil.")
     return veri
@@ -215,6 +719,15 @@ def _gecerli_sonuca_cevir(veri, konusma, min_guc="orta", capraz_dahil=True):
         gerekce = str(t.get("gerekce") or "").strip()
         if not gerekce:
             continue
+        # Soru cümleleri ve doğrudan başkasının sözü alıntıları olgu çelişkisi değildir
+        if ifade_a["cumle"].rstrip().endswith("?") or ifade_b["cumle"].rstrip().endswith("?"):
+            continue
+        if _DOGRUDAN_ALINTI_RE.search(ifade_a["cumle"]) or _DOGRUDAN_ALINTI_RE.search(ifade_b["cumle"]):
+            continue
+        if _zamanlar_kesin_ayrik_mi(ifade_a["cumle"], ifade_b["cumle"]):
+            continue
+        if not farkli_konusmaci and _ayni_fiil_farkli_ozne_veya_nesne_mi(ifade_a["cumle"], ifade_b["cumle"]):
+            continue
         anahtar = (sa, sb, gerekce.lower())
         if anahtar in gorulen_kayitlar:
             continue
@@ -259,32 +772,145 @@ def _gecerli_sonuca_cevir(veri, konusma, min_guc="orta", capraz_dahil=True):
     return {"tutarsizliklar": tutarsizliklar, "riskler": riskler}
 
 
-def anlamsal_analiz(konusma, api_anahtari=None, model=None, cagirici=None, min_guc="orta", capraz_dahil=True):
-    """Konuşmayı Gemini API ile anlamsal olarak analiz eder.
+def _adayi_dogrula(aday, dogrulama_fn):
+    """2. aşama tarafsız NLI doğrulaması: yalnız 'celiski' sınıfını onaylar, tutarlı/belirsizi eler."""
+    ia, ib = aday["ifade_a"], aday["ifade_b"]
+    sorgu = (
+        f"İfade A (#{ia['sira']} [{ia['konusmaci']}]): {ia['cumle']}\n"
+        f"İfade B (#{ib['sira']} [{ib['konusmaci']}]): {ib['cumle']}\n\n"
+        "Bu iki ifadeyi sınıflandır: celiski, tutarli veya belirsiz."
+    )
+    try:
+        ham = dogrulama_fn(sorgu)
+        veri = _json_coz(ham)
+    except Exception:
+        return True
+    # Statik test sunucusu doğrulama şeması döndürmediyse mevcut adayı koru
+    if "sinif" not in veri and "karar" not in veri and "birlikte_dogru_olabilir" not in veri:
+        return True
+    if "sinif" in veri:
+        if veri.get("farkli_kisi_mi") is True:
+            return False
+        sinif = kucult(str(veri.get("sinif") or "").strip())
+        return sinif in ("celiski", "çelişki")
+    birlikte_dogru = veri.get("birlikte_dogru_olabilir")
+    karar = kucult(str(veri.get("karar") or "").strip())
+    if isinstance(birlikte_dogru, bool) and birlikte_dogru:
+        return False
+    if karar in ("reddet", "hayir", "hayır", "celiski_degil", "çelişki değil"):
+        return False
+    return karar == "onayla" or birlikte_dogru is False
 
-    Dönüş: {'tutarsizliklar': [...], 'riskler': [...], 'model': '...'}
-    min_guc: varsayılan 'orta' — 'düşük' güçteki zayıf/zorlama eşleşmeleri eler.
-    capraz_dahil: varsayılan True — farklı konuşmacılar arası çapraz beyan farklarını kabul eder.
-    cagirici: testlerde ağ çağrısı olmadan sahte yanıt vermek için isteğe bağlı fonksiyon.
+
+def anlamsal_analiz(
+    konusma,
+    model=None,
+    cagirici=None,
+    min_guc="orta",
+    capraz_dahil=True,
+    saglayici=None,
+    yerel_url=None,
+    num_ctx=None,
+    parca_maks_satir=PARCA_MAKS_SATIR,
+    parca_ortusme=PARCA_ORTUSME,
+    parca_maks_karakter=PARCA_MAKS_KARAKTER,
+    dogrula=None,
+    dogrulama_cagirici=None,
+):
+    """Konuşmayı %100 çevrimdışı yerel LLM (Ollama / OpenAI-uyumlu localhost) ile analiz eder.
+
+    saglayici:
+      - 'yerel' (varsayılan) / 'ollama' / 'openai_uyumlu': Tamamen çevrimdışı, yalnız localhost.
+      - Bulut veya dış ağ sağlayıcıları gizlilik sınırı gereği reddedilir.
+
+    Uzun tutanaklar `konusma_parcala` ile örtüşmeli parçalara bölünür ve sonuçlar tekilleştirilir.
+
+    Dönüş: {'tutarsizliklar': [...], 'riskler': [...], 'model': '...', 'saglayici': '...',
+            'cevrimdisi': True, 'parca_sayisi': int}
     """
+    secilen_saglayici = (
+        saglayici
+        or _ayar_bul(("YEREL_LLM_SAGLAYICI", "LLM_SAGLAYICI"))
+        or "yerel"
+    ).strip().lower()
+    if secilen_saglayici not in YEREL_SAGLAYICILAR:
+        raise ValueError(
+            f"Çevrimdışı güvenlik sınırı: yalnızca yerel LLM sağlayıcıları "
+            f"('yerel', 'ollama', 'openai_uyumlu') desteklenir; '{secilen_saglayici}' reddedildi."
+        )
+
     if not konusma:
-        return {"tutarsizliklar": [], "riskler": [], "model": model or VARSAYILAN_MODEL}
+        return {
+            "tutarsizliklar": [],
+            "riskler": [],
+            "model": model or VARSAYILAN_YEREL_MODEL,
+            "saglayici": secilen_saglayici,
+            "cevrimdisi": True,
+            "parca_sayisi": 0,
+        }
 
-    secilen_model = model or os.environ.get("GEMINI_MODEL") or VARSAYILAN_MODEL
-    if cagirici is None:
-        anahtar = api_anahtari or api_anahtari_bul()
-        if not anahtar:
-            raise RuntimeError(
-                "GEMINI_API_KEY bulunamadı. Yapay zekâ katmanını kullanmak için:\n"
-                "  1) https://aistudio.google.com/apikey adresinden ücretsiz API anahtarı alın.\n"
-                "  2) Proje klasöründe '.env' dosyası oluşturup içine şunu yazın:\n"
-                "     GEMINI_API_KEY=buraya_anahtariniz"
-            )
-        ham = _gemini_cagir(konusma_metni_hazirla(konusma), anahtar, model=secilen_model)
+    parcalar = konusma_parcala(
+        konusma,
+        maks_satir=parca_maks_satir,
+        ortusme=parca_ortusme,
+        maks_karakter=parca_maks_karakter,
+    )
+
+    dogrulama_fn = None
+    if cagirici is not None:
+        secilen_model = model or VARSAYILAN_YEREL_MODEL
+        istek_fn = cagirici
+        if dogrulama_cagirici is not None:
+            dogrulama_fn = dogrulama_cagirici
+        elif dogrula is True:
+            dogrulama_fn = cagirici
     else:
-        ham = cagirici(konusma_metni_hazirla(konusma))
+        hedef_url = yerel_url or _ayar_bul(("YEREL_LLM_URL", "OLLAMA_HOST")) or VARSAYILAN_OLLAMA_URL
+        secilen_model = model or _ayar_bul(("YEREL_LLM_MODEL", "OLLAMA_MODEL"))
+        if not secilen_model:
+            bilgi = yerel_modelleri_listele(hedef_url)
+            secilen_model = bilgi.get("onerilen_model") or VARSAYILAN_YEREL_MODEL
+        if _openai_uyumlu_mu(hedef_url, secilen_saglayici):
+            istek_fn = lambda m: _openai_uyumlu_yerel_cagir(m, model=secilen_model, yerel_url=hedef_url)
+            if dogrula is not False:
+                dogrulama_fn = dogrulama_cagirici or (
+                    lambda m: _openai_uyumlu_yerel_cagir(
+                        m, model=secilen_model, yerel_url=hedef_url, sistem_talimati=DOGRULAMA_TALIMATI
+                    )
+                )
+        else:
+            istek_fn = lambda m: _ollama_cagir(m, model=secilen_model, yerel_url=hedef_url, num_ctx=num_ctx)
+            if dogrula is not False:
+                dogrulama_fn = dogrulama_cagirici or (
+                    lambda m: _ollama_cagir(
+                        m,
+                        model=secilen_model,
+                        yerel_url=hedef_url,
+                        num_ctx=num_ctx,
+                        sistem_talimati=DOGRULAMA_TALIMATI,
+                    )
+                )
 
-    veri = _json_coz(ham)
-    sonuc = _gecerli_sonuca_cevir(veri, konusma, min_guc=min_guc, capraz_dahil=capraz_dahil)
+    parca_sonuclari = []
+    for parca in parcalar:
+        ham = istek_fn(konusma_metni_hazirla(parca))
+        veri = _json_coz(ham)
+        parca_sonuclari.append(
+            _gecerli_sonuca_cevir(veri, parca, min_guc=min_guc, capraz_dahil=capraz_dahil)
+        )
+
+    if len(parca_sonuclari) == 1:
+        sonuc = parca_sonuclari[0]
+    else:
+        sonuc = _parca_sonuclarini_birlestir(parca_sonuclari)
+
+    if dogrulama_fn is not None and sonuc.get("tutarsizliklar"):
+        sonuc["tutarsizliklar"] = [
+            aday for aday in sonuc["tutarsizliklar"] if _adayi_dogrula(aday, dogrulama_fn)
+        ]
+
     sonuc["model"] = secilen_model
+    sonuc["saglayici"] = secilen_saglayici
+    sonuc["cevrimdisi"] = True
+    sonuc["parca_sayisi"] = len(parcalar)
     return sonuc
