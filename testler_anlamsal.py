@@ -570,6 +570,93 @@ class TestAnlamsalKatman(unittest.TestCase):
         s_kisi = anlamsal.anlamsal_analiz(konusma, cagirici=lambda _: pass1, dogrulama_cagirici=lambda _: pass2_kisi)
         self.assertEqual(s_kisi["tutarsizliklar"], [])
 
+    def test_v207_yeni_yanlis_alarm_kalkanlari_ve_baglam_yetersiz(self):
+        # Farklı yıl + "hiç" tuzağı elenmeli; "hayatımda hiç" korunmalı
+        self.assertTrue(anlamsal._zamanlar_kesin_ayrik_mi("Bu yıl hiç tatile çıkmadım.", "Geçen yıl iki kez tatile çıktım."))
+        self.assertFalse(anlamsal._zamanlar_kesin_ayrik_mi("Hayatımda hiç yurt dışına çıkmadım.", "İki yıl önce Münih'te fuara katıldım."))
+        # Parça-bütün uyumlu çiftler elenmeli; ikisi de tamamı olan çelişki korunmalı
+        self.assertTrue(anlamsal._parca_butun_uyumlu_mu("Borcun tamamını kapatmadım.", "Borcun ilk iki taksitini ödedim."))
+        self.assertTrue(anlamsal._parca_butun_uyumlu_mu("Toplantının tamamına katılmadım.", "İlk on beş dakikasında salondaydım."))
+        self.assertFalse(anlamsal._parca_butun_uyumlu_mu("Ödemenin tamamını elden nakit yaptım.", "Ödemenin tamamını kredi kartımla ödedim."))
+        # Alt-nesne tamlaması: aynı baş-isim ama farklı niteleyici
+        self.assertTrue(anlamsal._ayni_fiil_farkli_ozne_veya_nesne_mi("Dış kapıyı kilitledim.", "Balkon kapısını kilitlemedim."))
+        self.assertFalse(anlamsal._ayni_fiil_farkli_ozne_veya_nesne_mi("Dün kapıyı kilitledim.", "Dün kapıyı kilitlemedim."))
+        # Genel alışkanlık vs tekil istisna
+        self.assertTrue(anlamsal._aliskanlik_vs_istisna_mi("Normalde gece geç yatmam.", "Dün gece iş yetiştirmek için geç yattım."))
+        self.assertFalse(anlamsal._aliskanlik_vs_istisna_mi("Hiç geç yatmam.", "Dün gece geç yattım."))
+        # Bağlam yetersiz: tahmin, belirsiz "O", olumlu geniş + olumsuz dar
+        self.assertTrue(anlamsal._baglam_yetersiz_mi("Sanırım dün faturayı ödemedim.", "Dün faturayı ödedim."))
+        self.assertTrue(anlamsal._baglam_yetersiz_mi("O dün belgeleri getirmedi.", "O dün belgeleri getirdi."))
+        self.assertTrue(anlamsal._baglam_yetersiz_mi("Dün Mert'le görüştüm.", "Dün akşam Mert'le görüşmedim."))
+        # İki kelimeli yazıyla saat ayrıklığı, ortak lokatif + farklı nesne, plan vs vazgeçme
+        self.assertTrue(anlamsal._zamanlar_kesin_ayrik_mi("Saat on ikide bankadaydım.", "Saat on altıda noterdedim."))
+        self.assertTrue(anlamsal._ayni_fiil_farkli_ozne_veya_nesne_mi("Kahvaltıda ekmek yemedim.", "Kahvaltıda peynir ve zeytin yedim."))
+        self.assertTrue(anlamsal._plan_ve_vazgecme_mi("Evden çıkmayı planladım.", "Yağmur başlayınca vazgeçip evde kaldım."))
+
+    def test_v207_kural_motoru_yeni_genel_yapilar(self):
+        from celiski import celiskileri_bul
+
+        ciftler = [
+            ("Geçen ay Emre'ye elli bin lira havale ettim.", "Geçen ay Emre'ye hiç para havale etmedim."),
+            ("Bu projede taşeron firmayla hiç çalışmadık.", "Bu projede taşeron firmayla geçen ay sözleşme imzalayıp çalıştık."),
+            ("Dün gün boyu evden hiç çıkmadım.", "Dün öğleden sonra pazara gidip sebze aldım."),
+            ("O gece evde tamamen yalnızdım.", "O gece ablam ve eniştem bizde misafir olarak kaldı."),
+            ("Hiçbir derneğe ya da vakfa üye değilim.", "Üç yıldır yerel spor derneğinin yönetim kurulu üyesiyim."),
+            ("Ödemenin tamamını elden nakit yaptım.", "Ödemenin tamamını kredi kartımla tek çekim olarak ödedim."),
+            ("Sizi emniyet genel müdürlüğünden arıyorum.", "Ben bankanızın kart güvenlik merkezinden yetkiliyim."),
+            ("Bu sigorta yenileme işlemi tamamen ücretsizdir.", "İşlemi onaylamak için dört bin lira işlem ücreti yatırmanız gerekiyor."),
+            ("Telefonunuza gelen şifreyi bize söylemenize gerek yok.", "Güvenlik doğrulaması için şimdi gelen altı haneli kodu okuyun."),
+        ]
+        for c1, c2 in ciftler:
+            k = [{"sira": 1, "konusmaci": "K", "cumle": c1}, {"sira": 2, "konusmaci": "K", "cumle": c2}]
+            self.assertTrue(len(celiskileri_bul(k)) > 0, f"Kaçırıldı: {c1} | {c2}")
+
+    def test_v208_edilgen_finansal_cikis_kurali(self):
+        from celiski import celiskileri_bul
+
+        pozitif = [
+            (
+                "Hesabınızdan herhangi bir para çıkışı olmadı.",
+                "Hesabınızdan seksen bin lira yurt dışı hesabına aktarıldı.",
+            ),
+            (
+                "Kartınızdan hiçbir harcama yapılmadı.",
+                "Kartınızdan 12.500 TL tutarında harcama yapıldı.",
+            ),
+            (
+                "Hesabımdan para çekilmedi.",
+                "Hesabımdan beş bin lira ATM'den çekildi.",
+            ),
+            (
+                "Kartımdan herhangi bir çekim gerçekleşmedi.",
+                "Kartımdan üç bin lira tahsil edildi.",
+            ),
+        ]
+        for c1, c2 in pozitif:
+            k = [{"sira": 1, "konusmaci": "K", "cumle": c1}, {"sira": 2, "konusmaci": "K", "cumle": c2}]
+            self.assertTrue(len(celiskileri_bul(k)) > 0, f"Kaçırıldı: {c1} | {c2}")
+
+        negatif = [
+            # Farklı kaynak türü (hesap vs kart)
+            (
+                "Hesabınızdan herhangi bir para çıkışı olmadı.",
+                "Kartınızdan on bin lira harcama yapıldı.",
+            ),
+            # Farklı iyelik kişisi (hesabımdan vs hesabınızdan)
+            (
+                "Hesabımdan herhangi bir para çıkışı olmadı.",
+                "Hesabınızdan yirmi bin lira aktarıldı.",
+            ),
+            # Farklı zaman
+            (
+                "Dün hesabınızdan para çıkışı olmadı.",
+                "Bugün hesabınızdan beş bin lira çekildi.",
+            ),
+        ]
+        for c1, c2 in negatif:
+            k = [{"sira": 1, "konusmaci": "K", "cumle": c1}, {"sira": 2, "konusmaci": "K", "cumle": c2}]
+            self.assertEqual(len(celiskileri_bul(k)), 0, f"Yanlış alarm: {c1} | {c2}")
+
 
 if __name__ == "__main__":
     unittest.main()

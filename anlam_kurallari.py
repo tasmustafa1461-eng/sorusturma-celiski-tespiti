@@ -83,6 +83,31 @@ _KURUM_ILGI_YOK = re.compile(
     r"(?:(?:hiçbir|hiç|herhangi\s+bir|bir)\s+)?(?:ilgim|alakam|bağlantım|bağım)\s+yok\b"
     r"|\bhangi\s+(banka)\w*\s+çalıştığınızı\s+bilmiyorum\b"
 )
+_KURUM_KIMLIK_GRUPLARI = [
+    ("emniyet", re.compile(r"\b(?:emniyet(?:\s+genel\s+müdürlüğü)?\w*|polis\w*|asayiş\w*|jandarma\w*)\b")),
+    ("yargi", re.compile(r"\b(?:savcılı\w*|savcı\w*|mahkeme\w*|adliye\w*)\b")),
+    ("banka", re.compile(r"\b(?:banka\w*|kart\s+güvenlik\s+merkez\w*)\b")),
+    ("kargo", re.compile(r"\b(?:kargo\w*|ptt\w*)\b")),
+    ("telekom", re.compile(r"\b(?:operatör\w*|telekom\w*)\b")),
+    ("sigorta", re.compile(r"\b(?:sigorta\w*)\b")),
+]
+_KURUM_ROL_BEYANI = re.compile(
+    r"\b(?:arıyor(?:um|uz)|yetkili(?:yim|siyim)|görevli(?:yim|siyim)|memur(?:uyum|um)|"
+    r"temsilci(?:yim|siyim)|çalışan(?:ıyım|ım)|personel(?:iyim|im))\b"
+)
+_ESKI_ZAMAN_KURUM = re.compile(r"\b(?:eskiden|önceden|artık|geçmişte|önce)\b")
+
+
+def _kurum_kimligi_bul(c_kucuk):
+    """Konuşmacının kendini bir kurum adına tanıttığı/aradığı beyandan kurum grubunu çıkarır."""
+    if _ESKI_ZAMAN_KURUM.search(c_kucuk) or not _KURUM_ROL_BEYANI.search(c_kucuk):
+        return None
+    if _KURUM_ILGI_YOK.search(c_kucuk) or re.search(r"\bdeğil(?:im|iz)\b", c_kucuk):
+        return None
+    for grup, desen in _KURUM_KIMLIK_GRUPLARI:
+        if desen.search(c_kucuk):
+            return grup
+    return None
 
 _ACIL_ISLEM = re.compile(r"\b(?:bugün\s+içinde|hemen|derhal|acil\s+olarak)\s+(?:işlem\s+)?yapmalısınız\b|\bhemen\s+işlem\s+yapmanız\s+(?:lazım|gerekiyor)\b")
 _ACELESI_YOK = re.compile(r"\bacelesi\s+yok\b|\bne\s+zaman\s+isterseniz\b")
@@ -90,16 +115,22 @@ _ACELESI_YOK = re.compile(r"\bacelesi\s+yok\b|\bne\s+zaman\s+isterseniz\b")
 _PARA_GUVENDE = re.compile(r"\bparanız\s+(?:tamamen\s+)?güvende\b")
 _BASKA_HESABA_AKTAR = re.compile(r"\bparanız[ıi]\s+(?:hemen\s+)?başka\s+hesaba\s+aktarmanız\s+(?:lazım|gerekiyor|gerekir)\b")
 
-# Bilgi / şifre / kod istememe beyanı <-> soru veya istek biçiminde aynı veriyi isteme
+# Bilgi / şifre / kod istememe beyanı <-> soru veya istek/emir biçiminde aynı veriyi isteme
 _ISTEME_INKAR = [
     ("bilgi", re.compile(r"\bhiçbir\s+(?:bilgi|kişisel\s+bilgi)\s+(?:istemiyoruz|istemeyiz|sormuyoruz|sormayız)\b")),
-    ("şifre", re.compile(r"\bşifrenizi\s+(?:asla\s+|hiçbir\s+zaman\s+)?(?:sormayız|sormuyoruz|istemeyiz|istemiyoruz)\b")),
-    ("kod", re.compile(r"\bkodu\s+(?:bana\s+|kimseye\s+)?(?:söylemeyin|paylaşmayın|vermeyin|okumayın)\b")),
+    ("şifre", re.compile(
+        r"\b(?:şifrenizi|şifreyi|kodu|doğrulama\s+kodunu)\s+(?:.{0,25})?"
+        r"(?:sormayız|sormuyoruz|istemeyiz|istemiyoruz|söylemeyin|paylaşmayın|vermeyin|okumayın|"
+        r"(?:söylemenize|paylaşmanıza|vermenize|iletmenize|okumanıza)\s+gerek\s+yok)\b"
+    )),
 ]
 _ISTEME_TALEP = [
-    ("bilgi", re.compile(r"\b(?:kart\s+numaranızı|kimlik\s+bilgilerinizi|şifrenizi|kodu)\s+(?:.{0,30})?(?:söyler\s+misiniz|verir\s+misiniz|paylaşır\s+mısınız|okur\s+musunuz|iletir\s+misiniz)\b")),
-    ("şifre", re.compile(r"\bşifrenizi\s+(?:.{0,35})?(?:söyler\s+misiniz|verir\s+misiniz|paylaşır\s+mısınız|girer\s+misiniz|okur\s+musunuz)\b")),
-    ("kod", re.compile(r"\bkodu\s+(?:.{0,25})?(?:okur\s+musunuz|söyler\s+misiniz|verir\s+misiniz|iletir\s+misiniz)\b")),
+    ("bilgi", re.compile(r"\b(?:kart\s+numaranızı|kimlik\s+bilgilerinizi|şifrenizi|şifreyi|kodu)\s+(?:.{0,30})?(?:söyler\s+misiniz|verir\s+misiniz|paylaşır\s+mısınız|okur\s+musunuz|iletir\s+misiniz|söyleyin|verin|paylaşın|okuyun|iletin)\b")),
+    ("şifre", re.compile(
+        r"\b(?:şifrenizi|şifreyi|kodu|doğrulama\s+kodunu)\s+(?:.{0,35})?"
+        r"(?:söyler\s+misiniz|verir\s+misiniz|paylaşır\s+mısınız|girer\s+misiniz|okur\s+musunuz|iletir\s+misiniz|"
+        r"söyleyin|verin|paylaşın|girin|okuyun|iletin|gönderin)\b"
+    )),
 ]
 
 # 7. Mesaj atmadım <-> WhatsApp/SMS/DM üzerinden yazdım
@@ -162,8 +193,41 @@ _ODEME_NAKIT = re.compile(
 _ODEME_BANKA = re.compile(
     r"\b(?:(?:banka\s+)?(?:havale\w*|eft\w*|fast\w*|ibandan|hesaptan)"
     r"|(?:kredi\s+|banka\s+)?kart(?:ı|ım)?(?:yla|la|tan|dan|\s+ile))\s+"
-    r"(?:ile\s+)?(?:gönderdim|yatırdım|aktardım|ödedim|yolladım|verdim|yaptım|çektim)\b"
+    r"(?:.{0,30})?(?:gönderdim|yatırdım|aktardım|ödedim|yolladım|verdim|yaptım|çektim)\b"
 )
+
+# 10. Üyelik çelişkisi: "hiçbir derneğe/vakfa üye değilim" <-> "... derneğinin/vakfının üyesiyim"
+_UYELIK_KURUM = r"(derne[kğ]|vak[ıi]f|vakf|kulü[pb]|sendika|parti|birli[kğ])"
+_UYELIK_INKAR = re.compile(r"\b(?:hiçbir\s+)?" + _UYELIK_KURUM + r"\w*(?:\s+ya\s+da\s+" + _UYELIK_KURUM + r"\w*)?\s+üye\s+değil(?:im|iz)\b")
+_UYELIK_VAR = re.compile(r"\b" + _UYELIK_KURUM + r"\w*\s+(?:.{0,30})?üye(?:siyim|yim|siyiz|yiz)\b")
+
+# 11. Edilgen finansal çıkış çelişkisi:
+# "hesabınızdan herhangi bir para çıkışı olmadı" <-> "hesabınızdan seksen bin lira yurt dışı hesabına aktarıldı"
+_FINANSAL_KAYNAK_RE = r"\b(hesab|kart)(ınız|ımız|ım|ın)?(?:dan|den|tan|ten)\b"
+_FINANSAL_CIKIS_INKAR = re.compile(
+    _FINANSAL_KAYNAK_RE + r"\s+(?:.{0,45})?"
+    r"(?:(?:para\s+çıkışı|çıkış|çekim|harcama|transfer|havale|eft|ödeme|işlem)\s+"
+    r"(?:olmadı|yapılmadı|gerçekleşmedi|bulunmamaktadır|yok(?:tur)?)"
+    r"|çekilmedi|aktarılmadı|gönderilmedi|kesilmedi|harcanmadı|"
+    r"tahsil\s+edilmedi|transfer\s+edilmedi|havale\s+edilmedi|çıkmadı)\b"
+)
+_FINANSAL_CIKIS_VAR = re.compile(
+    _FINANSAL_KAYNAK_RE + r"\s+(?:.{0,65})?"
+    r"(?:aktarıldı|çekildi|transfer\s+edildi|havale\s+edildi|gönderildi|harcandı|"
+    r"kesildi|tahsil\s+edildi|para\s+çıkışı\s+(?:oldu|gerçekleşti|yapıldı)|"
+    r"(?:harcama|çekim|transfer|havale|eft|ödeme)\s+(?:yapıldı|gerçekleşti|oldu))\b"
+)
+
+
+def _finansal_cikis_uyumlu(m_inkar, m_var):
+    """Kaynak türü (hesap vs kart) ve iyelik kişisi (hesabım vs hesabınız) uyumunu kontrol eder."""
+    tur_a, iyelik_a = m_inkar.group(1), m_inkar.group(2)
+    tur_b, iyelik_b = m_var.group(1), m_var.group(2)
+    if tur_a != tur_b:
+        return False
+    if iyelik_a and iyelik_b and iyelik_a != iyelik_b:
+        return False
+    return True
 
 # 9. Sözleşme/belge imza çelişkisi: imzalamadım <-> benim imzam var
 _BELGE_DESEN = (
@@ -318,7 +382,7 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                          "sürücü koltuğunda/direksiyonda olduğu beyanı ile aracı sürmediği beyanı çelişiyor")
                     continue
 
-                # 3. Kurum aidiyeti çelişkisi
+                # 3. Kurum aidiyeti / kimlik çelişkisi
                 ma1, mb1 = _KURUM_ARIYORUM.search(ca), _KURUM_ILGI_YOK.search(cb)
                 ma2, mb2 = _KURUM_ARIYORUM.search(cb), _KURUM_ILGI_YOK.search(ca)
                 if (ma1 and mb1) or (ma2 and mb2):
@@ -329,6 +393,11 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                         ekle(k_anahtar, sa, sb, "kimlik", "yüksek",
                              "kurum adına arama beyanı ile o kurumla ilgisi olmadığı/bilmediği beyanı çelişiyor")
                         continue
+                ka_kurum, kb_kurum = _kurum_kimligi_bul(ca), _kurum_kimligi_bul(cb)
+                if ka_kurum and kb_kurum and ka_kurum != kb_kurum:
+                    ekle(k_anahtar, sa, sb, "kimlik", "yüksek",
+                         f'aynı konuşmacı iki farklı kurum adına kendini tanıtıyor: "{ka_kurum}" ve "{kb_kurum}"')
+                    continue
 
                 # 4. Aciliyet zıtlığı
                 if (_ACIL_ISLEM.search(ca) and _ACELESI_YOK.search(cb)) or (
@@ -372,6 +441,28 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                         ekle(k_anahtar, sa, sb, "durum", "yüksek",
                              "belgeyi imzalamadığı beyanı ile belgede kendi imzasının bulunduğu beyanı çelişiyor")
                         continue
+
+                # 10. Üyelik çelişkisi
+                if not (_ESKI_ZAMAN_KURUM.search(ca) or _ESKI_ZAMAN_KURUM.search(cb)):
+                    mu1, mv_u1 = _UYELIK_INKAR.search(ca), _UYELIK_VAR.search(cb)
+                    mu2, mv_u2 = _UYELIK_INKAR.search(cb), _UYELIK_VAR.search(ca)
+                    if (mu1 and mv_u1) or (mu2 and mv_u2):
+                        m_in, m_va = (mu1, mv_u1) if (mu1 and mv_u1) else (mu2, mv_u2)
+                        inkar_k = {k[:4] for k in (m_in.group(1), m_in.group(2)) if k}
+                        var_k = (m_va.group(1) or "")[:4]
+                        if var_k and var_k in inkar_k:
+                            ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                                 "kuruma üye olmadığı beyanı ile üye olduğu beyanı çelişiyor")
+                            continue
+
+                # 11. Edilgen finansal çıkış çelişkisi
+                mf1, mfv1 = _FINANSAL_CIKIS_INKAR.search(ca), _FINANSAL_CIKIS_VAR.search(cb)
+                mf2, mfv2 = _FINANSAL_CIKIS_INKAR.search(cb), _FINANSAL_CIKIS_VAR.search(ca)
+                if (mf1 and mfv1 and _finansal_cikis_uyumlu(mf1, mfv1)) or (
+                        mf2 and mfv2 and _finansal_cikis_uyumlu(mf2, mfv2)):
+                    ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                         "hesaptan/karttan para çıkışı veya harcama olmadığı beyanı ile edilgen çıkış/aktarım beyanı çelişiyor")
+                    continue
 
             # 6. Bilgi/şifre/kod istememe beyanı <-> soru/istek biçiminde doğrudan isteme
             # Burada talep cümlesi soru biçiminde olabilir; inkâr cümlesi kesin beyan olmalıdır.

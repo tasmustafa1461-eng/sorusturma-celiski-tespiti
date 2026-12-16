@@ -42,7 +42,7 @@
       "gerekce": "su kesintisi beyanı"
     },
     {
-      "ifade": ["telefonum kapalı", "telefon kapalı", "telefonum tamamen kapalı", "telefon tamamen kapalı", "şarjım bitti", "şarjı bitti", "telefonum yok", "telefon kullanmadım", "telefonu kullanmadım", "telefonuma dokunmadım", "telefonu elime almadım"],
+      "ifade": ["telefonum kapalı", "telefon kapalı", "telefonum tamamen kapalı", "telefon tamamen kapalı", "şarjım bitti", "şarjı bitti", "telefonum yok", "telefon kullanmadım", "telefonu kullanmadım", "telefonuma dokunmadım", "telefonu elime almadım", "telefonumu elime almadım", "telefonumu hiç elime almadım", "telefonu hiç elime almadım"],
       "etki": {"telefon_acik": false},
       "gerekce": "telefonun kapalı/kullanılmadığı beyanı"
     },
@@ -67,7 +67,7 @@
       "gerekce": "kapının kilitli/kapalı olması beyanı"
     },
     {
-      "ifade": ["ehliyetim yok", "araba kullanmayı bilmiyorum", "araç kullanmayı bilmiyorum", "araba sürmeyi bilmiyorum"],
+      "ifade": ["ehliyetim yok", "araba kullanmayı bilmiyorum", "araba kullanmayı hiç bilmiyorum", "araç kullanmayı bilmiyorum", "araç kullanmayı hiç bilmiyorum", "araba sürmeyi bilmiyorum", "araba sürmeyi hiç bilmiyorum"],
       "etki": {"arac_surebilir": false},
       "gerekce": "araç kullanamama/ehliyetsizlik beyanı"
     },
@@ -166,13 +166,13 @@
     {
       "kosul": "arac_surebilir",
       "beklenen": true,
-      "eylemler": ["araba sürdüm", "arabayı sürdüm", "direksiyondaydım", "araç kullandım", "arabayı ben kullan"],
+      "eylemler": ["araba sürdüm", "arabayı sürdüm", "arabayı ben sürdüm", "aracı ben sürdüm", "direksiyondaydım", "araç kullandım", "arabayı ben kullan"],
       "aciklama": "araç kullanma bilgisi/yetisi gerektiren eylem"
     },
     {
       "kosul": "uyanik",
       "beklenen": true,
-      "eylemler": ["telefonla konuş", "dışarıdaydım", "yürüyüş yap", "alışveriş yap", "araba sürdüm", "markete git", "dışarı çık", "dışarıya çık", "evden çık", "kafeye git", "bankaya git", "okula git", "işe git", "hastaneye git", "restorana git", "parka git", "çarşıya git", "alışverişe git", "alışverişe çık"],
+      "eylemler": ["telefonla konuş", "dışarıdaydım", "yürüyüş yap", "alışveriş yap", "araba sürdüm", "markete git", "dışarı çık", "dışarıya çık", "evden çık", "kafeye git", "bankaya git", "okula git", "işe git", "hastaneye git", "restorana git", "parka git", "çarşıya git", "alışverişe git", "alışverişe çık", "açıkça gör", "açıkça seç", "net gör", "net olarak gör"],
       "aciklama": "uyanık olmayı gerektiren eylem"
     },
     {

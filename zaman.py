@@ -22,7 +22,7 @@ AYLAR = ["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağu
          "eylül", "ekim", "kasım", "aralık"]
 DILIMLER = [("sabah", 1), ("öğlen", 2), ("öğle", 2), ("akşamüstü", 4), ("akşam", 5), ("gece", 6)]
 SAAT_SOZ = {"bir": 1, "iki": 2, "üç": 3, "dört": 4, "dörd": 4, "beş": 5, "altı": 6, "yedi": 7,
-            "sekiz": 8, "dokuz": 9, "on": 10, "onbir": 11, "oniki": 12}
+            "sekiz": 8, "dokuz": 9, "on": 10, "onbir": 11, "oniki": 12, "yirmi": 20}
 _GORELI_SAYI_SOZ = {
     **SAAT_SOZ,
     "onüç": 13, "ondört": 14, "onbeş": 15, "yirmi": 20, "otuz": 30,
@@ -396,21 +396,24 @@ def zaman_kelimelerden(kel):
         elif k == "hafta" and sonraki in HAFTA_KISMI and (i == 0 or kel[i - 1] not in ("geçen", "bu", "önceki")):
             z["gun"] = ("hafta kısmı", (HAFTA_KISMI[sonraki], None))
             parcalar.append(f"hafta {HAFTA_KISMI[sonraki]}")
-        # gün adı
+        # gün adı ("pazara/pazarda/pazardan" mekân anlamını gün adı sanıp mevcut günü ezme)
         elif i not in atla_gun_idx and _kok(k, set(GUN_ADLARI)):
             g = _kok(k, set(GUN_ADLARI))
-            idx = GUN_ADLARI.index(g)
-            onceki_gun = z["gun"]
-            ofset = None
-            if onceki_gun and onceki_gun[0] == "hafta":
-                ofset = onceki_gun[1]
-            elif onceki_gun and onceki_gun[0] == "hafta kısmı":
-                ofset = onceki_gun[1][1]
-            if ofset is not None:
-                z["gun"] = ("hafta günü", (ofset, idx))
-                parcalar[-1] = f"{parcalar[-1].split(' hafta')[0]} hafta {g}"
+            if g == "pazar" and k != "pazar" and sonraki not in ("günü", "gün", "sabahı", "sabah", "öğlen", "öğle", "akşamı", "akşam", "gecesi", "gece"):
+                pass
             else:
-                z["gun"] = ("gün adı", idx); parcalar.append(g)
+                idx = GUN_ADLARI.index(g)
+                onceki_gun = z["gun"]
+                ofset = None
+                if onceki_gun and onceki_gun[0] == "hafta":
+                    ofset = onceki_gun[1]
+                elif onceki_gun and onceki_gun[0] == "hafta kısmı":
+                    ofset = onceki_gun[1][1]
+                if ofset is not None:
+                    z["gun"] = ("hafta günü", (ofset, idx))
+                    parcalar[-1] = f"{parcalar[-1].split(' hafta')[0]} hafta {g}"
+                elif onceki_gun is None or onceki_gun[0] not in ("göreli", "takvim", "olay"):
+                    z["gun"] = ("gün adı", idx); parcalar.append(g)
         # tarih: sayı + ay adı
         elif _sayi_kok(k) and _kok(sonraki, set(AYLAR)):
             ay = _kok(sonraki, set(AYLAR))
@@ -429,22 +432,29 @@ def zaman_kelimelerden(kel):
                     if not z["dilim"]:
                         z["dilim"] = (ad, sira); parcalar.append(ad)
                     break
-        # saat: "saat X", "saat X:YY", "X buçuk", "X'e çeyrek kala", "X'i çeyrek geçe"
+        # saat: "saat X", "saat on iki", "saat yirmi üç", "saat X:YY", "X buçuk", "X'e çeyrek kala"
         if k == "saat" and sonraki:
             s = _saat_degeri(sonraki)
+            s_uc, s_dort = ucuncu, dorduncu
+            if sonraki in ("on", "yirmi") and ucuncu:
+                ikinci_k = _kok(ucuncu, {"bir", "iki", "üç", "dört", "dörd", "beş", "altı", "yedi", "sekiz", "dokuz"})
+                if ikinci_k and not (sonraki == "yirmi" and SAAT_SOZ[ikinci_k] > 4):
+                    s = (10 if sonraki == "on" else 20) + SAAT_SOZ[ikinci_k]
+                    s_uc = kel[i + 3] if i + 3 < len(kel) else ""
+                    s_dort = kel[i + 4] if i + 4 < len(kel) else ""
             if s is not None:
-                if _kok(ucuncu, {"buçuk"}):           # "saat dokuz buçukta"
+                if _kok(s_uc, {"buçuk"}):           # "saat dokuz buçukta"
                     z["saat"] = s + 0.5; parcalar.append(f"saat {s} buçuk")
-                elif ucuncu == "çeyrek" and dorduncu in ("kala", "geçe", "geçiyor"):
-                    if dorduncu == "kala":
+                elif s_uc == "çeyrek" and s_dort in ("kala", "geçe", "geçiyor"):
+                    if s_dort == "kala":
                         z["saat"] = (s - 0.25) if s > 0 else 23.75
                         parcalar.append(f"saat {s} çeyrek kala")
                     else:
                         z["saat"] = s + 0.25
                         parcalar.append(f"saat {s} çeyrek geçe")
-                elif (ucuncu.isdigit() and len(ucuncu) == 2 and 0 <= int(ucuncu) < 60
-                      and dorduncu not in ("kişi", "lira", "tl", "dolar", "euro", "dakika", "saniye", "yaş", "gün", "ay", "yıl")):
-                    dk = int(ucuncu)
+                elif (s_uc.isdigit() and len(s_uc) == 2 and 0 <= int(s_uc) < 60
+                      and s_dort not in ("kişi", "lira", "tl", "dolar", "euro", "dakika", "saniye", "yaş", "gün", "ay", "yıl")):
+                    dk = int(s_uc)
                     z["saat"] = s + dk / 60.0
                     parcalar.append(f"saat {s:02d}:{dk:02d}" if dk else f"saat {s}")
                 else:

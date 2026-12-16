@@ -32,7 +32,7 @@ PARCA_MAKS_SATIR = 60
 PARCA_ORTUSME = 12
 PARCA_MAKS_KARAKTER = 9000
 YEREL_HOSTLAR = frozenset({"127.0.0.1", "localhost", "::1"})
-YEREL_SAGLAYICILAR = frozenset({"yerel", "ollama", "openai_uyumlu"})
+YEREL_SAGLAYICILAR = frozenset({"yerel", "ollama", "openai_uyumlu", "nli"})
 TURKCE_MODEL_ONCELIGI = (
     "gemma3",
     "qwen3",
@@ -77,9 +77,11 @@ Görevin, verilen numaralı konuşma satırlarında iki şeyi tespit etmektir:
      anlatmak, farklı zaman dilimlerinden bahsetmek, bir konuda başarılı olup başka bir konuda
      başarısız olmak) KESİNLİKLE çelişki sayma.
    - ÖRTÜK ANLAMSAL ÇELİŞKİLER: Sözcükler birebir zıt olmasa bile fiziksel veya mantıksal olarak
-     birlikte doğru olamayan eylem/durum çelişkilerini yakala (ör. bir nesneye hiç dokunmadığını
-     söyleyip onu aktif biçimde kullandığını anlatmak veya bir ortamda kimsenin bulunmadığını
-     söyleyip aynı anda orada bir başkasının varlığından söz etmek).
+     birlikte doğru olamayan eylem/durum çelişkilerini yakala (ör. bir kabı/zarfı hiç açmadığını
+     veya klasörü hiç görmediğini söyleyip içindekini incelemek; hiç yurt dışına çıkmadığını
+     söyleyip yabancı bir şehirde bulunmak; bir dili/beceriyi hiç bilmediğini söyleyip o dilde
+     görüşme yapmak; eşyanın bütün gün cebinde olduğunu söyleyip sabah başka yerde unutmak;
+     biriyle hiç yüz yüze gelmediğini söyleyip aynı kafede karşılıklı oturmak).
    - TÜRKÇE DİL YAPISI DİKKAT NOKTALARI:
      * Koşul/varsayım kiplerini ("gitseydim, görseydim, eğer, şayet") gerçek olgu iddiası sanma.
      * Edilgen/etken çatı ve dolaylı anlatım farkını gözet ("imzalandı / tarafımdan imzalandı" vs
@@ -143,42 +145,103 @@ Sen Türkçe ifade çiftlerini tarafsız biçimde sınıflandıran bir mantık d
 Verilen İfade A ve İfade B'yi şu üç sınıftan TAM OLARAK BİRİNE ayır:
 - "celiski": A ve B aynı zaman, aynı kişi/özne ve aynı nesne/olay hakkında birbirini mantıken
   veya fiziksel olarak KESİN dışlıyor; ikisi aynı anda doğru olamaz.
-- "tutarli": A ve B aynı anda doğru olabilir (farklı zaman, farklı kişi/özne/yön, farklı nesne
-  veya uyumlu farklı eylem, kısmi-bütün farkı, eskiden vs artık, gelecek planı vs şimdiki durum).
-- "belirsiz": Kesin çelişki demek için bağlam yetersiz (tahmin/olasılık "galiba", belirsiz özne,
-  geniş zaman diliminde olumlu + dar dilimde olumsuz, makul bir ara senaryo mümkün).
+  Dikkat: Sözcükler birebir zıt olmasa bile gerçek dünya / fiziksel kapsama çelişkileri "celiski"dir:
+    * Bir kabı/nesneyi hiç açmadığını veya görmediğini söyleyip içindekini incelemek/kullanmak
+    * Bir beceri/dili hiç bilmediğini veya yıllardır yapmadığını söyleyip aktif olarak yapmak
+    * Hiç yurt dışına çıkmadığını söyleyip yabancı bir ülkede/şehirde bulunmuş olmak
+    * Bir eşyanın bütün gün yanında/cebinde olduğunu söyleyip aynı gün başka yerde unutmuş olmak
+    * Biriyle hiç yüz yüze gelmediğini söyleyip aynı mekânda karşılıklı oturmak
+    * Bir olayın hiç olmadığını söyleyip aynı olayın gerçekleştiğini söylemek
+- "tutarli": A ve B aynı anda doğru olabilir:
+    * Farklı zaman dilimleri (dün vs bugün, geçen yıl vs bu yıl, eskiden vs artık, gelecek planı vs şimdi)
+    * Farklı kişi/özne veya ters yön ("o beni aradı" vs "ben onu aramadım", "borç vermedim" vs "borç aldım")
+    * Farklı nesne veya alt-nesne ("elektrik faturası" vs "su faturası", "ön kapı" vs "balkon kapısı")
+    * Alternatif / uyumlu farklı eylem ("silmedim" + "arşive taşıdım", "satmadım" + "kiraya verdim", "kapatmadım" + "sessize aldım", "buluşmadım" + "telefonda konuştum")
+    * Kısmi–bütün farkı ("tamamını yapmadım" + "ilk kısmını yaptım")
+    * Genel alışkanlık vs tekil istisna ("normalde yapmam" + "dün yaptım")
+- "belirsiz": Kesin çelişki demek için bağlam yetersiz:
+    * Tahmin/olasılık ("galiba", "sanırım"), belirsiz özne ("O ...")
+    * Geniş zaman diliminde iki farklı yer (saat belirtilmeden "öğleden sonra X'teydim / Y'deydim")
+    * Bir mekânın alt bölümü olabilir ("ofisteydim" + "toplantı odasındaydım")
+    * Makul bir ara senaryo mümkün ("kimseyle konuşmadım" + "sesli mesaj bırakmış"; "sinemaya gitmedim" + "evde/arkadaşlarla film izledik")
 
 Örnekler:
 1) A: "Kutu hiç açılmadı." | B: "Kutunun içindeki kabloları tek tek saydım."
    -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Kutu açılmadan içindekiler sayılamaz; fiziksel olarak dışlayıcı.", "sinif": "celiski"}
-2) A: "Odaya kimse girmedi." | B: "Kardeşim odada ders çalışıyordu."
-   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Odada biri varken kimse yok/girmedi denemez.", "sinif": "celiski"}
-3) A: "Trene yetiştim." | B: "Treni kaçırıp uçakla gittim."
-   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Aynı yolculukta hem yetişip hem kaçırmak mantıken imkânsız.", "sinif": "celiski"}
-4) A: "Elektrik faturasını ödemedim." | B: "Su faturasını ödedim."
-   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": true, "neden": "Farklı nesneler (elektrik faturası vs su faturası).", "sinif": "tutarli"}
-5) A: "Ödevi bitirmedim." | B: "Ödevin ilk iki sorusunu bitirdim."
+2) A: "Hayatımda hiç ülke dışına çıkmadım." | B: "Üç yıl önce Berlin'de seminere katıldım."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Berlin yurt dışındadır; hiç yurt dışına çıkmamakla çelişir.", "sinif": "celiski"}
+3) A: "Almanca tek kelime bilmem." | B: "Müşteriyle Almanca sözleşme görüşmesi yaptım."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Hiç bilmediği dilde görüşme yapmak mantıken çelişkilidir.", "sinif": "celiski"}
+4) A: "Saat bütün gün kolumdaydı." | B: "Saatimi sabah banyoda bırakmışım."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Aynı eşya hem bütün gün kolunda hem sabah banyoda bırakılmış olamaz.", "sinif": "celiski"}
+5) A: "Dosyayı silmedim." | B: "Dosyayı yedek klasörüne taşıdım."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Silmemek ile başka klasöre taşımak uyumlu farklı eylemlerdir.", "sinif": "tutarli"}
+6) A: "Ödevi bitirmedim." | B: "Ödevin ilk iki sorusunu bitirdim."
    -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Bütünün bitmemesi ile bir kısmının bitmesi uyumludur.", "sinif": "tutarli"}
-6) A: "Dün Ali'yle görüşmedim." | B: "Dün Ali'ye e-posta gönderdim."
-   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Yüz yüze görüşmemek ile e-posta göndermek farklı ve uyumlu eylemlerdir.", "sinif": "tutarli"}
-7) A: "Kardeşim sinemaya gitmedi." | B: "Ben sinemaya gittim."
+7) A: "Elektrik faturasını ödemedim." | B: "Su faturasını ödedim."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": true, "neden": "Farklı nesneler (elektrik faturası vs su faturası).", "sinif": "tutarli"}
+8) A: "Kardeşim sinemaya gitmedi." | B: "Ben sinemaya gittim."
    -> {"farkli_kisi_mi": true, "farkli_nesne_mi": false, "neden": "Farklı özneler (kardeşim vs ben).", "sinif": "tutarli"}
-8) A: "Eskiden her gün spor yapardım." | B: "Artık spor yapmıyorum."
-   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Geçmişteki alışkanlık ile şimdiki durum zaman değişimidir.", "sinif": "tutarli"}
-9) A: "Galiba ilacımı unuttum." | B: "İlacımı içtim."
-   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "İlk cümle tahmin ('galiba'), kesin olgu iddiası değil.", "sinif": "belirsiz"}
+9) A: "Dün öğleden sonra bankadaydım." | B: "Dün öğleden sonra postanedeydim."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Saat verilmemiş; öğleden sonra iki farklı yere sırayla gidilmiş olabilir.", "sinif": "belirsiz"}
+10) A: "Bu ay tiyatroya gitmedim." | B: "Geçen hafta arkadaşlarla oyun izledik."
+   -> {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Evde veya dijital platformda izlemiş olabilirler; bağlam yetersiz.", "sinif": "belirsiz"}
 
 Yanıtı YALNIZCA şu JSON biçiminde ver (önce alanları doldur, sonra sınıfı seç):
 {"farkli_kisi_mi": false, "farkli_nesne_mi": false, "neden": "Tek cümlelik net gerekçe", "sinif": "celiski | tutarli | belirsiz"}
 """
 
 _KAPSAMLI_ZAMAN_RE = re.compile(
-    r"\b(?:hiç|hiçbir|asla|hayatımda|hayatım\s+boyunca|henüz|hâlâ|hala|"
+    r"\b(?:hiç|hiçbir|asla|hayatımda|hayatım\s+boyunca|ömrümde|henüz|hâlâ|hala|"
     r"şimdiye\s+kadar|bugüne\s+kadar|bütün\s+gün|tüm\s+gün|gün\s+boyu|"
     r"her\s+gün|her\s+akşam|her\s+sabah|her\s+zaman|hep|sürekli|aralıksız|"
     r"bir\s+kez\s+bile|tek\s+bir\s+kez)\b",
     re.IGNORECASE,
 )
+_TUM_GECMIS_ZAMAN_RE = re.compile(
+    r"\b(?:hayatımda|hayatım\s+boyunca|ömrümde|şimdiye\s+kadar|bugüne\s+kadar|"
+    r"hiçbir\s+zaman|yıllardır|aylardır|haftalardır|henüz|hâlâ|hala)\b",
+    re.IGNORECASE,
+)
+_BUTUNLUK_RE = re.compile(
+    r"\b(?:tamamını|tamamına|tamamından|hepsini|hepsine|tümünü|tümüne|"
+    r"bütününü|bütününe|sonuna\s+kadar|bitirmedim|tamamlamadım|kapatmadım)\b",
+    re.IGNORECASE,
+)
+_KISMILIK_RE = re.compile(
+    r"\b(?:ilk\s+(?:[a-zçğıöşü]+|\d+)|giriş\s+bölüm\w*|yarısını|yarısına|"
+    r"bir\s+kısmını|bir\s+bölümünü|birkaç|bazı|özet\w*|dakikasında|"
+    r"taksit\w*|sayfasını|sorusunu|bölümünü|parçasını)\b",
+    re.IGNORECASE,
+)
+_ALISKANLIK_RE = re.compile(
+    r"\b(?:normalde|genellikle|genelde|çoğunlukla|çoğu\s+zaman|normal\s+şartlarda|kural\s+olarak)\b",
+    re.IGNORECASE,
+)
+_TEKIL_OLAY_RE = re.compile(
+    r"\b(?:dün|dünkü|geçen|o\s+(?:gün|gece|akşam|sabah)|bugün|"
+    r"bu\s+(?:sabah|akşam|gece|sefer)|bir\s+kez|tek\s+sefer)\b",
+    re.IGNORECASE,
+)
+_TAHMIN_BELIRSIZ_RE = re.compile(
+    r"\b(?:sanırım|sanıyorum|sanırsam|galiba|belki|herhalde|zannedersem|zannediyorum|"
+    r"muhtemelen|tahminen|tahminimce|olasılıkla|yanılmıyorsam|"
+    r"hatırladığım\s+kadarıyla|emin\s+değilim|tam\s+hatırlamıyorum)\b",
+    re.IGNORECASE,
+)
+_SIFIR_INKAR_RE = re.compile(
+    r"\b(?:hiç|hiçbir|asla|kimse\w*|tek\s+(?:satır\w*|kelime\w*|kuruş\w*|harf\w*|bir))\b",
+    re.IGNORECASE,
+)
+_PLAN_KARAR_RE = re.compile(
+    r"\b(?:planla\w*|düşün(?:düm|üyordum|üyorum)|niyetlen\w*|karar\s+ver\w*|önce\s+.{0,40}söyledim)\b",
+    re.IGNORECASE,
+)
+_VAZGECME_RE = re.compile(
+    r"\b(?:vazgeç\w*|iptal\s+et\w*|fikrimi\s+değiştir\w*|caydım|caymış)\b",
+    re.IGNORECASE,
+)
+_LOKATIF_EK_RE = re.compile(r"(?:da|de|ta|te)$")
 
 _AYRIK_DILIMLER = frozenset({
     frozenset({"sabah", "öğlen"}),
@@ -250,8 +313,7 @@ def _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b):
         ):
             return True
 
-    if _KAPSAMLI_ZAMAN_RE.search(ka) or _KAPSAMLI_ZAMAN_RE.search(kb):
-        return False
+    tum_gecmis = bool(_TUM_GECMIS_ZAMAN_RE.search(ka) or _TUM_GECMIS_ZAMAN_RE.search(kb))
 
     za, zb = zaman_bul(cumle_a or ""), zaman_bul(cumle_b or "")
     ga, gb = za.get("gun"), zb.get("gun")
@@ -260,7 +322,7 @@ def _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b):
     if gb is None and _BU_DILIM_RE.search(kb):
         gb = ("göreli", 0)
 
-    if ga and gb:
+    if ga and gb and not tum_gecmis:
         if ga[0] == gb[0] and ga[1] != gb[1]:
             if ga[0] in ("göreli", "hafta", "ay", "yıl", "gün adı", "takvim", "tarih"):
                 return True
@@ -282,6 +344,10 @@ def _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b):
                 gun_idx = None
             if gun_idx is not None and gun_idx not in KISIM_GUNLERI.get(kisim_ad, set()):
                 return True
+
+    if _KAPSAMLI_ZAMAN_RE.search(ka) or _KAPSAMLI_ZAMAN_RE.search(kb):
+        return False
+
     # Aynı gün veya en az bir cümlede gün belirtilmemişse saat / gün dilimi ayrıklığına bak
     if ga == gb or ga is None or gb is None:
         sa, sb = za.get("saat"), zb.get("saat")
@@ -293,6 +359,103 @@ def _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b):
         da = za["dilim"][0] if za.get("dilim") else None
         db = zb["dilim"][0] if zb.get("dilim") else None
         if da and db and frozenset({da, db}) in _AYRIK_DILIMLER:
+            return True
+    return False
+
+
+def _parca_butun_uyumlu_mu(cumle_a, cumle_b):
+    """'Tamamını ...-madım' ile 'ilk kısmını ...-dım' gibi parça-bütün uyumlu çiftleri yakalar."""
+    ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+    fa, _, _ = _ana_fiil_bul(cumle_a)
+    fb, _, _ = _ana_fiil_bul(cumle_b)
+
+    def _kontrol(butun_k, butun_f, parca_k, parca_f):
+        if not _BUTUNLUK_RE.search(butun_k) or not _KISMILIK_RE.search(parca_k):
+            return False
+        if _BUTUNLUK_RE.search(parca_k):
+            return False
+        if _SIFIR_INKAR_RE.search(butun_k):
+            return False
+        butun_olumsuz = (butun_f is not None and not butun_f.get("olumlu")) or bool(
+            re.search(r"\b(?:değil\w*|yok\w*)\b", butun_k)
+        )
+        parca_olumlu = parca_f is None or bool(parca_f.get("olumlu"))
+        return butun_olumsuz and parca_olumlu
+
+    return _kontrol(ka, fa, kb, fb) or _kontrol(kb, fb, ka, fa)
+
+
+def _aliskanlik_vs_istisna_mi(cumle_a, cumle_b):
+    """'Normalde gece geç yatmam' + 'Dün gece geç yattım' gibi genel alışkanlık vs tekil istisna."""
+    ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+
+    def _kontrol(alis_k, tekil_k):
+        if not _ALISKANLIK_RE.search(alis_k) or _SIFIR_INKAR_RE.search(alis_k):
+            return False
+        return bool(_TEKIL_OLAY_RE.search(tekil_k))
+
+    return _kontrol(ka, kb) or _kontrol(kb, ka)
+
+
+def _baglam_yetersiz_mi(cumle_a, cumle_b):
+    """Tahmin/belirsizlik, belirsiz 'O' zamiri öznesi veya olumlu-geniş/olumsuz-dar zaman çiftini eler."""
+    ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+    if _TAHMIN_BELIRSIZ_RE.search(ka) or _TAHMIN_BELIRSIZ_RE.search(kb):
+        return True
+    fa, _, kela = _ana_fiil_bul(cumle_a)
+    fb, _, kelb = _ana_fiil_bul(cumle_b)
+    if fa and fb:
+        # Belirsiz 3. kişi zamiri özne: "O dün ... getirmedi." / "O dün ... getirdi."
+        if (
+            fa.get("kisi", "").startswith("3")
+            and fb.get("kisi", "").startswith("3")
+            and kela and kelb
+            and kela[0] in ("o", "onlar")
+            and kelb[0] in ("o", "onlar")
+        ):
+            return True
+        # Olumlu geniş zaman + olumsuz dar zaman ("Dün Mert'le görüştüm" / "Dün akşam Mert'le görüşmedim")
+        if fa["anahtar"] == fb["anahtar"] and fa["olumlu"] != fb["olumlu"]:
+            za, zb = zaman_bul(cumle_a or ""), zaman_bul(cumle_b or "")
+            if za.get("gun") and za.get("gun") == zb.get("gun"):
+                ol_z, om_z, om_k = (za, zb, kb) if fa["olumlu"] else (zb, za, ka)
+                if (
+                    ol_z.get("dilim") is None
+                    and ol_z.get("saat") is None
+                    and (om_z.get("dilim") is not None or om_z.get("saat") is not None)
+                    and not _KAPSAMLI_ZAMAN_RE.search(om_k)
+                ):
+                    return True
+    return False
+
+
+def _plan_ve_vazgecme_mi(cumle_a, cumle_b):
+    """'Evden çıkmayı planladım' + 'Yağmur başlayınca vazgeçip evde kaldım' gibi plan/vazgeçme çiftleri."""
+    ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+    return bool(
+        (_PLAN_KARAR_RE.search(ka) and _VAZGECME_RE.search(kb))
+        or (_PLAN_KARAR_RE.search(kb) and _VAZGECME_RE.search(ka))
+    )
+
+
+def _deterministik_elensin_mi(cumle_a, cumle_b, farkli_konusmaci=False):
+    """Soru, alıntı, ayrık zaman, farklı özne/nesne, parça-bütün, alışkanlık-istisna, plan-vazgeçme ve bağlam yetersizliğini eler."""
+    if (cumle_a or "").rstrip().endswith("?") or (cumle_b or "").rstrip().endswith("?"):
+        return True
+    if _DOGRUDAN_ALINTI_RE.search(cumle_a or "") or _DOGRUDAN_ALINTI_RE.search(cumle_b or ""):
+        return True
+    if _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b):
+        return True
+    if not farkli_konusmaci:
+        if _ayni_fiil_farkli_ozne_veya_nesne_mi(cumle_a, cumle_b):
+            return True
+        if _parca_butun_uyumlu_mu(cumle_a, cumle_b):
+            return True
+        if _aliskanlik_vs_istisna_mi(cumle_a, cumle_b):
+            return True
+        if _plan_ve_vazgecme_mi(cumle_a, cumle_b):
+            return True
+        if _baglam_yetersiz_mi(cumle_a, cumle_b):
             return True
     return False
 
@@ -317,6 +480,28 @@ def _ayni_fiil_farkli_ozne_veya_nesne_mi(cumle_a, cumle_b):
     icerik_b = {w[:4] for idx, w in enumerate(kelb) if idx != ib and len(w) >= 3 and w not in _DURAK_KELIMELER}
     if icerik_a and icerik_b and icerik_a.isdisjoint(icerik_b):
         return True
+    # Ortak lokatif zarf ("kahvaltıda", "parkta", "toplantıda") dışında kalan nesneler tamamen ayrık mı?
+    nesne_a = {w[:4] for idx, w in enumerate(kela) if idx != ia and len(w) >= 3 and w not in _DURAK_KELIMELER and not _LOKATIF_EK_RE.search(w)}
+    nesne_b = {w[:4] for idx, w in enumerate(kelb) if idx != ib and len(w) >= 3 and w not in _DURAK_KELIMELER and not _LOKATIF_EK_RE.search(w)}
+    if nesne_a and nesne_b and nesne_a.isdisjoint(nesne_b):
+        return True
+    # Aynı baş-isim ama farklı tamlayan/niteleyici ("dış kapıyı" vs "balkon kapısını", "elektrik faturası" vs "su faturası")
+    ortak = icerik_a & icerik_b
+    if ortak:
+        for idx_a, wa in enumerate(kela):
+            if idx_a == ia or idx_a == 0 or wa in _DURAK_KELIMELER or wa[:4] not in ortak:
+                continue
+            nit_a = kela[idx_a - 1]
+            if len(nit_a) < 2 or nit_a in _DURAK_KELIMELER or nit_a.isdigit():
+                continue
+            for idx_b, wb in enumerate(kelb):
+                if idx_b == ib or idx_b == 0 or wb in _DURAK_KELIMELER or wb[:4] != wa[:4]:
+                    continue
+                nit_b = kelb[idx_b - 1]
+                if len(nit_b) < 2 or nit_b in _DURAK_KELIMELER or nit_b.isdigit():
+                    continue
+                if nit_a[:4] != nit_b[:4]:
+                    return True
     return False
 
 
@@ -456,6 +641,7 @@ def _ollama_cagir(
     zaman_asimi=120,
     num_ctx=None,
     sistem_talimati=SISTEM_TALIMATI,
+    num_predict=1024,
 ):
     """Yerel Ollama sunucusunun `/api/chat` ucunu saf Python ile çevrimdışı çağırır."""
     taban = _yerel_adres_dogrula(yerel_url or VARSAYILAN_OLLAMA_URL)
@@ -466,6 +652,8 @@ def _ollama_cagir(
         "format": "json",
         "options": {
             "temperature": 0.0,
+            "repeat_penalty": 1.1,
+            "num_predict": num_predict,
             "num_ctx": _num_ctx_hesapla(metin, num_ctx=num_ctx),
         },
         "messages": [
@@ -719,14 +907,7 @@ def _gecerli_sonuca_cevir(veri, konusma, min_guc="orta", capraz_dahil=True):
         gerekce = str(t.get("gerekce") or "").strip()
         if not gerekce:
             continue
-        # Soru cümleleri ve doğrudan başkasının sözü alıntıları olgu çelişkisi değildir
-        if ifade_a["cumle"].rstrip().endswith("?") or ifade_b["cumle"].rstrip().endswith("?"):
-            continue
-        if _DOGRUDAN_ALINTI_RE.search(ifade_a["cumle"]) or _DOGRUDAN_ALINTI_RE.search(ifade_b["cumle"]):
-            continue
-        if _zamanlar_kesin_ayrik_mi(ifade_a["cumle"], ifade_b["cumle"]):
-            continue
-        if not farkli_konusmaci and _ayni_fiil_farkli_ozne_veya_nesne_mi(ifade_a["cumle"], ifade_b["cumle"]):
+        if _deterministik_elensin_mi(ifade_a["cumle"], ifade_b["cumle"], farkli_konusmaci=farkli_konusmaci):
             continue
         anahtar = (sa, sb, gerekce.lower())
         if anahtar in gorulen_kayitlar:
@@ -789,7 +970,7 @@ def _adayi_dogrula(aday, dogrulama_fn):
     if "sinif" not in veri and "karar" not in veri and "birlikte_dogru_olabilir" not in veri:
         return True
     if "sinif" in veri:
-        if veri.get("farkli_kisi_mi") is True:
+        if veri.get("farkli_kisi_mi") is True or veri.get("farkli_nesne_mi") is True:
             return False
         sinif = kucult(str(veri.get("sinif") or "").strip())
         return sinif in ("celiski", "çelişki")
@@ -835,8 +1016,19 @@ def anlamsal_analiz(
     ).strip().lower()
     if secilen_saglayici not in YEREL_SAGLAYICILAR:
         raise ValueError(
-            f"Çevrimdışı güvenlik sınırı: yalnızca yerel LLM sağlayıcıları "
-            f"('yerel', 'ollama', 'openai_uyumlu') desteklenir; '{secilen_saglayici}' reddedildi."
+            f"Çevrimdışı güvenlik sınırı: yalnızca yerel sağlayıcılar "
+            f"('yerel', 'ollama', 'openai_uyumlu', 'nli') desteklenir; '{secilen_saglayici}' reddedildi."
+        )
+
+    if secilen_saglayici == "nli":
+        from nli_katmani import nli_analiz
+
+        return nli_analiz(
+            konusma,
+            model=model,
+            min_guc=min_guc,
+            capraz_dahil=capraz_dahil,
+            puanlayici=cagirici,
         )
 
     if not konusma:
@@ -888,8 +1080,53 @@ def anlamsal_analiz(
                         yerel_url=hedef_url,
                         num_ctx=num_ctx,
                         sistem_talimati=DOGRULAMA_TALIMATI,
+                        num_predict=384,
                     )
                 )
+
+    # Odaklı ikili çift modu: tek konuşmacılı 2 cümlede (capraz_dahil=False) önce deterministik
+    # kalkanlar çalışır; elenmezse 4B modelin dikkati çok-görevli tutanak şemasına dağılmadan
+    # doğrudan 3-sınıflı (celiski / tutarli / belirsiz) mantık denetçisiyle sınıflandırılır.
+    if (
+        cagirici is None
+        and dogrulama_fn is not None
+        and not capraz_dahil
+        and len(parcalar) == 1
+        and len(parcalar[0]) == 2
+        and parcalar[0][0]["konusmaci"] == parcalar[0][1]["konusmaci"]
+    ):
+        ia, ib = parcalar[0][0], parcalar[0][1]
+        tutarsizliklar = []
+        if not _deterministik_elensin_mi(ia["cumle"], ib["cumle"], farkli_konusmaci=False):
+            sorgu = (
+                f"İfade A (#{ia['sira']} [{ia['konusmaci']}]): {ia['cumle']}\n"
+                f"İfade B (#{ib['sira']} [{ib['konusmaci']}]): {ib['cumle']}\n\n"
+                "Bu iki ifadeyi sınıflandır: celiski, tutarli veya belirsiz."
+            )
+            ham = dogrulama_fn(sorgu)
+            veri = _json_coz(ham)
+            sinif = kucult(str(veri.get("sinif") or "").strip())
+            farkli_kisi = veri.get("farkli_kisi_mi") is True
+            farkli_nesne = veri.get("farkli_nesne_mi") is True
+            if sinif in ("celiski", "çelişki") and not farkli_kisi and not farkli_nesne:
+                gerekce = str(veri.get("neden") or "İki ifade mantıken veya fiziksel olarak çelişiyor.").strip()
+                tutarsizliklar.append({
+                    "konusmaci": ia["konusmaci"],
+                    "ifade_a": ia,
+                    "ifade_b": ib,
+                    "etiket": "olası tutarsızlık",
+                    "guc": "yüksek",
+                    "gerekce": gerekce,
+                    "kaynak": "yapay_zeka",
+                })
+        return {
+            "tutarsizliklar": tutarsizliklar,
+            "riskler": [],
+            "model": secilen_model,
+            "saglayici": secilen_saglayici,
+            "cevrimdisi": True,
+            "parca_sayisi": 1,
+        }
 
     parca_sonuclari = []
     for parca in parcalar:

@@ -6,6 +6,8 @@ Kullanım:
   python degerlendir.py veri/celiski_test_v5.csv --ai-yerel         (kural + yerel LLM hibrit ölçümü)
   python degerlendir.py veri/celiski_test_v5.csv --ai-yerel --ai-model qwen2.5:7b --ai-min-guc orta
   python degerlendir.py veri/celiski_test_v5.csv --ai-sadece        (yalnız yerel LLM ölçümü)
+  python degerlendir.py veri/celiski_test_v6.csv --ai-nli           (kural + çevrimdışı NLI cross-encoder hibrit)
+  python degerlendir.py veri/celiski_test_v6.csv --ai-nli-sadece    (yalnız NLI cross-encoder ölçümü)
   python degerlendir.py --risk veri/risk_veri_v1.csv                (yalnız risk ölçümü)
 
 Çelişki ölçümü. Sistem yalnızca 'tutarsızlık var / yok' der:
@@ -41,24 +43,33 @@ def tahmin_et(
     c2,
     ai_yerel=False,
     ai_sadece=False,
+    ai_nli=False,
+    ai_nli_sadece=False,
     ai_model=None,
     ai_url=None,
     ai_min_guc="orta",
+    nli_esik=None,
+    nli_min_yon=None,
     ai_cagirici=None,
 ):
     """Tek cümle çifti için çelişki tahmini döndürür.
 
-    Varsayılan çağrıda (kural motoru) `bool` döndürür; `ai_yerel` veya `ai_sadece`
-    açıldığında dahili kullanım için `_tahmin_ayrintili` ile katman bilgisi de üretilir.
+    Varsayılan çağrıda (kural motoru) `bool` döndürür; `ai_yerel`, `ai_sadece`,
+    `ai_nli` veya `ai_nli_sadece` açıldığında dahili kullanım için `_tahmin_ayrintili`
+    ile katman bilgisi de üretilir.
     """
     var, _, _ = _tahmin_ayrintili(
         c1,
         c2,
         ai_yerel=ai_yerel,
         ai_sadece=ai_sadece,
+        ai_nli=ai_nli,
+        ai_nli_sadece=ai_nli_sadece,
         ai_model=ai_model,
         ai_url=ai_url,
         ai_min_guc=ai_min_guc,
+        nli_esik=nli_esik,
+        nli_min_yon=nli_min_yon,
         ai_cagirici=ai_cagirici,
     )
     return var
@@ -69,18 +80,46 @@ def _tahmin_ayrintili(
     c2,
     ai_yerel=False,
     ai_sadece=False,
+    ai_nli=False,
+    ai_nli_sadece=False,
     ai_model=None,
     ai_url=None,
     ai_min_guc="orta",
+    nli_esik=None,
+    nli_min_yon=None,
     ai_cagirici=None,
 ):
-    """(tahmin: bool, kaynak: 'kural'|'ai'|'yok', hata: str|None) döndürür."""
+    """(tahmin: bool, kaynak: 'kural'|'ai'|'nli'|'yok', hata: str|None) döndürür."""
     konusma = [
         {"sira": 1, "konusmaci": "K", "cumle": c1},
         {"sira": 2, "konusmaci": "K", "cumle": c2},
     ]
-    if not ai_sadece and len(celiskileri_bul(konusma)) > 0:
+    if not (ai_sadece or ai_nli_sadece) and len(celiskileri_bul(konusma)) > 0:
         return True, "kural", None
+    if ai_nli or ai_nli_sadece:
+        try:
+            from nli_katmani import (
+                VARSAYILAN_ESIK_ORTA,
+                VARSAYILAN_MIN_YON_ESIK,
+                nli_analiz,
+            )
+
+            esik_orta = VARSAYILAN_ESIK_ORTA if nli_esik is None else float(nli_esik)
+            min_yon = VARSAYILAN_MIN_YON_ESIK if nli_min_yon is None else float(nli_min_yon)
+            sonuc = nli_analiz(
+                konusma,
+                model=ai_model,
+                min_guc=ai_min_guc,
+                capraz_dahil=False,
+                esik_orta=esik_orta,
+                min_yon_esik=min_yon,
+                puanlayici=ai_cagirici,
+            )
+            if sonuc.get("tutarsizliklar"):
+                return True, "nli", None
+            return False, "yok", None
+        except Exception as e:
+            return False, "yok", str(e)
     if ai_yerel or ai_sadece:
         try:
             sonuc = anlamsal_analiz(
@@ -115,9 +154,13 @@ def celiski_olc(
     ayrintili=True,
     ai_yerel=False,
     ai_sadece=False,
+    ai_nli=False,
+    ai_nli_sadece=False,
     ai_model=None,
     ai_url=None,
     ai_min_guc="orta",
+    nli_esik=None,
+    nli_min_yon=None,
     ai_cagirici=None,
 ):
     satirlar = csv_oku(yol)
@@ -133,9 +176,13 @@ def celiski_olc(
             s["cumle_2"],
             ai_yerel=ai_yerel,
             ai_sadece=ai_sadece,
+            ai_nli=ai_nli,
+            ai_nli_sadece=ai_nli_sadece,
             ai_model=ai_model,
             ai_url=ai_url,
             ai_min_guc=ai_min_guc,
+            nli_esik=nli_esik,
+            nli_min_yon=nli_min_yon,
             ai_cagirici=ai_cagirici,
         )
         if hata:
@@ -152,11 +199,11 @@ def celiski_olc(
             tp += 1; k[0] += 1
             if kaynak == "kural":
                 kural_tp += 1
-            elif kaynak == "ai":
+            elif kaynak in ("ai", "nli"):
                 ai_tp += 1
         elif not gercek and tahmin:
             fp += 1; k[1] += 1
-            if kaynak == "ai":
+            if kaynak in ("ai", "nli"):
                 ai_fp += 1
             hatalar.append(("YANLIŞ ALARM", s))
         elif gercek and not tahmin:
@@ -168,9 +215,17 @@ def celiski_olc(
     n = tp + fp + fn + tn
     dogruluk, kesinlik, duyarlilik, f1 = ikili_ozet(tp, fp, fn, tn)
     cogunluk = oran(max(tp + fn, tn + fp), n)
-    kip_ek = " --ai-sadece" if ai_sadece else (" --ai-yerel" if ai_yerel else "")
+    if ai_nli_sadece:
+        kip_ek, kip_ad, katman_ad = " --ai-nli-sadece", "YALNIZ NLI CROSS-ENCODER", "NLI"
+    elif ai_nli:
+        kip_ek, kip_ad, katman_ad = " --ai-nli", "HİBRİT: KURAL + NLI CROSS-ENCODER", "NLI"
+    elif ai_sadece:
+        kip_ek, kip_ad, katman_ad = " --ai-sadece", "YALNIZ YEREL LLM", "yerel LLM"
+    elif ai_yerel:
+        kip_ek, kip_ad, katman_ad = " --ai-yerel", "HİBRİT: KURAL + YEREL LLM", "yerel LLM"
+    else:
+        kip_ek, kip_ad, katman_ad = "", "KURAL MOTORU", ""
     komut = f"python degerlendir.py {os.path.relpath(yol, KLASOR) if os.path.isabs(yol) else yol}{kip_ek}"
-    kip_ad = "YALNIZ YEREL LLM" if ai_sadece else ("HİBRİT: KURAL + YEREL LLM" if ai_yerel else "KURAL MOTORU")
 
     print(f"=== ÇELİŞKİ ÖLÇÜMÜ ({kip_ad}) ===   (komut: {komut})")
     print(f"Veri: {os.path.basename(yol)} | {len(satirlar)} çift | ikili skorda {n} çift "
@@ -180,10 +235,10 @@ def celiski_olc(
     print(f"Duyarlılık : {duyarlilik:.1%}   (gerçek çelişkilerin kaçını yakaladı)")
     print(f"F1         : {f1:.1%}")
     print(f"\nKarışıklık: doğru yakalama={tp}, yanlış alarm={fp}, kaçırılan={fn}, doğru 'yok'={tn}")
-    if ai_yerel or ai_sadece:
+    if ai_yerel or ai_sadece or ai_nli or ai_nli_sadece:
         print(
-            f"Katman katkısı: kural yakalama={kural_tp} | yerel LLM ek yakalama={ai_tp} "
-            f"| yerel LLM yanlış alarm={ai_fp} | AI eşiği={ai_min_guc} | AI hata={ai_hata_sayisi}"
+            f"Katman katkısı: kural yakalama={kural_tp} | {katman_ad} ek yakalama={ai_tp} "
+            f"| {katman_ad} yanlış alarm={ai_fp} | AI eşiği={ai_min_guc} | AI hata={ai_hata_sayisi}"
         )
         if ilk_ai_hata:
             print(f"İlk AI hatası: {ilk_ai_hata.splitlines()[0]}")
@@ -262,17 +317,21 @@ def main(argv=None):
 
     ai_yerel = "--ai-yerel" in argv
     ai_sadece = "--ai-sadece" in argv
+    ai_nli = "--ai-nli" in argv
+    ai_nli_sadece = "--ai-nli-sadece" in argv
     risk_modu = "--risk" in argv
-    argv = [a for a in argv if a not in ("--ai-yerel", "--ai-sadece", "--risk")]
+    argv = [a for a in argv if a not in ("--ai-yerel", "--ai-sadece", "--ai-nli", "--ai-nli-sadece", "--risk")]
 
     ai_model, argv = _bayrak_al(argv, "--ai-model")
     ai_url, argv = _bayrak_al(argv, "--ai-url")
     ai_min_guc, argv = _bayrak_al(argv, "--ai-min-guc")
+    nli_esik, argv = _bayrak_al(argv, "--nli-esik")
+    nli_min_yon, argv = _bayrak_al(argv, "--nli-min-yon")
     ai_min_guc = (ai_min_guc or "orta").strip().lower()
 
     if risk_modu:
         risk_olc(argv[0] if argv else VARSAYILAN_RISK)
-    elif not argv and not (ai_yerel or ai_sadece):
+    elif not argv and not (ai_yerel or ai_sadece or ai_nli or ai_nli_sadece):
         celiski_olc(VARSAYILAN_CELISKI)
         print()
         risk_olc(VARSAYILAN_RISK)
@@ -282,9 +341,13 @@ def main(argv=None):
             hedef,
             ai_yerel=ai_yerel,
             ai_sadece=ai_sadece,
+            ai_nli=ai_nli,
+            ai_nli_sadece=ai_nli_sadece,
             ai_model=ai_model,
             ai_url=ai_url,
             ai_min_guc=ai_min_guc,
+            nli_esik=float(nli_esik) if nli_esik is not None else None,
+            nli_min_yon=float(nli_min_yon) if nli_min_yon is not None else None,
         )
     print("Not: Veri setleri küçüktür ve kuralları yazan kişi (yapay zekâ) tarafından etiketlenmiştir; "
           "ölçüm bağımsız değildir. Bir iki örnek yüzdeleri çok oynatır. Sonuçlar kesin başarı ölçüsü değildir.")

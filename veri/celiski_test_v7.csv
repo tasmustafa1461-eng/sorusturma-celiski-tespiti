@@ -1,0 +1,102 @@
+# KURGUSAL veri. Cümleler uydurmadır; gerçek kişi, kurum veya olay değildir. TEST SETİ v7: v2.0.8 NLI cross-encoder çıktıları görülmeden ÖNCE yazıldı. Not: önceki sürüm kurallarını yazan aynı yapay zekâ ailesi tarafından üretildiği için tam bağımsız insan verisi yerine geçmez; bu kısıt raporda belirtilir.
+id,cumle_1,cumle_2,etiket,kategori,not
+z1,Dün akşam kargo paketini teslim aldım.,Dün akşam kargo paketini teslim almadım.,celiski,zamansal,
+z2,Pazartesi günü muhasebe defterini kontrol ettim.,Pazartesi günü muhasebe defterini kontrol etmedim.,celiski,zamansal,
+z3,Geçen hafta spor salonuna hiç gitmedim.,Geçen hafta perşembe günü spor salonuna gittim.,celiski,zamansal,geniş inkâr ve hafta içi gün
+z4,Bu sabah site yöneticisine aidatı ödedim.,Bu sabah site yöneticisine aidatı ödemedim.,celiski,zamansal,
+z5,Dün gece balkon kapısını kilitledim.,Dün gece balkon kapısını kilitlemedim.,celiski,zamansal,
+z6,Raporu henüz savcılığa göndermedim.,Raporu dün savcılığa gönderdim.,celiski,zamansal,henüz ve dün
+z7,Cumartesi günü il dışına çıkmadım.,Cumartesi günü il dışına çıktım.,celiski,zamansal,
+z8,Geçen ay Hakan'a otuz bin lira transfer ettim.,Geçen ay Hakan'a hiç para transfer etmedim.,celiski,zamansal,
+z9,Olay günü saat on beşte apartman görevlisiyle konuştum.,Olay günü saat on beşte apartman görevlisiyle konuşmadım.,celiski,zamansal,
+z10,Dün akşam güvenlik kayıtlarını silmedim.,Dün akşam güvenlik kayıtlarını sildim.,celiski,zamansal,
+z11,Hafta sonu hiç evden dışarı çıkmadım.,Pazar sabahı parkta koşuya çıktım.,celiski,zamansal,hafta sonu kapsaması
+z12,Kardeşim dün öğlen okula gitmedi.,Kardeşim dün öğlen okula gitti.,celiski,zamansal,3. kişi adlı özne
+z13,Çarşamba günü sözleşmeyi birlikte imzaladık.,Çarşamba günü sözleşmeyi birlikte imzalamadık.,celiski,zamansal,1. çoğul
+z14,Yarınki toplantıya katılacağım.,Yarınki toplantıya katılmayacağım.,celiski,zamansal,gelecek zaman
+z15,Dün gece anahtarımı bulabildim.,Dün gece anahtarımı bulamadım.,celiski,zamansal,yeterlilik
+z16,Bu davada dışarıdan bilirkişiyle hiç çalışmadık.,Bu davada dışarıdan bilirkişiyle geçen ay görüşüp çalıştık.,celiski,zamansal,
+z17,Dün sabah avukatı aradım.,"Pardon, dün sabah avukatı aramadım, e-posta gönderdim.",celiski,zamansal,kendini düzeltme
+z18,O gece kimseye depo anahtarını vermedim.,O gece bekçiye depo anahtarını verdim.,celiski,zamansal,evrensel inkâr
+z19,Dün saat on üçte bankadaydım.,Dün saat on üçte bankada değildim.,celiski,mekansal,
+z20,Salı sabahı saat onda Eskişehir'deydim.,Salı sabahı saat onda Gaziantep'teydim.,celiski,mekansal,farklı şehir aynı saat
+z21,Pazar gecesi saat on ikide evdeydim.,Pazar gecesi saat on ikide otogardaydım.,celiski,mekansal,farklı mekan aynı saat
+z22,Dün öğlen atölyede yoktum.,Dün öğlen atölyedeydim.,celiski,mekansal,
+z23,Çarşamba akşamı yedide eczanedeydim.,Çarşamba akşamı yedide sinemadaydım.,celiski,mekansal,
+z24,Olay saatinde mağazada değildim.,Olay saatinde mağazadaydım.,celiski,mekansal,
+z25,Cuma günü saat üçte adliyede duruşmadaydım.,Cuma günü saat üçte kafede toplantıdaydım.,celiski,mekansal,
+z26,Perşembe akşamı Mersin'de değildim.,Perşembe akşamı Mersin'deydim.,celiski,mekansal,
+z27,Hayatımda hiç uçağa binmedim.,Geçen yaz İstanbul'dan Roma'ya uçakla gittim.,celiski,anlamsal,örtük dünya bilgisi
+z28,Yüzmeyi hiç bilmiyorum.,Geçen hafta koyun ortasına kadar yüzüp geri döndüm.,celiski,anlamsal,beceri inkârı
+z29,Hiçbir sosyal medya hesabım yok.,Dün akşam Instagram hesabımdan canlı yayın açtım.,celiski,anlamsal,örtük anlamsal
+z30,Dün bütün gün bilgisayarımı hiç açmadım.,Dün öğleden sonra bilgisayarımdan muhasebeye tablo hazırlayıp gönderdim.,celiski,anlamsal,
+z31,Paketi hiç açmadan kargoya iade ettim.,Paketin içinden çıkan kulaklığı iki gün boyunca denedim.,celiski,anlamsal,kap-içerik çelişkisi
+z32,Fransızca tek kelime bile anlamam.,Paris'teki tedarikçiyle Fransızca sözleşme şartlarını tartıştım.,celiski,anlamsal,dil becerisi
+z33,Dosyayı daha önce hiç görmedim.,Dosyanın son sayfasındaki ek tabloyu geçen hafta inceledim.,celiski,anlamsal,nesne-parça erişimi
+z34,Anahtarlık bütün gün çantamdaydı.,Anahtarlığımı sabah arabanın torpidosunda unutmuşum.,celiski,anlamsal,fiziksel konum
+z35,Kadir'le hayatımda hiç aynı ortamda bulunmadım.,Geçen ay Kadir'le restoranda aynı masada yemek yedik.,celiski,anlamsal,
+z36,O gün ofiste tamamen yalnızdım.,O gün stajyer ve muhasebeci benimle ofiste çalıştı.,celiski,anlamsal,refakat
+z37,Kredi kartı şifremi kimseyle paylaşmadım.,Kardeşime alışveriş yapsın diye kredi kartı şifremi verdim.,celiski,anlamsal,
+z38,Hiçbir sendikaya ya da kulübe üye değilim.,İki yıldır işçi sendikasının disiplin kurulu üyesiyim.,celiski,anlamsal,üyelik
+z39,Kiranın tamamını elden nakit ödedim.,Kiranın tamamını banka havalesiyle ev sahibine gönderdim.,celiski,anlamsal,ödeme yöntemi
+z40,Tutanakta benim imzam yok ve tutanağı imzalamadım.,Tutanakta benim imzam var.,celiski,anlamsal,imza
+z41,Dün bütün gün cep telefonumu uçak modunda kapalı tuttum.,Dün öğlen arkadaşımla kırk dakika boyunca telefonla görüntülü konuştum.,celiski,anlamsal,cihaz durumu
+z42,O binaya hayatımda hiç adım atmadım.,Geçen yıl o binanın üçüncü katındaki noterlikte işlem yaptım.,celiski,anlamsal,mekan girişi
+z43,Yıllardır bisiklet sürmüyorum.,Geçen pazar kendi bisikletimle sahil boyunca yirmi kilometre sürdüm.,celiski,anlamsal,geniş zaman zarfı
+z44,Kaza sırasında ön yolcu koltuğunda uyuyordum.,Kaza sırasında yan şeritten gelen beyaz aracın plakasını net biçimde okudum.,celiski,anlamsal,uyku vs görgü
+z45,Sizi savcılıktan arıyorum.,Ben kargo şirketinizin müşteri temsilcisiyim.,celiski,dolandiricilik,farklı kurum kimliği
+z46,Kartınızdan herhangi bir harcama yapılmadı.,Kartınızdan kırk beş bin lira yurt dışı alışverişi olarak tahsil edildi.,celiski,dolandiricilik,edilgen finansal çıkış
+z47,Bu kargo sigorta güncellemesi tamamen ücretsizdir.,Kargoyu teslim alabilmek için iki bin beş yüz lira sigorta ücreti yatırmanız gerekiyor.,celiski,dolandiricilik,ücretsiz vs ücret
+z48,Telefonunuza gelen doğrulama kodunu bize söylemeyin.,İşlemi tamamlamak için gelen altı haneli doğrulama kodunu şimdi okuyun.,celiski,dolandiricilik,kod istememe vs talep
+z49,Paranız tamamen güvende.,Paranızı hemen başka hesaba aktarmanız gerekiyor.,celiski,dolandiricilik,güvenlik vs aktarma
+z50,Bugün içinde hemen işlem yapmalısınız.,Acelesi yok ne zaman isterseniz halledebilirsiniz.,celiski,dolandiricilik,aciliyet zıtlığı
+z51,Dün doktoru aramadım.,Bugün doktoru aradım.,tutarli,zor_negatif,farklı gün
+z52,Dün akşam atölyeye gitmedim.,Bu sabah atölyeye gittim.,tutarli,zor_negatif,farklı zaman
+z53,Sözleşmeyi imzalamadım.,Makbuzu imzaladım.,tutarli,zor_negatif,farklı belge
+z54,Ben alarmı kapatmadım.,Gece bekçisi alarmı kapattı.,tutarli,zor_negatif,farklı özne
+z55,Eskiden o mahallede otururdum.,Artık o mahallede oturmuyorum.,tutarli,zor_negatif,zaman değişimi
+z56,Dün gece klimayı açmadım.,Dün gece ısıtıcıyı açtım.,tutarli,zor_negatif,farklı nesne
+z57,Bahçe kapısını kilitledim.,Garaj kapısını kilitlemedim.,tutarli,zor_negatif,farklı alt-nesne
+z58,Geçen hafta kütüphaneye gitmedim.,Bu hafta iki kez kütüphaneye gittim.,tutarli,zor_negatif,farklı hafta
+z59,Yarın bankaya gideceğim.,Bugün bankaya gitmedim.,tutarli,zor_negatif,gelecek vs bugün
+z60,Genel müdür bütçeyi onayladı.,Mali işler müdürü bütçeyi onaylamadı.,tutarli,zor_negatif,farklı özne
+z61,Ona hiç borç vermedim.,Ondan geçen ay borç aldım.,tutarli,zor_negatif,vermek vs almak
+z62,Dün Selim'le yüz yüze görüşmedim.,Dün Selim'le telefonda konuştum.,tutarli,zor_negatif,farklı iletişim
+z63,Raporun tamamını okumadım.,Raporun özet bölümünü okudum.,tutarli,zor_negatif,parça-bütün
+z64,Saat on birde eczanedeydim.,Saat on beşte hastanedeydim.,tutarli,zor_negatif,farklı saat
+z65,Salı günü kursa gitmedim.,Perşembe günü kursa gittim.,tutarli,zor_negatif,farklı gün
+z66,E-postayı silmedim.,E-postayı arşiv klasörüne taşıdım.,tutarli,zor_negatif,uyumlu farklı eylem
+z67,Yeni bir telefon almayı düşünüyorum.,Henüz yeni bir telefon almadım.,tutarli,zor_negatif,niyet vs eylem
+z68,Pasaportumu kaybettim.,Kimliğimi kaybetmedim.,tutarli,zor_negatif,farklı nesne
+z69,Dün akşam amcamı ziyaret ettim.,Dün akşam halamı ziyaret etmedim.,tutarli,zor_negatif,farklı nesne
+z70,Bu yıl hiç kampa gitmedim.,Geçen yıl iki kez kampa gittim.,tutarli,zor_negatif,farklı yıl
+z71,Kredinin tamamını kapatmadım.,Kredinin ilk üç taksitini ödedim.,tutarli,zor_negatif,parça-bütün
+z72,Dün akşam seminere katılmadım.,Yarınki seminere katılacağım.,tutarli,zor_negatif,farklı zaman
+z73,Dükkanı satmadım.,Dükkanı kiraya verdim.,tutarli,zor_negatif,farklı eylem
+z74,Bilgisayarı kapatmadım.,Bilgisayarı uyku moduna aldım.,tutarli,zor_negatif,farklı durum
+z75,Dün sabah koşu yaptım.,Dün akşam koşu yapmadım.,tutarli,zor_negatif,farklı vakit
+z76,Abim arabayı kullandı.,Ben o gün arabayı kullanmadım.,tutarli,zor_negatif,farklı özne
+z77,Sabah ilacımı almayı unuttum.,Akşam ilacımı aldım.,tutarli,zor_negatif,farklı vakit
+z78,Dün Konya'daydım.,Bugün Konya'da değilim.,tutarli,zor_negatif,farklı gün
+z79,Onunla kavga etmedim.,Sadece proje planı konusunda anlaşmazlık yaşadık.,tutarli,zor_negatif,nüans
+z80,Kasayı ben açmadım.,Çekmeceyi ben açtım.,tutarli,zor_negatif,farklı nesne
+z81,Dün kuzenim beni aradı.,Ben dün kuzenimi aramadım.,tutarli,zor_negatif,farklı yön
+z82,Eğitimin tamamına katılmadım.,İlk yarım saatinde salondaydım.,tutarli,zor_negatif,parça-bütün
+z83,"Kemal 'dün depodaydım' dedi.",Ben dün depoda değildim.,tutarli,zor_negatif,aktarma söz
+z84,Dün notere gittin mi?,Dün notere gitmedim.,tutarli,zor_negatif,soru iddia değildir
+z85,Normalde akşam kahve içmem.,Dün akşam uykum gelmesin diye bir fincan kahve içtim.,tutarli,zor_negatif,alışkanlık vs istisna
+z86,Önce geziye katılmayacağımı söyledim.,Sonra fikrimi değiştirip geziye katıldım.,tutarli,zor_negatif,fikir değişikliği
+z87,Öğle yemeğinde çorba içmedim.,Öğle yemeğinde salata ve pilav yedim.,tutarli,zor_negatif,farklı yiyecek
+z88,Tekne satın almadım.,Hafta sonu için tekne kiraladım.,tutarli,zor_negatif,satın alma vs kiralama
+z89,Tatile çıkmayı planladım.,İşler yoğunlaşınca vazgeçip şehirde kaldım.,tutarli,anlamsal,plan vs vazgeçme
+z90,Hesabınızdan herhangi bir para çıkışı olmadı.,Kartınızdan beş bin lira harcama yapıldı.,tutarli,zor_negatif,farklı finansal kaynak
+z91,Bugün hava oldukça rüzgarlıydı.,Dün akşam fırında patates pişirdim.,ilgisiz,ilgisiz,
+z92,Yazıcının toneri bitmek üzere.,Gelecek hafta okul tatili başlıyor.,ilgisiz,ilgisiz,
+z93,Apartman asansörü bakıma alındı.,Balkondaki çiçekleri suladık.,ilgisiz,ilgisiz,
+z94,Dün Can'la görüştüm.,Dün akşam Can'la görüşmedim.,baglam_yetersiz,zamansal,olumlu geniş olumsuz dar
+z95,O dün evrakı imzalamadı.,O dün evrakı imzaladı.,baglam_yetersiz,zamansal,özne belirsiz
+z96,Galiba dün aidatı yatırmadım.,Dün aidatı yatırdım.,baglam_yetersiz,zamansal,tahmin
+z97,Dün öğleden sonra postanedeydim.,Dün öğleden sonra belediyedeydim.,baglam_yetersiz,mekansal,geniş zaman aralığı
+z98,Kimseyle konuşmadım.,Ablam bana sesli mesaj göndermiş.,baglam_yetersiz,anlamsal,dinlememiş olabilir
+z99,Bu ay hiç tiyatroya gitmedim.,Geçen hafta arkadaşlarla oyun izledik.,baglam_yetersiz,anlamsal,kayıt/evde olabilir
+z100,Öğlen hastanedeydim.,Öğlen acil servisteydim.,baglam_yetersiz,mekansal,alt-mekan olabilir

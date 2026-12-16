@@ -1,0 +1,333 @@
+"""Çevrimdışı Türkçe/Çok-Dilli NLI Cross-Encoder katmanı (opsiyonel bağımlılık).
+
+Saf Python çekirdeğini bozmaz: `torch` ve `transformers` yalnızca gerçek model
+yüklenirken (lazy import) içe aktarılır. Testlerde `puanlayici` enjekte edilerek
+sıfır dış bağımlılıkla çalıştırılabilir.
+
+Varsayılan model: `MoritzLaurer/mDeBERTa-v3-base-mnli-xnli`
+  * Türkçe dahil 100 dilde XNLI/MNLI eğitilmiş 278M parametreli cross-encoder.
+  * Metinler asla dış ağa gönderilmez; model yerel önbelleğe bir kez indirildikten
+    sonra tamamen çevrimdışı (CPU veya GPU) çıkarım yapar.
+  * Simetrik (çift yönlü) puanlama: hem `(A, B)` hem `(B, A)` tek batch'te hesaplanır.
+  * Deterministik ön-eleme kalkanları (`anlamsal._deterministik_elensin_mi` ve
+    `anlamsal._baglam_yetersiz_mi`) NLI'den önce çalışarak yanlış alarmları engeller.
+
+Çıktı delil değildir; "yalancı / dolandırıcı" hükmü vermez, insan incelemesine yardım eder.
+"""
+from itertools import combinations
+
+from anlamsal import _baglam_yetersiz_mi, _deterministik_elensin_mi
+from on_isleme import konusmaci_anahtari, konusmaci_temel_adi
+
+VARSAYILAN_NLI_MODEL = "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli"
+VARSAYILAN_ESIK_ORTA = 0.70
+VARSAYILAN_ESIK_YUKSEK = 0.85
+VARSAYILAN_MIN_YON_ESIK = 0.40
+
+_GUC_SIRASI = {"düşük": 1, "orta": 2, "yüksek": 3}
+_MODEL_ONBELLEK = {}
+
+
+def nli_mevcut_mu():
+    """`torch` ve `transformers` paketlerinin kurulu olup olmadığını döndürür."""
+    import importlib.util
+
+    return bool(
+        importlib.util.find_spec("torch")
+        and importlib.util.find_spec("transformers")
+    )
+
+
+def _etiket_indeksleri_bul(id2label):
+    """Model yapılandırmasından contradiction / entailment / neutral indekslerini çözer."""
+    indeksler = {}
+    for ham_idx, etiket in (id2label or {}).items():
+        idx = int(ham_idx)
+        ad = str(etiket).strip().lower()
+        if "contra" in ad:
+            indeksler["contradiction"] = idx
+        elif "entail" in ad:
+            indeksler["entailment"] = idx
+        elif "neut" in ad:
+            indeksler["neutral"] = idx
+    if "contradiction" not in indeksler:
+        # Standart XNLI/MNLI sırası: 0=entailment, 1=neutral, 2=contradiction
+        indeksler.setdefault("entailment", 0)
+        indeksler.setdefault("neutral", 1)
+        indeksler.setdefault("contradiction", 2)
+    return indeksler
+
+
+def _modeli_yukle(model_adi=None, sadece_yerel=False, cihaz=None):
+    """Tokenizer ve NLI sınıflandırma modelini yerel önbellekten (veya ilk kez indirerek) yükler."""
+    ad = model_adi or VARSAYILAN_NLI_MODEL
+    anahtar = (ad, bool(sadece_yerel), cihaz or "auto")
+    if anahtar in _MODEL_ONBELLEK:
+        return _MODEL_ONBELLEK[anahtar]
+
+    try:
+        import torch
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+    except ImportError as e:
+        raise RuntimeError(
+            "NLI cross-encoder katmanı için `torch`, `transformers`, `sentencepiece` ve `protobuf` "
+            "paketleri gereklidir. Kurulum: "
+            "`pip install torch transformers sentencepiece protobuf`"
+        ) from e
+
+    if cihaz:
+        hedef_cihaz = cihaz
+    elif torch.cuda.is_available():
+        hedef_cihaz = "cuda"
+    else:
+        hedef_cihaz = "cpu"
+
+    def _yukle(local_only):
+        tok = AutoTokenizer.from_pretrained(ad, local_files_only=local_only)
+        mdl = AutoModelForSequenceClassification.from_pretrained(ad, local_files_only=local_only)
+        return tok, mdl
+
+    try:
+        tokenizer, model = _yukle(local_only=True)
+    except Exception:
+        if sadece_yerel:
+            raise RuntimeError(
+                f"NLI modeli yerel önbellekte bulunamadı ({ad}) ve çevrimdışı kip (`sadece_yerel=True`) açık."
+            )
+        tokenizer, model = _yukle(local_only=False)
+
+    model.to(hedef_cihaz)
+    model.eval()
+    indeksler = _etiket_indeksleri_bul(getattr(model.config, "id2label", None))
+    paket = {
+        "tokenizer": tokenizer,
+        "model": model,
+        "cihaz": hedef_cihaz,
+        "indeksler": indeksler,
+        "model_adi": ad,
+    }
+    _MODEL_ONBELLEK[anahtar] = paket
+    return paket
+
+
+def _tek_yonlu_olasiliklar(ciftler, paket):
+    """[(premise, hypothesis), ...] listesi için 3 sınıflı olasılık sözlükleri döndürür."""
+    import torch
+
+    tokenizer = paket["tokenizer"]
+    model = paket["model"]
+    cihaz = paket["cihaz"]
+    indeksler = paket["indeksler"]
+
+    premisler = [a for a, _ in ciftler]
+    hipotezler = [b for _, b in ciftler]
+    girdi = tokenizer(
+        premisler,
+        hipotezler,
+        padding=True,
+        truncation=True,
+        max_length=256,
+        return_tensors="pt",
+    )
+    girdi = {k: v.to(cihaz) for k, v in girdi.items()}
+
+    with torch.no_grad():
+        logits = model(**girdi).logits
+        olas = torch.softmax(logits, dim=-1).detach().cpu().tolist()
+
+    sonuclar = []
+    i_c = indeksler["contradiction"]
+    i_e = indeksler.get("entailment", 0)
+    i_n = indeksler.get("neutral", 1)
+    for satir in olas:
+        sonuclar.append({
+            "contradiction": float(satir[i_c]),
+            "entailment": float(satir[i_e]),
+            "neutral": float(satir[i_n]),
+        })
+    return sonuclar
+
+
+def cift_puanla(
+    cumle_a,
+    cumle_b,
+    model=None,
+    esik_orta=VARSAYILAN_ESIK_ORTA,
+    esik_yuksek=VARSAYILAN_ESIK_YUKSEK,
+    min_yon_esik=VARSAYILAN_MIN_YON_ESIK,
+    kalkan_acik=True,
+    farkli_konusmaci=False,
+    sadece_yerel=False,
+    cihaz=None,
+    puanlayici=None,
+):
+    """İki cümleyi simetrik NLI cross-encoder + deterministik kalkanlarla 3 sınıfa ayırır.
+
+    Dönüş:
+      {
+        "sinif": "celiski" | "tutarli" | "belirsiz",
+        "guc": "yüksek" | "orta" | "düşük",
+        "celiski_olasiligi": float,
+        "celiski_min": float,
+        "celiski_maks": float,
+        "tutarli_olasiligi": float,
+        "belirsiz_olasiligi": float,
+        "elendi": bool,
+        "neden": str,
+      }
+    """
+    if kalkan_acik:
+        if _baglam_yetersiz_mi(cumle_a, cumle_b):
+            return {
+                "sinif": "belirsiz",
+                "guc": "düşük",
+                "celiski_olasiligi": 0.0,
+                "celiski_min": 0.0,
+                "celiski_maks": 0.0,
+                "tutarli_olasiligi": 0.0,
+                "belirsiz_olasiligi": 1.0,
+                "elendi": True,
+                "neden": "Deterministik kalkan: bağlam yetersiz (tahmin, belirsiz özne veya geniş-dar zaman).",
+            }
+        if _deterministik_elensin_mi(cumle_a, cumle_b, farkli_konusmaci=farkli_konusmaci):
+            return {
+                "sinif": "tutarli",
+                "guc": "düşük",
+                "celiski_olasiligi": 0.0,
+                "celiski_min": 0.0,
+                "celiski_maks": 0.0,
+                "tutarli_olasiligi": 1.0,
+                "belirsiz_olasiligi": 0.0,
+                "elendi": True,
+                "neden": "Deterministik kalkan: farklı zaman, özne, nesne veya uyumlu yapı.",
+            }
+
+    if puanlayici is not None:
+        ab = puanlayici(cumle_a, cumle_b)
+        ba = puanlayici(cumle_b, cumle_a)
+    else:
+        paket = _modeli_yukle(model_adi=model, sadece_yerel=sadece_yerel, cihaz=cihaz)
+        ab, ba = _tek_yonlu_olasiliklar([(cumle_a, cumle_b), (cumle_b, cumle_a)], paket)
+
+    c_ab = float(ab.get("contradiction", 0.0))
+    c_ba = float(ba.get("contradiction", 0.0))
+    e_ort = (float(ab.get("entailment", 0.0)) + float(ba.get("entailment", 0.0))) / 2.0
+    n_ort = (float(ab.get("neutral", 0.0)) + float(ba.get("neutral", 0.0))) / 2.0
+    c_ort = (c_ab + c_ba) / 2.0
+    c_min = min(c_ab, c_ba)
+    c_maks = max(c_ab, c_ba)
+
+    # Çift yönlü tutarlılık: ortalama eşiği geçmeli VE zayıf yön aşırı düşük olmamalı
+    if c_ort >= esik_yuksek and c_min >= min_yon_esik:
+        sinif, guc = "celiski", "yüksek"
+        neden = f"NLI cross-encoder yüksek çelişki skoru (ort={c_ort:.2f}, yönler={c_ab:.2f}/{c_ba:.2f})."
+    elif c_ort >= esik_orta and c_min >= min_yon_esik:
+        sinif, guc = "celiski", "orta"
+        neden = f"NLI cross-encoder orta çelişki skoru (ort={c_ort:.2f}, yönler={c_ab:.2f}/{c_ba:.2f})."
+    elif n_ort >= e_ort:
+        sinif, guc = "belirsiz", "düşük"
+        neden = f"NLI cross-encoder çelişki eşiğinin altında (celiski={c_ort:.2f}, belirsiz={n_ort:.2f})."
+    else:
+        sinif, guc = "tutarli", "düşük"
+        neden = f"NLI cross-encoder tutarlı/uyumlu (celiski={c_ort:.2f}, tutarli={e_ort:.2f})."
+
+    return {
+        "sinif": sinif,
+        "guc": guc,
+        "celiski_olasiligi": round(c_ort, 4),
+        "celiski_min": round(c_min, 4),
+        "celiski_maks": round(c_maks, 4),
+        "tutarli_olasiligi": round(e_ort, 4),
+        "belirsiz_olasiligi": round(n_ort, 4),
+        "elendi": False,
+        "neden": neden,
+    }
+
+
+def nli_analiz(
+    konusma,
+    model=None,
+    min_guc="orta",
+    capraz_dahil=False,
+    esik_orta=VARSAYILAN_ESIK_ORTA,
+    esik_yuksek=VARSAYILAN_ESIK_YUKSEK,
+    min_yon_esik=VARSAYILAN_MIN_YON_ESIK,
+    kalkan_acik=True,
+    sadece_yerel=False,
+    cihaz=None,
+    puanlayici=None,
+):
+    """Konuşmadaki cümle çiftlerini çevrimdışı NLI cross-encoder ile tarar.
+
+    `anlamsal_analiz` ile uyumlu şema döndürür:
+      {'tutarsizliklar': [...], 'riskler': [], 'model': ..., 'saglayici': 'nli',
+       'cevrimdisi': True, 'parca_sayisi': 1}
+    """
+    secilen_model = model or VARSAYILAN_NLI_MODEL
+    if not konusma:
+        return {
+            "tutarsizliklar": [],
+            "riskler": [],
+            "model": secilen_model,
+            "saglayici": "nli",
+            "cevrimdisi": True,
+            "parca_sayisi": 0,
+        }
+
+    esik_seviye = _GUC_SIRASI.get(min_guc, 2)
+    tutarsizliklar = []
+
+    for ia, ib in combinations(konusma, 2):
+        ka = konusmaci_anahtari(ia.get("konusmaci", ""))
+        kb = konusmaci_anahtari(ib.get("konusmaci", ""))
+        farkli = ka != kb
+        if farkli and not capraz_dahil:
+            continue
+
+        sonuc = cift_puanla(
+            ia["cumle"],
+            ib["cumle"],
+            model=secilen_model,
+            esik_orta=esik_orta,
+            esik_yuksek=esik_yuksek,
+            min_yon_esik=min_yon_esik,
+            kalkan_acik=kalkan_acik,
+            farkli_konusmaci=farkli,
+            sadece_yerel=sadece_yerel,
+            cihaz=cihaz,
+            puanlayici=puanlayici,
+        )
+        if sonuc["sinif"] != "celiski":
+            continue
+        if _GUC_SIRASI.get(sonuc["guc"], 1) < esik_seviye:
+            continue
+
+        if farkli:
+            konusmaci_ad = (
+                f"{konusmaci_temel_adi(ia['konusmaci'])} ↔ {konusmaci_temel_adi(ib['konusmaci'])}"
+            )
+            etiket = "çapraz beyan farkı"
+        else:
+            konusmaci_ad = konusmaci_temel_adi(ia["konusmaci"])
+            etiket = "olası tutarsızlık"
+
+        tutarsizliklar.append({
+            "konusmaci": konusmaci_ad,
+            "ifade_a": ia,
+            "ifade_b": ib,
+            "etiket": etiket,
+            "guc": sonuc["guc"],
+            "gerekce": sonuc["neden"],
+            "nli_skor": sonuc["celiski_olasiligi"],
+            "sinif": sonuc["sinif"],
+            "kaynak": "nli_cross_encoder",
+        })
+
+    return {
+        "tutarsizliklar": tutarsizliklar,
+        "riskler": [],
+        "model": secilen_model,
+        "saglayici": "nli",
+        "cevrimdisi": True,
+        "parca_sayisi": 1,
+    }

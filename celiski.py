@@ -144,6 +144,7 @@ EYLEM_ES_ANLAM = {
 UST_KAVRAM = {
     "bira": "alkol", "şarap": "alkol", "rakı": "alkol", "viski": "alkol", "votka": "alkol",
     "araba": "araç", "otomobil": "araç", "taksi": "araç",
+    "lira": "para", "tl": "para", "dolar": "para", "euro": "para", "kuruş": "para",
 }
 KATEGORI_CAKISMA = {
     "içecek": {"kola", "gazoz", "çay", "kahve", "ayran", "limonata", "meyve", "bira", "şarap", "rakı", "soda"},
@@ -551,7 +552,9 @@ def baglam_cikar(kel, idx, baslangic=0):
         if ek in GENITIF and son is not None:
             sonuc[son] = f"{k}:{sonuc[son]}"
             continue
-        if k in DURAK or k in ZAMAN_SOZLERI or k.isdigit() or len(k) < 3:
+        if k in DURAK or k in ZAMAN_SOZLERI or k in _YAZI_SAYI_SOZ or k.isdigit() or len(k) < 3:
+            continue
+        if morfoloji.zarf_fiil_cozumle(k):
             continue
         sonuc.append(govde(k))
         son = len(sonuc) - 1
@@ -580,7 +583,9 @@ def baglam_cikar(kel, idx, baslangic=0):
             if ek in GENITIF:
                 bekleyen_genitif = k
                 continue
-            if k in DURAK or k in ZAMAN_SOZLERI or k.isdigit() or len(k) < 3:
+            if k in DURAK or k in ZAMAN_SOZLERI or k in _YAZI_SAYI_SOZ or k.isdigit() or len(k) < 3:
+                continue
+            if morfoloji.zarf_fiil_cozumle(k):
                 continue
             g = govde(k)
             if bekleyen_genitif:
@@ -694,8 +699,11 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
     # 1) Zıt durumlar: "Hesabım güvende" / "Hesabım tehlikede", "Kartınız aktif / iptal", "Ücretsiz / 500 lira"
     if konu:
         for j, k in enumerate(sozler):
-            if k in ZIT_DURUM_KELIME:
-                eksen, deger = ZIT_DURUM_KELIME[k]
+            zd = ZIT_DURUM_KELIME.get(k)
+            if zd is None and len(k) > 5 and k.endswith(("dir", "dır", "dur", "dür", "tir", "tır", "tur", "tür")):
+                zd = ZIT_DURUM_KELIME.get(k[:-3])
+            if zd is not None:
+                eksen, deger = zd
                 if j + 1 < len(sozler) and DEGIL.match(sozler[j + 1]):
                     deger = not deger
                 ekler.append({"tur": "durum", "anahtar": f"{konu}:{eksen}", "olumlu": deger,
@@ -703,7 +711,8 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
         if "sorun" in sozler and any(x in ("yok", "yoktur", "yoktu") for x in sozler):
             ekler.append({"tur": "durum", "anahtar": f"{konu}:aktiflik", "olumlu": True,
                           "kip": "genel", "kisi": "ortak", "baglam": set(), **ortak})
-        if konu == "işlem" and any(x in ("lira", "tl", "dolar", "euro") for x in sozler) and any(x.isdigit() for x in sozler):
+        if konu == "işlem" and (_para_tutari_bul(cumle_kucuk) or (
+                any(x in ("lira", "tl", "dolar", "euro") for x in sozler) and any(x.isdigit() for x in sozler))):
             ekler.append({"tur": "durum", "anahtar": "işlem:ucret", "olumlu": True,
                           "kip": "genel", "kisi": "ortak", "baglam": set(), **ortak})
 
@@ -798,6 +807,11 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
         any(k in ("birlikteydik", "beraberdik", "birlikteydim", "beraberdim") for k in sozler)
         or ("yanımda" in sozler and any(x in ("vardı", "var", "oturuyordu", "duruyordu") for x in sozler))
         or (any(k in ("birlikte", "beraber") for k in sozler) and not any(x in ("değil", "değildim", "yoktu") for x in sozler))
+        or (
+            any(k in ("bizde", "evimizde", "bende", "evimde") for k in sozler)
+            and any(k in ("misafir", "kaldı", "kaldılar", "geldi", "geldiler", "oturuyordu", "oturuyorlardı", "vardı") for k in sozler)
+            and not any(x in ("değil", "değildi", "yok", "yoktu", "kalmadı", "gelmedi") for x in sozler)
+        )
     )
     if not birlikte_1t and "ile" in sozler:
         ile_idx = sozler.index("ile")
@@ -1206,6 +1220,14 @@ def iddialari_cikar(cumle, ifade_tarihi=None):
                             "baglam": zf_baglam, "kip": ana_fiil["zaman"], "kisi": ana_fiil["kisi"],
                             "suruyor": False, "evrensel": False, "mutlak": False, **ortak_yan,
                         })
+                        if zf["tur"] == "ip" and ana_fiil["olumlu"] and zf_kok in ("git", "uğra", "götür", "kaç"):
+                            hedef_zf = _yon_mekani(kel, j)
+                            if hedef_zf:
+                                iddialar.append({
+                                    "tur": "yer", "anahtar": hedef_zf, "olumlu": True,
+                                    "kip": ana_fiil["zaman"], "kisi": ana_fiil["kisi"], "baglam": set(),
+                                    "kaynak": "git", "fiil": zf_kok, **ortak_yan,
+                                })
                     continue
                 m_yok = _YOKLUK_RE.match(k)
                 if m_yok and m_yok.group(1) in _YOKLUK_EYLEM_MAP:
