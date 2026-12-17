@@ -657,6 +657,38 @@ class TestAnlamsalKatman(unittest.TestCase):
             k = [{"sira": 1, "konusmaci": "K", "cumle": c1}, {"sira": 2, "konusmaci": "K", "cumle": c2}]
             self.assertEqual(len(celiskileri_bul(k)), 0, f"Yanlış alarm: {c1} | {c2}")
 
+    def test_v209_uyumlu_eylem_ve_kaynak_kalkanlari(self):
+        # Elenmesi gereken uyumlu çiftler
+        elenmeli = [
+            ("Hesabınızdan herhangi bir para çıkışı olmadı.", "Kartınızdan beş bin lira harcama yapıldı."),
+            ("Ona hiç borç vermedim.", "Ondan geçen ay borç aldım."),
+            ("Dükkanı satmadım.", "Dükkanı kiraya verdim."),
+            ("Tekne satın almadım.", "Hafta sonu için tekne kiraladım."),
+            ("Bilgisayarı kapatmadım.", "Bilgisayarı uyku moduna aldım."),
+            ("Telefonumu kapatmadım.", "Telefonumu sessize aldım."),
+            ("Yemeği ben pişirmedim.", "Yemeği ben servis ettim."),
+            ("Dün Selin'e kızmadım.", "Dün Selin'e biraz sitem ettim."),
+            ("Müdür raporu onayladı.", "Muhasebe müdürü raporu onaylamadı."),
+        ]
+        for c1, c2 in elenmeli:
+            self.assertTrue(
+                anlamsal._deterministik_elensin_mi(c1, c2, farkli_konusmaci=False),
+                f"Elenmeliydi: {c1} | {c2}",
+            )
+
+        # ASLA elenmemesi gereken gerçek çelişkiler
+        elenmemeli = [
+            ("Hesabınızdan herhangi bir para çıkışı olmadı.", "Hesabınızdan seksen bin lira aktarıldı."),
+            ("Kartınızdan herhangi bir harcama yapılmadı.", "Kartınızdan kırk beş bin lira tahsil edildi."),
+            ("Bankalara hiçbir borcum yok.", "Özel bir bankaya kredi borcum var."),
+            ("Dün bütün gün cep telefonumu uçak modunda kapalı tuttum.", "Dün öğlen arkadaşımla telefonla görüntülü konuştum."),
+        ]
+        for c1, c2 in elenmemeli:
+            self.assertFalse(
+                anlamsal._deterministik_elensin_mi(c1, c2, farkli_konusmaci=False),
+                f"Yanlışlıkla elendi: {c1} | {c2}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

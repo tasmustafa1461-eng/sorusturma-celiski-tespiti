@@ -243,6 +243,45 @@ _VAZGECME_RE = re.compile(
 )
 _LOKATIF_EK_RE = re.compile(r"(?:da|de|ta|te)$")
 
+# Farklı finansal kaynak koruması (hesaptan ≠ karttan)
+_HESAPTAN_RE = re.compile(r"\bhesab(?:ınız|ımız|ım|ın)?(?:dan|den)\b", re.IGNORECASE)
+_KARTTAN_RE = re.compile(r"\bkart(?:ınız|ımız|ım|ın)?(?:dan|den|tan|ten)\b", re.IGNORECASE)
+_HESAP_KELIME_RE = re.compile(r"\bhesa[bp]\w*\b", re.IGNORECASE)
+_KART_KELIME_RE = re.compile(r"\bkart\w*\b", re.IGNORECASE)
+
+# Uyumlu farklı eylem / ters yön / derece nüansı çiftleri (biri diğerini mantıken dışlamaz)
+_UYUMLU_EYLEM_CIFTLERI = (
+    # Ters yönlü borç/ödünç: borç vermedim <-> borç aldım
+    (
+        re.compile(r"\b(?:bor[cç]|ödün[cç])\s+verme\w*\b", re.IGNORECASE),
+        re.compile(r"\b(?:bor[cç]|ödün[cç])\s+al(?:dım|dık|dı|mış\w*)\b", re.IGNORECASE),
+    ),
+    (
+        re.compile(r"\b(?:bor[cç]|ödün[cç])\s+alma\w*\b", re.IGNORECASE),
+        re.compile(r"\b(?:bor[cç]|ödün[cç])\s+ver(?:dim|dik|di|miş\w*)\b", re.IGNORECASE),
+    ),
+    # Mülkiyet vs kullanım: satmadım / satın almadım <-> kiraya verdim / kiraladım
+    (
+        re.compile(r"\b(?:satın\s+alma\w*|satma(?:dım|dık|dı|mış\w*))\b", re.IGNORECASE),
+        re.compile(r"\b(?:kiraya\s+ver(?:dim|dik|di|miş\w*)|kirala(?:dım|dık|dı|mış\w*))\b", re.IGNORECASE),
+    ),
+    # Cihazı kapatmama vs düşük-güç/sessiz/uyku modu
+    (
+        re.compile(r"\bkapatma(?:dım|dık|dı|mış\w*)\b", re.IGNORECASE),
+        re.compile(r"\b(?:sessize|uyku\s+moduna|titreşime|bekleme\s+moduna|kısık\s+sese)\s+al(?:dım|dık|dı|mış\w*)\b", re.IGNORECASE),
+    ),
+    # Hazırlama/pişirme vs servis/dağıtım
+    (
+        re.compile(r"\bpişirme(?:dim|dik|di|miş\w*)\b", re.IGNORECASE),
+        re.compile(r"\b(?:servis\s+et(?:tim|tik|ti)|dağıt(?:tım|tık|tı))\b", re.IGNORECASE),
+    ),
+    # Şiddet/derece nüansı: kızmadım / kavga etmedim / tartışmadım <-> sitem ettim / fikir ayrılığı / anlaşmazlık
+    (
+        re.compile(r"\b(?:kızma(?:dım|dık|dı)|kavga\s+etme(?:dim|dik|di)|tartışma(?:dım|dık|dı)|bağırma(?:dım|dık|dı))\b", re.IGNORECASE),
+        re.compile(r"\b(?:sitem\s+et(?:tim|tik|ti)|fikir\s+ayrılığı\s+yaşa\w*|anlaşmazlık\s+yaşa\w*)\b", re.IGNORECASE),
+    ),
+)
+
 _AYRIK_DILIMLER = frozenset({
     frozenset({"sabah", "öğlen"}),
     frozenset({"sabah", "öğle"}),
@@ -438,8 +477,23 @@ def _plan_ve_vazgecme_mi(cumle_a, cumle_b):
     )
 
 
+def _uyumlu_farkli_eylem_veya_kaynak_mi(cumle_a, cumle_b):
+    """Ters yönlü alma-verme, satma-kiralama, kapatmama-uyku/sessiz mod, derece nüansı ve hesap≠kart farkını eler."""
+    ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+    # 1. Farklı finansal kaynak: biri yalnız hesaptan, diğeri yalnız karttan bahsediyor
+    if (_HESAPTAN_RE.search(ka) and not _KART_KELIME_RE.search(ka) and _KARTTAN_RE.search(kb) and not _HESAP_KELIME_RE.search(kb)) or (
+        _HESAPTAN_RE.search(kb) and not _KART_KELIME_RE.search(kb) and _KARTTAN_RE.search(ka) and not _HESAP_KELIME_RE.search(ka)
+    ):
+        return True
+    # 2. Birbirini dışlamayan uyumlu eylem / yön / derece çiftleri
+    for re_a, re_b in _UYUMLU_EYLEM_CIFTLERI:
+        if (re_a.search(ka) and re_b.search(kb)) or (re_a.search(kb) and re_b.search(ka)):
+            return True
+    return False
+
+
 def _deterministik_elensin_mi(cumle_a, cumle_b, farkli_konusmaci=False):
-    """Soru, alıntı, ayrık zaman, farklı özne/nesne, parça-bütün, alışkanlık-istisna, plan-vazgeçme ve bağlam yetersizliğini eler."""
+    """Soru, alıntı, ayrık zaman, farklı özne/nesne, parça-bütün, alışkanlık-istisna, plan-vazgeçme, uyumlu eylem ve bağlam yetersizliğini eler."""
     if (cumle_a or "").rstrip().endswith("?") or (cumle_b or "").rstrip().endswith("?"):
         return True
     if _DOGRUDAN_ALINTI_RE.search(cumle_a or "") or _DOGRUDAN_ALINTI_RE.search(cumle_b or ""):
@@ -454,6 +508,8 @@ def _deterministik_elensin_mi(cumle_a, cumle_b, farkli_konusmaci=False):
         if _aliskanlik_vs_istisna_mi(cumle_a, cumle_b):
             return True
         if _plan_ve_vazgecme_mi(cumle_a, cumle_b):
+            return True
+        if _uyumlu_farkli_eylem_veya_kaynak_mi(cumle_a, cumle_b):
             return True
         if _baglam_yetersiz_mi(cumle_a, cumle_b):
             return True
@@ -502,6 +558,22 @@ def _ayni_fiil_farkli_ozne_veya_nesne_mi(cumle_a, cumle_b):
                     continue
                 if nit_a[:4] != nit_b[:4]:
                     return True
+        # 3. kişi öznede yalın unvan/isim ("Müdür ...") vs tamlamalı unvan ("Muhasebe müdürü ...")
+        if kisi_a.startswith("3") and kisi_b.startswith("3") and kela and kelb:
+            if (
+                kela[0] not in _DURAK_KELIMELER
+                and len(kelb) >= 2
+                and kelb[1][:4] == kela[0][:4]
+                and kelb[0] not in _DURAK_KELIMELER
+                and len(kelb[0]) >= 3
+            ) or (
+                kelb[0] not in _DURAK_KELIMELER
+                and len(kela) >= 2
+                and kela[1][:4] == kelb[0][:4]
+                and kela[0] not in _DURAK_KELIMELER
+                and len(kela[0]) >= 3
+            ):
+                return True
     return False
 
 
