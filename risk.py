@@ -31,10 +31,10 @@ _ISTEK_EKI = (
     r"(?:|y?in|y?iniz|y?un|y?unuz|r|ir|ur|er|ar|m[ea]n\w*|m[ea]li\w*|m[ea]m[iu]z|sene|sana|"
     r"[aeıiuü]?rs[ae]n(?:[ıi]z)?|y?[ae]bilir\w*)"
 )
-_ISTEK_FIIL = r"(?:soyle|söyle|paylas|paylaş|ver|gonder|gönder|ilet|oku|yaz|gir|yolla|ode|öde|yatir|yatır|aktar|tikla|tıkla|teslim|teyit|dogrula|doğrula|onayla|al|indir|kur|cek|çek|birak|bırak)"
+_ISTEK_FIIL = r"(?:soyle|söyle|paylas|paylaş|ver|gonder|gönder|ilet|oku|yaz|gir|yolla|ode|öde|yatir|yatır|aktar|tikla|tıkla|teslim|teyit|dogrula|doğrula|onayla|al|indir|kur|yukle|yükle|cek|çek|birak|bırak|uygula)"
 ISTEK = _ISTEK_FIIL + _ISTEK_EKI
 OLUMSUZ_PAYLAS = r"(?:söyle|paylaş|ver|gönder|ilet|oku|anlat|bahset|yaz)m[ea]\w*"
-KIMLIK_BILGISI = r"(?:kod\w*|şifre\w*|parola\w*|pin\w*|kart\w*|cvv)"
+KIMLIK_BILGISI = r"(?:kod\w*|şifre\w*|parola\w*|pin\w*|kart\w*|cvv|kimli[kğ]\w*)"
 
 # Her kalıp: (kelime desenleri, araya girebilecek en fazla kelime sayısı). Desenler katlanmış metinde
 # (küçük harf, ı -> i) TAM kelime olarak eşleşir. Desenlerdeki ı harfleri de katlanır.
@@ -51,6 +51,7 @@ KALIPLAR = {
         (("hemen|şimdi|çabuk|hızla|derhal", ISTEK), 2),
         (("hemen|şimdi|çabuk", "işlem", "yap\\w*"), 0),
         (("hemen|şimdi", "(?:kredi|para|hesaba)", "(?:çek|aktar|gönder|yatır)\\w*"), 3),
+        (("hemen|şimdi", "atm\\w*", "(?:gid\\w*|git\\w*|çek\\w*|yatır\\w*|uygula\\w*)"), 5),
     ], 2),
     "Gizlilik isteme": ([
         (("kimseye|kimseyle", "(?:söyle|anlat|bahset|paylaş)m[ea]\\w*"), 2),
@@ -60,15 +61,16 @@ KALIPLAR = {
         (("kimsenin", "bilmesine", "gerek", "yok"), 1),
         (("aramızda", "kalsın|kalmalı\\w*"), 0),
         (("sadece", "sen|siz", "bil\\w*"), 0),
-        (("kimse", "duymasın|bilmesin|bilmemeli\\w*"), 0),
+        (("kimse", "duymasın|bilmesin|bilmemeli\\w*"), 3),
         (("aile\\w*|eşin\\w*|eşiniz\\w*|banka\\w*|polis\\w*|çocuk\\w*|görevli\\w*", "(?:söyle|anlat|bahset|paylaş|görüş|haber)m[ea]\\w*"), 3),
         (("aile\\w*", "haber", "verme\\w*"), 1),
+        (("banka\\w*|şube\\w*", "gitme(?:yin|yiniz|nize|men\\w*)?"), 2),
         (("şubeye", "gitmenize", "gerek", "yok"), 1),
         (("soruşturma", "gizli"), 1),
     ], 3),
     "Para/şifre/kod": ([
         (("iban|ibanı|ibanını|ibanınızı|ibanınız|ibanın",), 0),
-        (("şifre\\w*",), 0),
+        (("şifre(?!li\\b)\\w*",), 0),
         (("parola\\w*",), 0),
         (("doğrulama|onay|güvenlik|sms|aktivasyon|tek", "kod\\w*|numara\\w*|mesaj\\w*"), 2),
         (("kod\\w*", ISTEK + "|" + OLUMSUZ_PAYLAS), 2),
@@ -82,17 +84,18 @@ KALIPLAR = {
         (("kart\\w*", "son", "kullanma", "tarih\\w*"), 2),
         (("kart\\w*", "arkasındaki", "(?:üç|son|numara|rakam|hane)\\w*"), 2),
         (("cvv",), 0),
-        (("para\\w*|birikim\\w*|altın\\w*|döviz\\w*", "(?:gönder|yatır|aktar|yolla|transfer|çek|çekip|teslim|bırak)(?!m[ea])\\w*"), 4),
+        (("para\\w*|birikim\\w*|altın\\w*|döviz\\w*", "(?:gönder|yatır|aktar|yolla|transfer|çek|çekip|teslim|bırak)(?!m[ea])\\w*|ver(?:in|iniz|men\\w*|meli\\w*|ecek\\w*|ir\\w*|s[ae]n\\w*)"), 8),
+        (("para\\w*|ücret\\w*|tutar\\w*|birikim\\w*", "iade", "edilece\\w*|olaca\\w*|edeceğ\\w*"), 4),
         (("güvenli|geçici", "hesap|hesaba|kasa", "(?:aktar|gönder|yatır|transfer|söylüyorum|al)\\w*"), 3),
-        (("kargo|vergi|işlem", "ücret\\w*|bedel\\w*", "(?:yatır|öde|gönder)\\w*"), 2),
+        (("ücret\\w*|bedel\\w*|komisyon\\w*", "(?:yatır|öde|gönder)(?!m[ea](?:y|d|z|m|$))\\w*"), 2),
         (("\\d+", "lira|tl|dolar|euro|avro", "(?:gönder|yatır|aktar|yolla|öde)(?!m[ea])\\w*"), 1),
         (("uzaktan", "erişim", "uygulama\\w*|program\\w*"), 2),
-        (("destek", "uygulama\\w*", "kur\\w*|indir\\w*"), 2),
+        (("uygulama\\w*|program\\w*", "(?:kur|indir|yükle)" + _ISTEK_EKI + r"|(?:kur|indir|yükle)(?:y?[ıiuü]p|y?(?:acak|ecek)\w*)"), 2),
         (("bağlantı", "numara\\w*|kod\\w*", ISTEK), 2),
-        (("ekranınızı", "paylaş\\w*"), 1),
+        (("ekranınızı", "(?:paylaş|gör|izle|bağlan)\\w*"), 2),
         (("link\\w*|bağlantı\\w*", "(?:tıkla|gir)\\w*", "bilgi\\w*"), 3),
         (("giriş", "bilgi\\w*", "(?:teyit|yaz|gir|ver|paylaş)\\w*"), 2),
-        (("kimlik", "kart\\w*", "fotoğraf\\w*"), 4),
+        (("kimli[kğ]\\w*", "numara\\w*|fotoğraf\\w*|seri\\w*"), 6),
         (("kurtarma", "kelime\\w*", ISTEK), 2),
     ], 3),
     "Korkutma": ([
@@ -103,22 +106,28 @@ KALIPLAR = {
         (("askıya", "alın\\w*"), 1),
         (("hesabınız", "silin\\w*|kapan\\w*|bloke\\w*"), 2),
         (("elektriğiniz|hattınız", "kesilecek\\w*"), 1),
-        (("bloke\\w*",), 0),
-        (("dava\\w*",), 0),
+        (("hesa[bp]\\w*|kart\\w*|hatt\\w*|para\\w*|kredi\\w*", "bloke\\w*"), 3),
+        (("bloke", "ol(?!an\\b)\\w*|edil\\w*|koy\\w*|konul\\w*"), 1),
+        (("hakkınızda|hakkında", "dava\\w*"), 2),
+        (("dava\\w*", "açıl\\w*|açacağ\\w*|eder\\w*|edeceğ\\w*|başlat\\w*"), 2),
         (("icra|icraya|icrada|icradan|icralık",), 0),
         (("yakalan\\w*",), 0),
         (("haciz\\w*|haczedil\\w*",), 0),
         (("el", "kon\\w*|koy\\w*"), 0),
         (("telefonu|hattı", "kapatma(?:yın|yınız)?"), 1),
+        (("telefonu|hattı", "meşgul", "etme(?:yin|yiniz)?"), 1),
+        (("hat\\w*|görüşme\\w*|konuşma\\w*", "kayıt", "altında\\w*"), 1),
+        (("birikim\\w*|para\\w*|hesab\\w*", "kaybeder\\w*|kayb\\w*"), 2),
         (("kimliğiniz|adınız\\w*", "(?:suç\\w*|soruşturma\\w*|dosya\\w*|terör\\w*|kara)", "(?:kullanıl\\w*|karış\\w*|açıl\\w*|başlatıl\\w*|var)"), 3),
         (("kara", "para", "soruşturma\\w*"), 2),
-        (("polis|emniyet|savcılık|savcılıktan|komiser|devlet", "(?:merkezinden|adına|arıyor\\w*|çalışıyor\\w*|memur\\w*|komiser\\w*)"), 3),
+        (("polis\\w*|emniyet\\w*|savcılı[kğ]\\w*|komiser\\w*|devlet\\w*", "(?:merkezinden|adına|arıyor\\w*|çalışıyor\\w*|memur\\w*|komiser\\w*)"), 3),
+        (("banka\\w*", "müdür\\w*|güvenlik", "(?:birim\\w*|arıyor\\w*|bilgi\\w*|ver\\w*)"), 3),
     ], 2),
     "Güven telkini": ([
-        (("yemin\\w*",), 0),
+        (("yemin(?!li\\b)\\w*",), 0),
         (("kesinlikle", "güvenli|sorun|resmi|yasal|garanti|güvenin|güveniniz|merak|endişe\\w*"), 2),
         (("inan|inanın|inanınız",), 0),
-        (("bana|bize", "güven\\w*"), 1),
+        (("bana|bize", "güven\\w*"), 3),
         (("güvenin|güveniniz",), 0),
         (("merak", "etmeyin|etmeyiniz|etme"), 0),
         (("endişelenmeyin|endişelenme",), 0),
@@ -153,7 +162,12 @@ _TUS = _derle("tuş\\w*|düğme\\w*|buton\\w*")
 # "ödedik", "yapacağım") ve cümlede karşıya hitap yok. Kalıplar konuşmacının karşısındakinden bir şey
 # istemesiyle ilgilidir; "EFT ile kirayı gönderdim" bir istek değildir. Güven telkini bu kuraldan muaf.
 _BIRINCI_KISI_FIIL = _derle(r"\w{2,}(?:[dt][ıuü][mk]|[ıuü]?yor(?:um|uz)|(?:acağ|eceğ)(?:ım|ız)|[ae]r[ıuü][mz]|m[ae]m|m[ae]y[ıi]z)")
-_HITAP = _derle(r"sen|siz|sana|size|seni|sizi|senin|sizin|\w*n[ıuü]z\w*|\w+m[ae]y[ıi]n(?:[ıi]z)?")
+_HITAP = _derle(
+    r"sen|siz|sana|size|seni|sizi|senin|sizin|\w*n[ıuü]z\w*|\w+m[ae]y[ıi]n(?:[ıi]z)?|"
+    r"güven(?:in|iniz|ebilir\w*)|inan(?:ın|ınız)"
+)
+_ACIL_MASUM_SONRASI = _derle(r"servis\w*|işim\w*|durumum\w*|toplantı\w*|randevu\w*")
+_SURPRIZ_BAGLAM = _derle(r"sürpriz\w*|hediye\w*|doğum")
 KENDI_EYLEMI_MUAF = {"Güven telkini"}
 
 
@@ -211,12 +225,23 @@ def tus_adlarini_ayikla(ara):
             for i, k in enumerate(ara)]
 
 
+def _acil_masum_mu(ara, idx):
+    """'Acil servis', 'Acil bir işim çıktı' gibi masum günlük kullanımları ayırır."""
+    if ara[idx] != "acil":
+        return False
+    sonraki = ara[idx + 1:idx + 3]
+    if any(_ACIL_MASUM_SONRASI.fullmatch(k) for k in sonraki):
+        return True
+    return False
+
+
 def cumleyi_tara(cumle):
     """Döndürür: (puan, [(kalıp adı, eşleşen söz), ...]). Her kalıp türü en fazla bir kez sayılır."""
     goster, ara = kelimeler(cumle)
     ara = tus_adlarini_ayikla(ara)
     koruyucu = _koruyucu_mu(ara)
     kendi = kendi_eylemi_mi(ara)
+    surpriz = any(_SURPRIZ_BAGLAM.fullmatch(k) for k in ara)
     bulunan, puan = [], 0
     for ad, (liste, agirlik) in _DERLI.items():
         if kendi and ad not in KENDI_EYLEMI_MUAF:
@@ -229,6 +254,8 @@ def cumleyi_tara(cumle):
                     continue
                 if ind[-1] + 1 < len(ara) and ara[ind[-1] + 1] in OLUMSUZLAR:
                     continue                      # "acil değil"
+                if ad == "Acele ettirme" and len(ind) == 1 and _acil_masum_mu(ara, ind[0]):
+                    continue                      # "Acil bir işim çıktı", "Acil serviste"
                 if en_iyi is None or ind[0] < en_iyi[0]:
                     en_iyi = ind
                 break
@@ -241,6 +268,8 @@ def cumleyi_tara(cumle):
             sozu = m.group(0) if m else None
         if not sozu:
             continue
+        if surpriz and ad == "Gizlilik isteme":
+            continue                              # "Kimseye bahsetmeyin, sürpriz bozulmasın."
         if koruyucu and ad in ("Para/şifre/kod", "Gizlilik isteme"):
             if ad == "Gizlilik isteme":
                 continue                          # koruyucu uyarıdaki "kimseyle paylaşmayın" gizlilik isteği değildir

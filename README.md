@@ -1,4 +1,4 @@
-# sorusturma-celiski-tespiti (v2.0)
+# sorusturma-celiski-tespiti (v2.0.10)
 
 Polis soruşturmalarında **delil, görgü tanığı, şüpheli ifadeleri ve tutanak bulgularını**
 özel kişisel veri sızdırmadan ve tamamen **çevrimdışı (saf Python)** olarak karşılaştıran,
@@ -19,12 +19,25 @@ py -3 calistir.py delil.txt tanik.docx ifade.udf                # çoklu .txt/.d
 py -3 calistir.py dosyam.txt --kisi "Ahmet,Mehmet"              # belirtilen kişi adlarını [KİŞİ] olarak maskeler
 py -3 calistir.py dosyam.txt --html rapor.html --json out.json  # yazdırılabilir HTML rapor ve yapılandırılmış JSON çıktısı
 py -3 calistir.py dosyam.txt --maskesiz                         # kişisel veri maskelemesini kapatır
-py -3 calistir.py dosyam.txt --ai                               # isteğe bağlı Gemini anlamsal katman (yalnız kurgusal test)
+py -3 calistir.py dosyam.txt --ai-yerel                         # çevrimdışı yerel LLM (Ollama / localhost — ağa çıkmaz)
+py -3 calistir.py dosyam.txt --ai-nli                           # çevrimdışı NLI cross-encoder (mDeBERTa-v3 — opsiyonel torch/transformers)
 py -3 cizelge.py dosyam.txt                                     # konuşmacı zaman çizelgesi (inceleme yardımı)
 py -3 maskeleme.py girdi.txt cikti.txt                          # yalnız maskeleme
-py -3 degerlendir.py                                            # etiketli veri setlerinde ölçüm
-py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve entegrasyon testleri (211 test)
+py -3 degerlendir.py                                            # etiketli veri setlerinde kural + risk ölçümü
+py -3 degerlendir.py veri/celiski_test_v7.csv --ai-nli          # kural + çevrimdışı NLI hibrit ölçümü
+py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve entegrasyon testleri (332 test)
 ```
+
+## v2.0.10 Yenilikleri (v2.0.6–v2.0.10)
+
+- **Çevrimdışı NLI Cross-Encoder Katmanı (`nli_katmani.py`, `--ai-nli`):**
+  - Saf Python çekirdeğini bozmadan opsiyonel `torch` + `transformers` ile `MoritzLaurer/mDeBERTa-v3-base-mnli-xnli` modelini tamamen çevrimdışı çalıştırır; simetrik `(A, B)` / `(B, A)` puanlama ve deterministik kalkanlarla `boru_hatti.py` ve `calistir.py --ai-nli` üzerinden uçtan uca entegredir (`--nli-esik`, `--nli-min-yon`).
+  - Genel deterministik yanlış alarm kalkanları (`anlamsal.py`): `hesap ≠ kart`, ters yönlü borç alma–verme, satma vs kiralama, kapatmama vs sessiz/uyku modu, pişirme vs servis, derece nüansı, 3. kişi yalın vs tamlamalı unvan, yardım vs para vermeme, olumlu tanıma vs güncel görüşmeme, yalın olumsuz + aynı fiilin kısmi nesnesi ve farklı özneli olumlu ilgisiz çift koruması.
+- **Risk Motoru (`risk.py`) İyileştirmeleri ve Birim Testleri (`testler_risk.py`):**
+  - `şifreli` / `yeminli` sıfatları, masum `acil` tamlamaları (`acil servis`, `acil bir işim`), trafik/genel `bloke` ve `dava süreci`, sürpriz bağlamı yanlış alarmları giderildi; `kendi_eylemi_mi` otorite taklidi koruması (`devlet adına çalışıyoruz`, `banka güvenlik biriminden arıyorum`) ve ücret/uzaktan erişim/kimlik/gizlilik desenleri eklendi.
+  - Risk v1–v4 setlerinde (eşik puan ≥ 2): **%100,0 kesinlik (0 yanlış alarm)**, F1 **%95,8 – %100,0**.
+- **Genişletilmiş Kural Motoru ve Yeni Test Setleri (`veri/celiski_test_v6.csv`, `veri/celiski_test_v7.csv`):**
+  - Edilgen finansal çıkış kuralı (kaynak türü + iyelik korumalı), farklı belge imza koruması, kredi/banka kartı vs elden nakit, genel iyelikli varlık ve zamir çözümleme iyileştirmeleri eklendi. Kural motoru v1–v7'nin tamamında **%100,0 kesinlik / 0 yanlış alarm** korur.
 
 ## v2.0 Yenilikleri ve Mimari İyileştirmeler
 
@@ -63,7 +76,8 @@ cümlelerindeki kişi adlarıyla eşleştirilir; büyük şehir ve yaygın ilçe
 
 **Kişisel veri.** IBAN, kart numarası (Luhn kontrollü), TC kimlik no (kontrol haneli), telefon,
 e-posta, **araç plakası (`[PLAKA]`)**, **açık adres (`[ADRES]`)** ve isteğe bağlı verilen kişi adları (`[KİŞİ]`)
-işlemden önce maskelenir. `--ai` verilmediği sürece hiçbir veri bilgisayarın dışına gönderilmez.
+işlemden önce maskelenir. Araç tamamen çevrimdışıdır; bulut sağlayıcılar gizlilik sınırı gereği kapalıdır
+(`--ai-yerel` yalnızca `127.0.0.1` / `localhost`, `--ai-nli` yalnızca yerel önbellek kullanır).
 
 **Karşılaştırma kategorileri:**
 1. **Delil ↔ İfade Çelişkileri:** Maddi delil/bulgu (Kamera, PTS, HTS, Kriminal) ile şüpheli/tanık ifadeleri arasındaki alibi, araç, maske, silah ve kişi sayısı çelişkileri.
@@ -100,9 +114,33 @@ ve güven telkini. Eşleşme alt dizeye değil kelimeye bakar. "Defteri" artık 
 Konuşmacı kendi yaptığını anlatıyorsa ("EFT ile kirayı gönderdim", "gönder tuşuna bastım") kalıplar
 puan vermez.
 
-## Ölçüm
+## Ölçüm (v2.0.10 Güncel Özet)
 
-Aşağıdaki sayılar `python degerlendir.py` komutunun çıktısıdır. Tam çıktı
+Aşağıdaki sayılar `python degerlendir.py` komutunun güncel v2.0.10 çıktısıdır. Not: `v1`–`v7` çelişki ve
+`v1`–`v5` risk setlerinin tamamı kurgusal olup geliştirme sürecinde **görülmüş** setlerdir; yeni bağımsız
+doğrulama için görülmemiş `v8` çelişki / `v6` risk veya ikinci etiketleyici (`kappa.py`) gerekir.
+
+| Çelişki Seti | Kural Motoru (Kesinlik / Duyarlılık / F1 / Y.Alarm) | Hibrit Kural + NLI `--ai-nli` (Kesinlik / Duyarlılık / F1 / Y.Alarm) |
+|---|---|---|
+| `v1` (96 çift, 52 çelişki) | %100,0 / %100,0 / **%100,0** / 0 | — |
+| `v2` (91 çift, 57 çelişki) | %100,0 / %56,1 / **%71,9** / 0 | — |
+| `v3` (93 çift, 57 çelişki) | %100,0 / %71,9 / **%83,7** / 0 | — |
+| `v4` (91 çift, 52 çelişki) | %100,0 / %69,2 / **%81,8** / 0 | — |
+| `v5` (92 çift, 51 çelişki) | %100,0 / %70,6 / **%82,8** / 0 | %100,0 / %90,2 / **%94,8** / 0 |
+| `v6` (93 çift, 50 çelişki) | %100,0 / %80,0 / **%88,9** / 0 | %100,0 / %90,0 / **%94,7** / 0 |
+| `v7` (93 çift, 50 çelişki) | %100,0 / %72,0 / **%83,7** / 0 | %100,0 / %86,0 / **%92,5** / 0 |
+
+| Risk Seti (`risk.py`, eşik puan ≥ 2 — ORTA ve üstü) | Kesinlik | Duyarlılık | F1 | Yanlış Alarm / Kaçırılan |
+|---|---|---|---|---|
+| `risk_veri_v1.csv` (53 cümle, 25 riskli) | %100,0 | %92,0 | **%95,8** | 0 / 2 |
+| `risk_test_v2.csv` (50 cümle, 25 riskli) | %100,0 | %96,0 | **%98,0** | 0 / 1 |
+| `risk_test_v3.csv` (50 cümle, 25 riskli) | %100,0 | %100,0 | **%100,0** | 0 / 0 |
+| `risk_test_v4.csv` (50 cümle, 25 riskli) | %100,0 | %100,0 | **%100,0** | 0 / 0 |
+| `risk_test_v5.csv` (60 cümle, 30 riskli) | %100,0 | %100,0 | **%100,0** | 0 / 0 |
+
+### Tarihsel Ölçüm Arşivi (v0.1 – v0.1.4)
+
+Aşağıdaki tablolar erken sürümlerin (`v0.1`–`v0.1.4`) tarihsel gelişimini göstermektedir. Tam çıktılar
 [`olcumler/`](olcumler/) klasöründedir.
 
 **Veri:** `veri/celiski_veri_v1.csv` 112 kurgusal cümle çifti içerir. İkili skorda 96 çift
@@ -249,20 +287,28 @@ bir kısmı v0.1.2'de düzeltildi; ölçümü yukarıdaki v3'tedir.
 
 | Dosya | Görevi |
 |---|---|
-| `calistir.py` | Hepsini birleştirip raporu yazdırır |
-| `on_isleme.py` | Dosya okuma (kodlama uyarısı), cümle bölme (kısaltmalar), kelimeler |
-| `celiski.py` | Olası tutarsızlık kuralları |
-| `morfoloji.py` | Sözlüksüz fiil çözümleyici (gövde + olumsuzluk + zaman + kişi eki), v0.1.4 |
+| `calistir.py` | Komut satırı aracı (`--kisi`, `--html`, `--json`, `--ai-yerel`, `--ai-nli`) |
+| `arayuz.py` | Çok iş parçacıklı yerel web çalışma tezgâhı (`127.0.0.1`, `web/index.html`) |
+| `boru_hatti.py` | Web ve CLI tarafından ortak kullanılan merkezî analiz boru hattı |
+| `rapor_html.py` | Tek başına açılabilir yazdırılabilir HTML çalışma raporu üreticisi |
+| `on_isleme.py` | Dosya okuma (`.txt`, `.docx`, `.udf`), cümle bölme, kelimeler |
+| `celiski.py` | Olası tutarsızlık, delil↔ifade, tanık↔şüpheli ve çapraz kurallar |
+| `anlam_kurallari.py` | Örtük anlam, finansal çıkış, imza, direksiyon, kurum aidiyeti kuralları |
+| `mantik.py`, `bilgi_tabani.json` | Sembolik ön koşul ve fiziksel/mantıksal tutarsızlık kuralları |
+| `sorusturma_ek.py` | Zamir çözümleme, kart kimliği, takip soruları, zaman boşlukları, ifade farkı |
+| `anlamsal.py` | Çevrimdışı yerel LLM (Ollama/OpenAI-uyumlu localhost) ve deterministik yanlış alarm kalkanları |
+| `nli_katmani.py` | Opsiyonel çevrimdışı NLI cross-encoder katmanı (`mDeBERTa-v3`, `--ai-nli`) |
+| `morfoloji.py` | Sözlüksüz fiil çözümleyici (gövde + olumsuzluk + zaman + kişi eki) |
 | `zaman.py` | Zaman ifadeleri: gün, hafta, gün adı, tarih, gün dilimi, yazıyla saat |
-| `risk.py` | Riskli kalıplar |
+| `risk.py` | Riskli dolandırıcılık/baskı kalıpları |
 | `duzeltme.py` | Kendini düzeltme işareti ("olası düzeltme") |
-| `maskeleme.py` | Kişisel veri maskeleme |
+| `maskeleme.py` | Kişisel veri maskeleme (kimlik numaralı etiketler) |
 | `cizelge.py` | Konuşmacı zaman çizelgesi (tespit değil, inceleme yardımı) |
-| `kappa.py` | Etiketleyiciler arası uyum (Cohen's kappa), v0.2 için |
+| `kappa.py` | Etiketleyiciler arası uyum (Cohen's kappa) |
 | `etiketleme_kiti.py` | İkinci etiketleyici için boş sayfa üretir ve kappa ile karşılaştırır |
 | `kabul_denemesi.py` | Belgenin 7. bölümündeki deneme tablosunu bugünkü kodla yeniden üretir |
-| `degerlendir.py` | Etiketli veride ölçüm |
-| `testler.py`, `testler_ekler.py`, `testler_kabul.py`, `testler_v012.py`, `testler_v013.py`, `testler_v014.py`, `testler_kit.py` | Birim testleri, v0.1.1–v0.1.4 kabul testleri, etiketleme kiti testleri |
+| `degerlendir.py` | Etiketli veride kural, hibrit (`--ai-yerel`, `--ai-nli`) ve `--risk` ölçümü |
+| `testler*.py` | 332 birim ve entegrasyon testi (`testler_risk.py`, `testler_nli.py`, `testler_v2.py` vb.) |
 | `rapor_olustur.py` | Sürüm raporunu komut çıktılarından üretir (HTML, isterse PDF) |
 | `veri/` | Kurgusal veri setleri ve etiketleme kılavuzu |
 | `olcumler/` | Ölçüm çıktıları |

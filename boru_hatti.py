@@ -117,8 +117,14 @@ def konusma_analiz_et(
     ai_url=None,
     ai_min_guc="orta",
     ai_cagirici=None,
+    ai_nli=False,
+    nli_esik=None,
+    nli_min_yon=None,
 ):
     """Ayrıştırılmış konuşma listesini uçtan uca analiz edip yapılandırılmış sözlük döndürür."""
+    if ai_nli:
+        ai_acik = True
+        ai_saglayici = "nli"
     orijinal_harita = {s["sira"]: s["cumle"] for s in konusma}
     konusma_analiz, zamir_cozumleri = zamir_coz(konusma)
 
@@ -145,6 +151,8 @@ def konusma_analiz_et(
                 min_guc=ai_min_guc,
                 saglayici=ai_saglayici,
                 yerel_url=ai_url,
+                nli_esik=nli_esik,
+                nli_min_yon=nli_min_yon,
             )
             _ai_bulgulari_tekillestir(tum, riskler, ai_sonuc)
             yeni_bulgu_sayisi += ai_bulgulari_zenginlestir(
@@ -208,6 +216,9 @@ def analiz_et(
     ai_url=None,
     ai_min_guc="orta",
     ai_cagirici=None,
+    ai_nli=False,
+    nli_esik=None,
+    nli_min_yon=None,
 ):
     """Ham metni (tutanak / ifade) analiz edip yapılandırılmış sözlük döndürür."""
     ham_metin = metin or ""
@@ -231,6 +242,9 @@ def analiz_et(
         ai_url=ai_url,
         ai_min_guc=ai_min_guc,
         ai_cagirici=ai_cagirici,
+        ai_nli=ai_nli,
+        nli_esik=nli_esik,
+        nli_min_yon=nli_min_yon,
     )
 
 
@@ -246,6 +260,9 @@ def dosyalari_analiz_et(
     ai_url=None,
     ai_min_guc="orta",
     ai_cagirici=None,
+    ai_nli=False,
+    nli_esik=None,
+    nli_min_yon=None,
 ):
     """Bir veya birden fazla .txt / .docx / .udf dosyasını ortak boru hattıyla analiz eder."""
     temiz_adlar = kisi_adlari_coz(kisi_adlari)
@@ -277,4 +294,7 @@ def dosyalari_analiz_et(
         ai_url=ai_url,
         ai_min_guc=ai_min_guc,
         ai_cagirici=ai_cagirici,
+        ai_nli=ai_nli,
+        nli_esik=nli_esik,
+        nli_min_yon=nli_min_yon,
     )

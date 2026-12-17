@@ -211,9 +211,16 @@ _BUTUNLUK_RE = re.compile(
 _KISMILIK_RE = re.compile(
     r"\b(?:ilk\s+(?:[a-zçğıöşü]+|\d+)|giriş\s+bölüm\w*|yarısını|yarısına|"
     r"bir\s+kısmını|bir\s+bölümünü|birkaç|bazı|özet\w*|dakikasında|"
-    r"taksit\w*|sayfasını|sorusunu|bölümünü|parçasını)\b",
+    r"taksit\w*|sayfasını|sorusunu|bölümünü|parçasını|"
+    r"(?:arka|ön)\s+kapağ\w*|kapağ\w*|önsöz\w*|başlığ\w*|fragman\w*)\b",
     re.IGNORECASE,
 )
+# Yalın bütün olumsuz + kısmi nesne olumlusu (açık 'tamamını' olmadan) yalnızca kademeli
+# tüketim/inceleme fiillerinde uyumludur. 'imzala', 'onayla', 'yırt', 'sil' gibi fiillerde
+# ilk sayfayı yapmak bile yalın inkârla soruşturma açısından çelişebilir.
+_KISMI_UYUMLU_FIIL_ANAHTARLARI = frozenset({
+    "ok", "izl", "dinl", "incel", "bak", "yaz", "çöz", "gez", "temizl", "boy", "y", "iç",
+})
 _ALISKANLIK_RE = re.compile(
     r"\b(?:normalde|genellikle|genelde|çoğunlukla|çoğu\s+zaman|normal\s+şartlarda|kural\s+olarak)\b",
     re.IGNORECASE,
@@ -280,6 +287,21 @@ _UYUMLU_EYLEM_CIFTLERI = (
         re.compile(r"\b(?:kızma(?:dım|dık|dı)|kavga\s+etme(?:dim|dik|di)|tartışma(?:dım|dık|dı)|bağırma(?:dım|dık|dı))\b", re.IGNORECASE),
         re.compile(r"\b(?:sitem\s+et(?:tim|tik|ti)|fikir\s+ayrılığı\s+yaşa\w*|anlaşmazlık\s+yaşa\w*)\b", re.IGNORECASE),
     ),
+    # Genel yardım/destek vs maddi/para vermeme (yardım yalnız para değildir)
+    (
+        re.compile(r"\b(?:yardım\s+et(?:tim|tik|ti|miş\w*)|destek\s+ol(?:dum|duk|du|muş\w*))\b", re.IGNORECASE),
+        re.compile(r"\b(?:para|nakit|ücret|ödeme)\s+(?:verme|yapma|gönderme)\w*\b", re.IGNORECASE),
+    ),
+    # Olumlu tanıma vs güncel iletişim/görüşmeme ("X'i tanıyorum" + "X'le uzun zamandır görüşmüyorum")
+    (
+        re.compile(r"\btanı(?:yorum|rım|yordum|yoruz|rız)\b", re.IGNORECASE),
+        re.compile(r"\b(?:görüş|konuş|buluş|haberleş|yazış)m(?:üyorum|uyorum|uyoruz|üyoruz|edim|adım|edik|adık)\b", re.IGNORECASE),
+    ),
+)
+
+_DISLAYICI_DURUM_RE = re.compile(
+    r"\b(?:yok\w*|değil\w*|hiç\w*|kimse\w*|asla|yalnız\w*|tek\s+başı\w*|kapalı\w*|bozuk\w*|küs\w*)\b",
+    re.IGNORECASE,
 )
 
 _AYRIK_DILIMLER = frozenset({
@@ -403,13 +425,13 @@ def _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b):
 
 
 def _parca_butun_uyumlu_mu(cumle_a, cumle_b):
-    """'Tamamını ...-madım' ile 'ilk kısmını ...-dım' gibi parça-bütün uyumlu çiftleri yakalar."""
+    """'Tamamını ...-madım' + 'ilk kısmını ...-dım' veya yalın olumsuz + aynı fiilin kısmi nesnesi."""
     ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
     fa, _, _ = _ana_fiil_bul(cumle_a)
     fb, _, _ = _ana_fiil_bul(cumle_b)
 
     def _kontrol(butun_k, butun_f, parca_k, parca_f):
-        if not _BUTUNLUK_RE.search(butun_k) or not _KISMILIK_RE.search(parca_k):
+        if not _KISMILIK_RE.search(parca_k):
             return False
         if _BUTUNLUK_RE.search(parca_k):
             return False
@@ -419,7 +441,22 @@ def _parca_butun_uyumlu_mu(cumle_a, cumle_b):
             re.search(r"\b(?:değil\w*|yok\w*)\b", butun_k)
         )
         parca_olumlu = parca_f is None or bool(parca_f.get("olumlu"))
-        return butun_olumsuz and parca_olumlu
+        if not (butun_olumsuz and parca_olumlu):
+            return False
+        # Açık bütünlük belirteci ("tamamını", "bitirmedim"...) varsa doğrudan uyumlu
+        if _BUTUNLUK_RE.search(butun_k):
+            return True
+        # Yalın bütün olumsuz + aynı fiille açık kısım olumlusu yalnız kademeli tüketim/inceleme fiillerinde
+        # ("Kitabı okumadım" + "Kitabın arka kapağını okudum"); 'imzalamadım/ilk sayfasını imzaladım' elenmez.
+        if (
+            butun_f is not None
+            and parca_f is not None
+            and butun_f.get("anahtar") == parca_f.get("anahtar")
+            and butun_f.get("anahtar") in _KISMI_UYUMLU_FIIL_ANAHTARLARI
+            and not _KISMILIK_RE.search(butun_k)
+        ):
+            return True
+        return False
 
     return _kontrol(ka, fa, kb, fb) or _kontrol(kb, fb, ka, fa)
 
@@ -492,8 +529,34 @@ def _uyumlu_farkli_eylem_veya_kaynak_mi(cumle_a, cumle_b):
     return False
 
 
+def _ilgisiz_farkli_ozne_cifti_mi(cumle_a, cumle_b):
+    """Biri 1. kişi diğeri 3. kişi (ek-fiil olmayan eylem) olumlu, dışlayıcı belirteçsiz ve ortak içerik kelimesi olmayan ilgisiz çiftleri eler."""
+    fa, ia, kela = _ana_fiil_bul(cumle_a)
+    fb, ib, kelb = _ana_fiil_bul(cumle_b)
+    if not fa or not fb:
+        return False
+    if not (fa.get("olumlu") and fb.get("olumlu")):
+        return False
+    kisi_a, kisi_b = fa.get("kisi", ""), fb.get("kisi", "")
+    if kisi_a.startswith("1") and kisi_b.startswith("3"):
+        ucuncu_f = fb
+    elif kisi_b.startswith("1") and kisi_a.startswith("3"):
+        ucuncu_f = fa
+    else:
+        return False
+    # Ek-fiilli ad/sıfat yüklemlerini ("güzeldi", "sıcaktı") 3. kişi ayrı eylem sanma
+    if ucuncu_f.get("zaman") == "geçmiş":
+        return False
+    ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+    if _DISLAYICI_DURUM_RE.search(ka) or _DISLAYICI_DURUM_RE.search(kb):
+        return False
+    icerik_a = {w[:4] for idx, w in enumerate(kela) if idx != ia and len(w) >= 3 and w not in _DURAK_KELIMELER}
+    icerik_b = {w[:4] for idx, w in enumerate(kelb) if idx != ib and len(w) >= 3 and w not in _DURAK_KELIMELER}
+    return bool(icerik_a and icerik_b and icerik_a.isdisjoint(icerik_b))
+
+
 def _deterministik_elensin_mi(cumle_a, cumle_b, farkli_konusmaci=False):
-    """Soru, alıntı, ayrık zaman, farklı özne/nesne, parça-bütün, alışkanlık-istisna, plan-vazgeçme, uyumlu eylem ve bağlam yetersizliğini eler."""
+    """Soru, alıntı, ayrık zaman, farklı özne/nesne, parça-bütün, alışkanlık-istisna, plan-vazgeçme, uyumlu eylem, ilgisiz çift ve bağlam yetersizliğini eler."""
     if (cumle_a or "").rstrip().endswith("?") or (cumle_b or "").rstrip().endswith("?"):
         return True
     if _DOGRUDAN_ALINTI_RE.search(cumle_a or "") or _DOGRUDAN_ALINTI_RE.search(cumle_b or ""):
@@ -510,6 +573,8 @@ def _deterministik_elensin_mi(cumle_a, cumle_b, farkli_konusmaci=False):
         if _plan_ve_vazgecme_mi(cumle_a, cumle_b):
             return True
         if _uyumlu_farkli_eylem_veya_kaynak_mi(cumle_a, cumle_b):
+            return True
+        if _ilgisiz_farkli_ozne_cifti_mi(cumle_a, cumle_b):
             return True
         if _baglam_yetersiz_mi(cumle_a, cumle_b):
             return True
@@ -1060,7 +1125,7 @@ def anlamsal_analiz(
     model=None,
     cagirici=None,
     min_guc="orta",
-    capraz_dahil=True,
+    capraz_dahil=None,
     saglayici=None,
     yerel_url=None,
     num_ctx=None,
@@ -1069,11 +1134,14 @@ def anlamsal_analiz(
     parca_maks_karakter=PARCA_MAKS_KARAKTER,
     dogrula=None,
     dogrulama_cagirici=None,
+    nli_esik=None,
+    nli_min_yon=None,
 ):
-    """Konuşmayı %100 çevrimdışı yerel LLM (Ollama / OpenAI-uyumlu localhost) ile analiz eder.
+    """Konuşmayı %100 çevrimdışı yerel LLM (Ollama / OpenAI-uyumlu localhost) veya NLI cross-encoder ile analiz eder.
 
     saglayici:
       - 'yerel' (varsayılan) / 'ollama' / 'openai_uyumlu': Tamamen çevrimdışı, yalnız localhost.
+      - 'nli': Çevrimdışı NLI cross-encoder (`nli_katmani.py`).
       - Bulut veya dış ağ sağlayıcıları gizlilik sınırı gereği reddedilir.
 
     Uzun tutanaklar `konusma_parcala` ile örtüşmeli parçalara bölünür ve sonuçlar tekilleştirilir.
@@ -1093,15 +1161,20 @@ def anlamsal_analiz(
         )
 
     if secilen_saglayici == "nli":
-        from nli_katmani import nli_analiz
+        from nli_katmani import VARSAYILAN_ESIK_ORTA, VARSAYILAN_MIN_YON_ESIK, nli_analiz
 
         return nli_analiz(
             konusma,
             model=model,
             min_guc=min_guc,
-            capraz_dahil=capraz_dahil,
+            capraz_dahil=False if capraz_dahil is None else bool(capraz_dahil),
+            esik_orta=VARSAYILAN_ESIK_ORTA if nli_esik is None else float(nli_esik),
+            min_yon_esik=VARSAYILAN_MIN_YON_ESIK if nli_min_yon is None else float(nli_min_yon),
             puanlayici=cagirici,
         )
+
+    if capraz_dahil is None:
+        capraz_dahil = True
 
     if not konusma:
         return {

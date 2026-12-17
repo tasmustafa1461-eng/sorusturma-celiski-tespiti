@@ -100,17 +100,36 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
         try:
             istek = self._json_oku()
             notlar = istek.get("notlar") or {}
+            ai_nli = bool(istek.get("ai_nli", False)) or (
+                bool(istek.get("ai", False))
+                and str(istek.get("ai_saglayici") or "").strip().lower() == "nli"
+            )
+            nli_esik_ham = istek.get("nli_esik")
+            nli_min_yon_ham = istek.get("nli_min_yon")
+            nli_esik = None
+            if nli_esik_ham is not None and nli_esik_ham != "":
+                nli_esik = float(nli_esik_ham)
+                if not (0.0 <= nli_esik <= 1.0):
+                    raise ValueError(f"nli_esik 0.0 ile 1.0 arasında olmalıdır (verilen: {nli_esik}).")
+            nli_min_yon = None
+            if nli_min_yon_ham is not None and nli_min_yon_ham != "":
+                nli_min_yon = float(nli_min_yon_ham)
+                if not (0.0 <= nli_min_yon <= 1.0):
+                    raise ValueError(f"nli_min_yon 0.0 ile 1.0 arasında olmalıdır (verilen: {nli_min_yon}).")
             sonuc = analiz_et(
                 istek.get("metin", ""),
                 maskele_acik=bool(istek.get("maskele", True)),
-                ai_acik=bool(istek.get("ai", False)),
+                ai_acik=bool(istek.get("ai", False)) or ai_nli,
                 kisi_adlari=istek.get("kisi_adlari"),
                 onceki_bulgu_idleri=istek.get("onceki_bulgu_idleri"),
                 notlar=notlar,
-                ai_saglayici=istek.get("ai_saglayici") or ("yerel" if istek.get("ai") else None),
+                ai_saglayici="nli" if ai_nli else (istek.get("ai_saglayici") or ("yerel" if istek.get("ai") else None)),
                 ai_model=istek.get("ai_model") or None,
                 ai_url=istek.get("ai_url") or None,
                 ai_min_guc=istek.get("ai_min_guc") or "orta",
+                ai_nli=ai_nli,
+                nli_esik=nli_esik,
+                nli_min_yon=nli_min_yon,
             )
         except Exception as e:
             self._gonder(400, "application/json; charset=utf-8", json.dumps({"hata": str(e)}, ensure_ascii=False).encode("utf-8"))

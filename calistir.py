@@ -7,13 +7,16 @@ Seçenekler:
     --html rapor.html     Tek başına açılabilir HTML çalışma raporu kaydeder
     --json sonuc.json     Yapılandırılmış JSON analiz çıktısı kaydeder
     --ai-yerel            Çevrimdışı yerel LLM (Ollama / OpenAI-uyumlu localhost — ağa çıkmaz)
-    --ai-model <ad>       Yerel model adı (ör. gemma3:4b, qwen2.5:7b)
+    --ai-nli              Çevrimdışı NLI cross-encoder (mDeBERTa-v3 — opsiyonel torch/transformers)
+    --ai-model <ad>       Yerel LLM veya NLI model adı (ör. gemma3:4b, qwen2.5:7b)
     --ai-url <url>        Yerel LLM adresi (varsayılan: http://127.0.0.1:11434)
     --ai-min-guc <seviye> AI güç eşiği: yüksek | orta | düşük (varsayılan: orta)
+    --nli-esik <float>    NLI orta çelişki olasılık eşiği (varsayılan: 0.70)
+    --nli-min-yon <float> NLI zayıf yön minimum çelişki eşiği (varsayılan: 0.40)
 
 Desteklenen biçimler: .txt, .docx (Word), .udf (UYAP).
 Desteklenen roller: Şüpheli/Sanık, Görgü Tanığı/Tanık/Mağdur, Delil/Kamera/PTS/HTS/Kriminal.
-Araç %100 çevrimdışıdır; hiçbir metin bilgisayarın dışına gönderilmez (--ai-yerel yalnız localhost kullanır).
+Araç %100 çevrimdışıdır; hiçbir metin bilgisayarın dışına gönderilmez (--ai-yerel yalnız localhost, --ai-nli yerel çıkarım kullanır).
 """
 import json
 import os
@@ -42,12 +45,15 @@ def main(argv=None):
     if "--ai" in argv:
         sys.exit(
             "Hata: Bulut '--ai' seçeneği çevrimdışı gizlilik sınırı gereği kaldırıldı. "
-            "Çevrimdışı yerel LLM için '--ai-yerel' kullanın."
+            "Çevrimdışı yerel LLM için '--ai-yerel' veya NLI cross-encoder için '--ai-nli' kullanın."
         )
     ai_yerel = "--ai-yerel" in argv
-    ai_acik = ai_yerel
-    ai_saglayici = "yerel" if ai_yerel else None
-    argv = [a for a in argv if a not in ("--maskesiz", "--ai-yerel")]
+    ai_nli = "--ai-nli" in argv
+    if ai_yerel and ai_nli:
+        sys.exit("Hata: '--ai-yerel' ve '--ai-nli' birlikte verilemez; birini seçin.")
+    ai_acik = ai_yerel or ai_nli
+    ai_saglayici = "nli" if ai_nli else ("yerel" if ai_yerel else None)
+    argv = [a for a in argv if a not in ("--maskesiz", "--ai-yerel", "--ai-nli")]
 
     kisi_adlari, argv = _bayrak_degeri(argv, "--kisi")
     html_yol, argv = _bayrak_degeri(argv, "--html")
@@ -55,7 +61,22 @@ def main(argv=None):
     ai_model, argv = _bayrak_degeri(argv, "--ai-model")
     ai_url, argv = _bayrak_degeri(argv, "--ai-url")
     ai_min_guc, argv = _bayrak_degeri(argv, "--ai-min-guc")
+    nli_esik_ham, argv = _bayrak_degeri(argv, "--nli-esik")
+    nli_min_yon_ham, argv = _bayrak_degeri(argv, "--nli-min-yon")
     ai_min_guc = (ai_min_guc or "orta").strip().lower()
+    try:
+        nli_esik = float(nli_esik_ham) if nli_esik_ham is not None else None
+        nli_min_yon = float(nli_min_yon_ham) if nli_min_yon_ham is not None else None
+    except ValueError:
+        sys.exit("Hata: --nli-esik ve --nli-min-yon sayısal (ör. 0.70) olmalıdır.")
+    for bayrak, deger in (("--nli-esik", nli_esik), ("--nli-min-yon", nli_min_yon)):
+        if deger is not None and not (0.0 <= deger <= 1.0):
+            sys.exit(f"Hata: {bayrak} 0.0 ile 1.0 arasında olmalıdır (verilen: {deger}).")
+    if not ai_nli and (nli_esik is not None or nli_min_yon is not None):
+        print(
+            "Uyarı: --nli-esik / --nli-min-yon yalnızca --ai-nli ile birlikte etkilidir; yok sayıldı.",
+            file=sys.stderr,
+        )
 
     if argv and argv[0] in ("-h", "--help", "/?"):
         print(__doc__)
@@ -77,6 +98,9 @@ def main(argv=None):
             ai_model=ai_model,
             ai_url=ai_url,
             ai_min_guc=ai_min_guc,
+            ai_nli=ai_nli,
+            nli_esik=nli_esik,
+            nli_min_yon=nli_min_yon,
         )
     except (ValueError, OSError) as e:
         sys.exit(f"Hata: {e}")
@@ -178,8 +202,12 @@ def main(argv=None):
             print(f"      ↳ {ad}: \"{k}\"")
 
     if ai_acik:
-        print("\n=== ÇEVRİMDIŞI YEREL LLM (ANLAMSAL) ANALİZİ ===")
-        print("Gizlilik: Yerel çevrimdışı mod aktif (yalnız localhost; veri bilgisayarın dışına çıkmaz).")
+        if ai_nli:
+            print("\n=== ÇEVRİMDIŞI NLI CROSS-ENCODER (ANLAMSAL) ANALİZİ ===")
+            print("Gizlilik: Yerel çevrimdışı NLI cross-encoder aktif (ağa çıkmaz; çıkarım bu bilgisayarda yapılır).")
+        else:
+            print("\n=== ÇEVRİMDIŞI YEREL LLM (ANLAMSAL) ANALİZİ ===")
+            print("Gizlilik: Yerel çevrimdışı mod aktif (yalnız localhost; veri bilgisayarın dışına çıkmaz).")
         if sonuc["ai_hata"]:
             print(f"Yapay zekâ katmanı çalıştırılamadı: {sonuc['ai_hata']}")
         elif sonuc["ai"]:

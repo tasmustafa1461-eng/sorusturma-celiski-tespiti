@@ -1,4 +1,4 @@
-# Sınırlar (LIMITATIONS — v2.0.6 + Çevrimdışı Yerel LLM)
+# Sınırlar (LIMITATIONS — v2.0.10 + Çevrimdışı Yerel LLM & NLI)
 
 Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bilmek, ne yaptığını bilmek kadar önemlidir.
 
@@ -14,7 +14,7 @@ Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bil
 - **"Eşleşme gücü" bir olasılık değildir.** YÜKSEK, ORTA ve DÜŞÜK yalnız kuralın kaç koşulunun
   tuttuğunu gösterir. Kalibre edilmemiştir; yüzde olarak okunmamalıdır.
 
-## Teknik sınırlar (v2.0.6 + Çevrimdışı Yerel LLM)
+## Teknik sınırlar (v2.0.10 + Çevrimdışı Yerel LLM & NLI)
 
 - **Serbest anlamı (açık dünya bilgisi) kural motoru sınırlı görür.** Kural motoru eş anlamlı
   fiil/durum listeleri, `anlam_kurallari.py` ve `bilgi_tabani.json` sembolik ön koşul tablosuyla
@@ -29,6 +29,17 @@ Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bil
   * Uzun tutanaklar örtüşmeli parçalara (`60` satır / `9000` karakter) bölünerek işlenir; çok uzak
     iki parça arasındaki örtük çelişkiler (ör. 1. satır ile 150. satır arası) yerel LLM
     parçalamasında kaçabilir (kural motoru tüm tutanağı birlikte taramaya devam eder).
+- **İsteğe bağlı çevrimdışı NLI cross-encoder katmanı (`--ai-nli`) sınırları:**
+  * Opsiyonel `torch`, `transformers`, `sentencepiece` ve `protobuf` paketlerini gerektirir; saf Python
+    çekirdeğine dış bağımlılık eklemez.
+  * Varsayılan model (`MoritzLaurer/mDeBERTa-v3-base-mnli-xnli`) yerel önbelleğe bir kez indirildikten
+    sonra tamamen çevrimdışı (CPU/GPU) çalışır; metinler hiçbir zaman dış ağa gönderilmez.
+  * Simetrik puanlama ve deterministik kalkanlara rağmen açık dünya bilgisi veya çok adımlı çıkarım
+    gerektiren bazı örtük çelişkileri (ör. *"İngilizce bilmem"* ↔ *"İngilizce pazarlık yaptım"*,
+    *"Dosyayı görmedim"* ↔ *"Dosyanın son sayfasını inceledim"*) kaçırabilir.
+  * `boru_hatti.py` ve `calistir.py --ai-nli` varsayılan olarak aynı konuşmacı içi çiftleri tarar
+    (`capraz_dahil=False`). Çok uzun tek-konuşmacılı tutanaklarda cümle çifti sayısı $O(N^2)$ arttığı
+    için CPU'da çalışma süresi uzayabilir.
 - **Morfolojik çözümleyici sözlüksüzdür.** Geniş zaman olumsuz, tek başına `-mış`, geçmiş,
   şimdiki, gelecek, `-malı/-meli` gereklilik ve yeterlilik ekleri desteklenir; ancak ulaçlar
   ("okuyup") ve ettirgen/edilgen dönüşümler ("yıkadım" / "yıkattım") hâlâ sınırlıdır.
@@ -45,20 +56,27 @@ Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bil
   e-posta, plaka, açık adres ve kullanıcı tarafından verilen kişi adları (`[KİŞİ]`) maskelenir.
   Yazıyla söylenen numaralar ("sıfır beş yüz elli beş…") ve serbest biçimli lakaplar otomatik
   maskelenmez.
-- **Risk modülü:** Bağlamı sınırlı görür; genel dolandırıcılık kalıplarına dayanır ve soruşturma
-  çelişki motorunun ikincil bir çıktısıdır.
+- **Risk modülü (`risk.py`):** Bağlamı sınırlı görür; genel dolandırıcılık/baskı kalıplarına dayanır
+  ve soruşturma çelişki motorunun ikincil bir çıktısıdır. Kurgusal v1–v4 setlerinde yüksek kesinlik
+  gösterse de gerçek arama dökümlerindeki yeni veya dolaylı ifadeleri kaçırabilir.
 
 ## Ölçümün sınırları
 
-- Kural tabanlı çelişki motoru v1–v5 kurgusal veri setlerinde **%100 kesinlik (0 yanlış alarm)**
-  korumaktadır (`v1` %100.0, `v2` %54.4, `v3` %70.2, `v4` %69.2, `v5` %70.6 duyarlılık; v2–v5
-  geliştirme sürecinde **görülmüş** setlerdir).
-- Çevrimdışı yerel LLM hibrit katmanının (`degerlendir.py --ai-yerel`) gerçek Türkçe modellerle
-  canlı kesinlik/duyarlılık ölçümü henüz tamamlanmamıştır; bu katman için doğrulanmış bir başarı
-  yüzdesi iddia edilmez.
-- Bütün ölçüm verileri kurgusaldır ve veri setleriyle kuralların önemli bölümü aynı geliştirme
-  sürecinde üretilmiştir. **Gerçek soruşturma dosyalarındaki başarı ve bağımsız görülmemiş yeni
-  veri seti (`v6`) henüz ölçülmemiştir.**
+- Kural tabanlı çelişki motoru v1–v7 kurgusal veri setlerinde **%100,0 kesinlik (0 yanlış alarm)**
+  korumaktadır (`v1` F1 %100,0, `v2` F1 %71,9, `v3` F1 %83,7, `v4` F1 %81,8, `v5` F1 %82,8,
+  `v6` F1 %88,9, `v7` F1 %83,7).
+- Hibrit kural + çevrimdışı NLI cross-encoder (`--ai-nli`, deterministik kalkanlar açık):
+  `v5` F1 **%94,8** (%100,0 kesinlik / 0 y.alarm), `v6` F1 **%94,7** (%100,0 kesinlik / 0 y.alarm),
+  `v7` F1 **%92,5** (%100,0 kesinlik / 0 y.alarm).
+- Risk modülü (`risk.py`, eşik puan ≥ 2): `v1` F1 **%95,8**, `v2` F1 **%98,0**, `v3` F1 **%98,0**,
+  `v4` F1 **%100,0** (tümünde %100,0 kesinlik / 0 y.alarm).
+- Çevrimdışı yerel LLM (`--ai-yerel`) katmanının farklı boyutlardaki Türkçe modellerle geniş kapsamlı
+  canlı karşılaştırması henüz tamamlanmamıştır; küçük 4B modellerde deterministik kalkanlar olmadan
+  yanlış alarm riski yüksektir.
+- Bütün ölçüm verileri kurgusaldır ve `v1`–`v7` çelişki ile `v1`–`v4` risk setlerinin tamamı
+  geliştirme sürecinde **görülmüş** setlerdir. **Gerçek soruşturma dosyalarındaki başarı, yeni
+  bağımsız görülmemiş veri seti (`v8`) ve ikinci insan etiketleyici uyumu (`kappa.py`) henüz
+  ölçülmemiştir.**
 
 ## Gizlilik
 

@@ -28,6 +28,17 @@ _GUC_SIRASI = {"düşük": 1, "orta": 2, "yüksek": 3}
 _MODEL_ONBELLEK = {}
 
 
+def _esik_dogrula(ad, deger):
+    """NLI olasılık eşiğinin [0.0, 1.0] aralığında sonlu bir sayı olduğunu doğrular."""
+    try:
+        sayi = float(deger)
+    except (TypeError, ValueError) as e:
+        raise ValueError(f"{ad} sayısal olmalıdır (verilen: {deger!r}).") from e
+    if not (0.0 <= sayi <= 1.0):
+        raise ValueError(f"{ad} 0.0 ile 1.0 arasında olmalıdır (verilen: {sayi}).")
+    return sayi
+
+
 def nli_mevcut_mu():
     """`torch` ve `transformers` paketlerinin kurulu olup olmadığını döndürür."""
     import importlib.util
@@ -176,6 +187,9 @@ def cift_puanla(
         "neden": str,
       }
     """
+    esik_orta = _esik_dogrula("esik_orta", esik_orta)
+    esik_yuksek = _esik_dogrula("esik_yuksek", esik_yuksek)
+    min_yon_esik = _esik_dogrula("min_yon_esik", min_yon_esik)
     if kalkan_acik:
         if _baglam_yetersiz_mi(cumle_a, cumle_b):
             return {
@@ -263,6 +277,9 @@ def nli_analiz(
       {'tutarsizliklar': [...], 'riskler': [], 'model': ..., 'saglayici': 'nli',
        'cevrimdisi': True, 'parca_sayisi': 1}
     """
+    esik_orta = _esik_dogrula("esik_orta", esik_orta)
+    esik_yuksek = _esik_dogrula("esik_yuksek", esik_yuksek)
+    min_yon_esik = _esik_dogrula("min_yon_esik", min_yon_esik)
     secilen_model = model or VARSAYILAN_NLI_MODEL
     if not konusma:
         return {

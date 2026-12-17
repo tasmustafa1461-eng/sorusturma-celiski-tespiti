@@ -106,14 +106,17 @@
       <button class="gizli" id="btnKopyala">Özeti Kopyala</button>
       <button id="btnTemizle">Temizle</button>
       <label class="secenek"><input type="checkbox" id="chkMaskele" checked> Kişisel verileri maskele (TCKN, IBAN, Plaka, Adres, Kişi)</label>
-      <label class="secenek"><input type="checkbox" id="chkAi"> Çevrimdışı Yerel LLM katmanı</label>
-      <select id="selAiSaglayici" class="gizli" title="Yerel LLM protokolü (yalnız localhost)">
-        <option value="yerel" selected>Otomatik (Ollama / OpenAI-uyumlu)</option>
-        <option value="ollama">Ollama (/api/chat)</option>
-        <option value="openai_uyumlu">LM Studio / OpenAI-uyumlu (/v1)</option>
+      <label class="secenek"><input type="checkbox" id="chkAi"> Çevrimdışı AI katmanı (Yerel LLM / NLI)</label>
+      <select id="selAiSaglayici" class="gizli" title="Çevrimdışı yapay zekâ sağlayıcısı">
+        <option value="yerel" selected>Yerel LLM: Otomatik (Ollama / OpenAI-uyumlu)</option>
+        <option value="ollama">Yerel LLM: Ollama (/api/chat)</option>
+        <option value="openai_uyumlu">Yerel LLM: LM Studio / OpenAI-uyumlu (/v1)</option>
+        <option value="nli">Çevrimdışı NLI Cross-Encoder (mDeBERTa-v3)</option>
       </select>
       <input id="inpAiUrl" class="gizli" type="text" placeholder="Adres (varsayılan: http://127.0.0.1:11434)" style="width:230px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" title="Yalnız yerel adresler (ör. Ollama 127.0.0.1:11434 veya LM Studio http://127.0.0.1:1234/v1)">
-      <input id="inpAiModel" class="gizli" type="text" placeholder="Model (ör. gemma3:4b)" style="width:170px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" title="Boş bırakılırsa yüklü Türkçe model otomatik seçilir">
+      <input id="inpAiModel" class="gizli" type="text" placeholder="Model (ör. gemma3:4b)" style="width:170px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" title="Boş bırakılırsa varsayılan model otomatik seçilir">
+      <input id="inpNliEsik" class="gizli" type="number" min="0" max="1" step="0.05" placeholder="NLI eşik (0.70)" style="width:125px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" title="NLI orta çelişki olasılık eşiği (0.0–1.0, varsayılan: 0.70)">
+      <input id="inpNliMinYon" class="gizli" type="number" min="0" max="1" step="0.05" placeholder="Min yön (0.40)" style="width:125px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" title="NLI zayıf yön minimum çelişki eşiği (0.0–1.0, varsayılan: 0.40)">
       <select id="selAiMinGuc" class="gizli" title="AI minimum güç eşiği">
         <option value="orta" selected>AI Eşik: Orta+</option>
         <option value="yüksek">AI Eşik: Yalnız Yüksek</option>
@@ -244,6 +247,8 @@ document.getElementById('btnVakaKaydet').onclick = () => {
     ai_url: document.getElementById('inpAiUrl').value.trim(),
     ai_model: document.getElementById('inpAiModel').value.trim(),
     ai_min_guc: document.getElementById('selAiMinGuc').value,
+    nli_esik: document.getElementById('inpNliEsik').value.trim(),
+    nli_min_yon: document.getElementById('inpNliMinYon').value.trim(),
     notlar: vakaNotlar,
     onceki_bulgu_idleri: sonSonuc ? tumBulguIdleri(sonSonuc) : oncekiBulguIdleri,
   };
@@ -272,6 +277,8 @@ document.getElementById('vakaYukle').onchange = async (e) => {
     if (paket.ai_url) document.getElementById('inpAiUrl').value = paket.ai_url;
     if (paket.ai_model) document.getElementById('inpAiModel').value = paket.ai_model;
     if (paket.ai_min_guc) document.getElementById('selAiMinGuc').value = paket.ai_min_guc;
+    if (paket.nli_esik !== undefined && paket.nli_esik !== null) document.getElementById('inpNliEsik').value = paket.nli_esik;
+    if (paket.nli_min_yon !== undefined && paket.nli_min_yon !== null) document.getElementById('inpNliMinYon').value = paket.nli_min_yon;
     aiAyarlariGuncelle();
     vakaNotlar = paket.notlar || {};
     oncekiBulguIdleri = Array.isArray(paket.onceki_bulgu_idleri) ? paket.onceki_bulgu_idleri : [];
@@ -512,17 +519,23 @@ document.getElementById('btnAnaliz').onclick = async () => {
   const btn = document.getElementById('btnAnaliz');
   btn.disabled = true; btn.textContent = 'Analiz ediliyor...';
   try {
+    const aiAcik = document.getElementById('chkAi').checked;
+    const aiSag = document.getElementById('selAiSaglayici').value;
+    const aiNli = aiAcik && aiSag === 'nli';
     const r = await fetch('/api/analiz', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
         metin,
         maskele: document.getElementById('chkMaskele').checked,
-        ai: document.getElementById('chkAi').checked,
-        ai_saglayici: document.getElementById('selAiSaglayici').value,
+        ai: aiAcik,
+        ai_nli: aiNli,
+        ai_saglayici: aiAcik ? aiSag : null,
         ai_url: document.getElementById('inpAiUrl').value.trim(),
         ai_model: document.getElementById('inpAiModel').value.trim(),
         ai_min_guc: document.getElementById('selAiMinGuc').value,
+        nli_esik: aiNli ? document.getElementById('inpNliEsik').value.trim() : null,
+        nli_min_yon: aiNli ? document.getElementById('inpNliMinYon').value.trim() : null,
         kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
         onceki_bulgu_idleri: oncekiBulguIdleri,
       }),
@@ -545,6 +558,9 @@ document.getElementById('btnRapor').onclick = async () => {
   const metin = document.getElementById('metin').value;
   hataGoster('');
   try {
+    const aiAcik = document.getElementById('chkAi').checked;
+    const aiSag = document.getElementById('selAiSaglayici').value;
+    const aiNli = aiAcik && aiSag === 'nli';
     const r = await fetch('/api/rapor', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
@@ -552,11 +568,14 @@ document.getElementById('btnRapor').onclick = async () => {
         metin,
         vaka_adi: document.getElementById('vakaAdi').value.trim(),
         maskele: document.getElementById('chkMaskele').checked,
-        ai: document.getElementById('chkAi').checked,
-        ai_saglayici: document.getElementById('selAiSaglayici').value,
+        ai: aiAcik,
+        ai_nli: aiNli,
+        ai_saglayici: aiAcik ? aiSag : null,
         ai_url: document.getElementById('inpAiUrl').value.trim(),
         ai_model: document.getElementById('inpAiModel').value.trim(),
         ai_min_guc: document.getElementById('selAiMinGuc').value,
+        nli_esik: aiNli ? document.getElementById('inpNliEsik').value.trim() : null,
+        nli_min_yon: aiNli ? document.getElementById('inpNliMinYon').value.trim() : null,
         kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
         notlar: vakaNotlar,
       }),
@@ -609,16 +628,28 @@ async function yerelLlmDurumKontrol() {
 function aiAyarlariGuncelle() {
   const acik = document.getElementById('chkAi').checked;
   const sag = document.getElementById('selAiSaglayici');
+  const nliSecili = acik && sag.value === 'nli';
   const inpUrl = document.getElementById('inpAiUrl');
   const inp = document.getElementById('inpAiModel');
+  const inpNliEsik = document.getElementById('inpNliEsik');
+  const inpNliMinYon = document.getElementById('inpNliMinYon');
   const selGuc = document.getElementById('selAiMinGuc');
   const durum = document.getElementById('yerelLlmDurum');
   sag.classList.toggle('gizli', !acik);
-  inpUrl.classList.toggle('gizli', !acik);
+  inpUrl.classList.toggle('gizli', !acik || nliSecili);
   inp.classList.toggle('gizli', !acik);
+  inpNliEsik.classList.toggle('gizli', !nliSecili);
+  inpNliMinYon.classList.toggle('gizli', !nliSecili);
   selGuc.classList.toggle('gizli', !acik);
   durum.classList.toggle('gizli', !acik);
-  if (acik) yerelLlmDurumKontrol();
+  if (nliSecili) {
+    inp.placeholder = 'Model (varsayılan: mDeBERTa-v3)';
+    durum.style.color = '#0f766e';
+    durum.textContent = 'Çevrimdışı NLI cross-encoder seçili (ağa çıkmaz; torch/transformers gerektirir).';
+  } else if (acik) {
+    inp.placeholder = 'Model (ör. gemma3:4b)';
+    yerelLlmDurumKontrol();
+  }
 }
 document.getElementById('chkAi').onchange = aiAyarlariGuncelle;
 document.getElementById('selAiSaglayici').onchange = aiAyarlariGuncelle;
