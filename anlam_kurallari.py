@@ -109,11 +109,20 @@ def _kurum_kimligi_bul(c_kucuk):
             return grup
     return None
 
-_ACIL_ISLEM = re.compile(r"\b(?:bugün\s+içinde|hemen|derhal|acil\s+olarak)\s+(?:işlem\s+)?yapmalısınız\b|\bhemen\s+işlem\s+yapmanız\s+(?:lazım|gerekiyor)\b")
+_ACIL_ISLEM = re.compile(
+    r"\b(?:bugün\s+içinde|hemen|derhal|acil\s+olarak)\s+(?:(?:işlem|ödeme|onay)\s+)?"
+    r"(?:yapmalısınız|vermelisiniz|onaylamalısınız|göndermelisiniz|aktarmalısınız)\b"
+    r"|\b(?:hemen|derhal)\s+(?:(?:işlem|ödeme|onay)\s+)?"
+    r"(?:yapmanız|vermeniz|onaylamanız|göndermeniz|aktarmanız)\s+(?:lazım|gerekiyor|gerekir|şart)\b"
+)
 _ACELESI_YOK = re.compile(r"\bacelesi\s+yok\b|\bne\s+zaman\s+isterseniz\b")
 
-_PARA_GUVENDE = re.compile(r"\bparanız\s+(?:tamamen\s+)?güvende\b")
-_BASKA_HESABA_AKTAR = re.compile(r"\bparanız[ıi]\s+(?:hemen\s+)?başka\s+hesaba\s+aktarmanız\s+(?:lazım|gerekiyor|gerekir)\b")
+_PARA_GUVENDE = re.compile(r"\b(?:paranız|hesabınız|bakiyeniz|birikiminiz)\s+(?:tamamen\s+)?güvende\b")
+_BASKA_HESABA_AKTAR = re.compile(
+    r"\b(?:paranız[ıi]|bakiyenizi|bakiyeyi|birikiminizi)\s+(?:.{0,30})?"
+    r"(?:başka|güvenli|yeni)\s+(?:bir\s+)?hesaba\s+"
+    r"(?:aktarmanız|göndermeniz|yatırmanız|transfer\s+etmeniz)\s+(?:lazım|gerekiyor|gerekir|şart)\b"
+)
 
 # Bilgi / şifre / kod istememe beyanı <-> soru veya istek/emir biçiminde aynı veriyi isteme
 _ISTEME_INKAR = [

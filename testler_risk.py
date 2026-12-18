@@ -95,6 +95,28 @@ class RiskMotoruTest(unittest.TestCase):
         ):
             self.assertGreaterEqual(self.puan(c), 2, f"Kaçırıldı: {c}")
 
+    def test_v6_genelleme_kaliplari_ve_korumalar(self):
+        # Yanlış alarm korumaları: birleşik kendi eylemi, çözülmüş geçmiş icra anlatımı, harçlık
+        self.assertEqual(self.puan("Onay kodunu uygulamaya kendim girdim, fatura ödendi."), 0)
+        self.assertEqual(self.puan("İcra takibi yanlış kişiye açılmış, dosya hemen kapatıldı."), 0)
+        self.assertEqual(self.puan("Annem bana harçlık gönderdi."), 0)
+
+        # Genelleştirilmiş risk kalıpları >= 2 puanla yakalanır
+        for c in (
+            "MASAK'tan arıyorum, adınıza şüpheli işlem bildirimi açıldı.",
+            "Sorunu çözmem için telefonunuza AnyDesk kurup ekranınızı bana açın.",
+            "Bu gizli bir soruşturma, eşinize bile tek kelime etmeyeceksiniz.",
+            "Şubedeki gişe görevlisine durumu belli etmeyin, onlar da incelemede.",
+            "Ceza borcunuzu bugün kapatmazsanız tüm banka hesaplarınız dondurulacak.",
+            "Kazandığınız ikramiyeyi alabilmek için önce dosya masrafını yatırın.",
+            "Ben savcılık müfettişiyim, bana sonuna kadar güvenebilirsiniz.",
+            "Hiç endişelenmeyin, aktardığınız tutar operasyon bitince hesabınıza geri yatacak.",
+            "Nüfus cüzdanınızın önlü arkalı fotoğrafını WhatsApp'tan bu hatta gönderin.",
+            "Ekrana gelen doğrulama rakamlarını tek tek okuyun lütfen.",
+            "Çocuklarınıza veya komşularınıza kesinlikle haber vermeyin.",
+        ):
+            self.assertGreaterEqual(self.puan(c), 2, f"Kaçırıldı: {c}")
+
     def test_seviye_ve_konusmayi_tara(self):
         self.assertEqual(seviye(1), "DÜŞÜK")
         self.assertEqual(seviye(2), "ORTA")
