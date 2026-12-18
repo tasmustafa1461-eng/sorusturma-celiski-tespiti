@@ -139,8 +139,86 @@ def takip_sorusu_uret(kayit, kategori=""):
     ]
 
 
+KARAR_SINIF_ETIKET = {
+    "celiski": "Güçlü Çelişki",
+    "belirsiz": "İnceleme Gerekli / Belirsiz",
+    "tutarli": "Tutarlı / Çelişki Yok",
+}
+
+
+def bulgu_siniflandir(kayit, kategori=""):
+    """Tek bir bulguyu 3 sınıflı çıktı düzeninde ('celiski' | 'belirsiz') sınıflandırır.
+
+    - 'celiski'  : yüksek güçlü, duyum olmayan ve kendi-düzeltme etiketi taşımayan bulgular
+    - 'belirsiz' : orta/düşük güçlü, duyum kaynaklı veya olası düzeltme etiketli (inceleme gerekli) bulgular
+    ('tutarli' sınıfı çelişki bulunmayan cümleler ve elenen kartlar için kullanılır.)
+    """
+    guc = kucult(kayit.get("guc", "")).strip()
+    etiket = kucult(kayit.get("etiket", ""))
+    gerekce = kucult(kayit.get("gerekce", ""))
+    if guc == "yüksek" and "düzeltme" not in etiket and "duyum" not in gerekce:
+        return "celiski", KARAR_SINIF_ETIKET["celiski"]
+    return "belirsiz", KARAR_SINIF_ETIKET["belirsiz"]
+
+
+def sinif_ozeti_hesapla(konusma, tum_bulgular, ai_sonuc=None):
+    """Tüm kural ve AI bulgularını 3 sınıflı (celiski / belirsiz / tutarli) vaka özetine toplar."""
+    celiski_say = 0
+    belirsiz_say = 0
+    cumle_sinif = {str(s["sira"]): "tutarli" for s in (konusma or []) if "sira" in s}
+
+    def _isle(liste, kat):
+        nonlocal celiski_say, belirsiz_say
+        for kayit in liste or []:
+            sinif = kayit.get("karar_sinifi")
+            if sinif not in ("celiski", "belirsiz"):
+                sinif, etiket = bulgu_siniflandir(kayit, kat)
+                kayit["karar_sinifi"] = sinif
+                kayit["karar_etiketi"] = etiket
+            if sinif == "celiski":
+                celiski_say += 1
+            else:
+                belirsiz_say += 1
+            for alan in ("ifade_a", "ifade_b"):
+                sira = kayit.get(alan, {}).get("sira")
+                if sira is None:
+                    continue
+                anahtar = str(sira)
+                mevcut = cumle_sinif.get(anahtar, "tutarli")
+                if sinif == "celiski" or mevcut == "tutarli":
+                    cumle_sinif[anahtar] = sinif
+
+    for kat in ("delil_ifade", "tanik_supheli", "capraz", "kendi_ici"):
+        _isle((tum_bulgular or {}).get(kat, []), kat)
+    if ai_sonuc and ai_sonuc.get("tutarsizliklar"):
+        _isle(ai_sonuc.get("tutarsizliklar"), "ai")
+
+    tutarli_cumle = sum(1 for v in cumle_sinif.values() if v == "tutarli")
+    celiski_cumle = sum(1 for v in cumle_sinif.values() if v == "celiski")
+    belirsiz_cumle = sum(1 for v in cumle_sinif.values() if v == "belirsiz")
+
+    if celiski_say > 0:
+        genel_durum = "celiski"
+    elif belirsiz_say > 0:
+        genel_durum = "belirsiz"
+    else:
+        genel_durum = "tutarli"
+
+    return {
+        "celiski": celiski_say,
+        "belirsiz": belirsiz_say,
+        "tutarli_cumle": tutarli_cumle,
+        "celiski_cumle": celiski_cumle,
+        "belirsiz_cumle": belirsiz_cumle,
+        "toplam_cumle": len(konusma or []),
+        "cumle_siniflari": cumle_sinif,
+        "genel_durum": genel_durum,
+        "genel_etiket": KARAR_SINIF_ETIKET[genel_durum],
+    }
+
+
 def ai_bulgulari_zenginlestir(ai_tutarsizliklar, onceki_id_kumesi=None):
-    """Yapay zekâ anlamsal bulgularına da kararlı kart_id, takip_sorulari ve yeni_mi bayrağı ekler."""
+    """Yapay zekâ anlamsal bulgularına da kararlı kart_id, takip_sorulari, 3-sınıf ve yeni_mi bayrağı ekler."""
     onceki = set(onceki_id_kumesi or [])
     yeni_sayisi = 0
     for kayit in ai_tutarsizliklar or []:
@@ -148,6 +226,9 @@ def ai_bulgulari_zenginlestir(ai_tutarsizliklar, onceki_id_kumesi=None):
         kayit["kart_id"] = kid
         if not kayit.get("takip_sorulari"):
             kayit["takip_sorulari"] = takip_sorusu_uret(kayit, "ai")
+        sinif, etiket = bulgu_siniflandir(kayit, "ai")
+        kayit["karar_sinifi"] = sinif
+        kayit["karar_etiketi"] = etiket
         if onceki:
             yeni = kid not in onceki
             kayit["yeni_mi"] = yeni
@@ -159,7 +240,7 @@ def ai_bulgulari_zenginlestir(ai_tutarsizliklar, onceki_id_kumesi=None):
 
 
 def bulgulari_zenginlestir(tum_bulgular, onceki_id_kumesi=None):
-    """Her çelişki kaydına kart_id, takip_sorulari ve (varsa) yeni_mi bayrağını ekler."""
+    """Her çelişki kaydına kart_id, takip_sorulari, 3-sınıf ve (varsa) yeni_mi bayrağını ekler."""
     onceki = set(onceki_id_kumesi or [])
     yeni_sayisi = 0
     for kat in ("delil_ifade", "tanik_supheli", "capraz", "kendi_ici"):
@@ -167,6 +248,9 @@ def bulgulari_zenginlestir(tum_bulgular, onceki_id_kumesi=None):
             kid = kart_kimligi(kat, kayit)
             kayit["kart_id"] = kid
             kayit["takip_sorulari"] = takip_sorusu_uret(kayit, kat)
+            sinif, etiket = bulgu_siniflandir(kayit, kat)
+            kayit["karar_sinifi"] = sinif
+            kayit["karar_etiketi"] = etiket
             if onceki:
                 yeni = kid not in onceki
                 kayit["yeni_mi"] = yeni

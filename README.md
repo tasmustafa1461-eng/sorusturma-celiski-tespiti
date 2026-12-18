@@ -25,7 +25,7 @@ py -3 cizelge.py dosyam.txt                                     # konuşmacı za
 py -3 maskeleme.py girdi.txt cikti.txt                          # yalnız maskeleme
 py -3 degerlendir.py                                            # etiketli veri setlerinde kural + risk ölçümü
 py -3 degerlendir.py veri/celiski_test_v7.csv --ai-nli          # kural + çevrimdışı NLI hibrit ölçümü
-py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve entegrasyon testleri (332 test)
+py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve entegrasyon testleri (335 test)
 ```
 
 ## v2.0.10 Yenilikleri (v2.0.6–v2.0.10)
@@ -36,7 +36,9 @@ py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve 
 - **Risk Motoru (`risk.py`) İyileştirmeleri ve Birim Testleri (`testler_risk.py`):**
   - `şifreli` / `yeminli` sıfatları, masum `acil` tamlamaları (`acil servis`, `acil bir işim`), trafik/genel `bloke` ve `dava süreci`, sürpriz bağlamı yanlış alarmları giderildi; `kendi_eylemi_mi` otorite taklidi koruması (`devlet adına çalışıyoruz`, `banka güvenlik biriminden arıyorum`) ve ücret/uzaktan erişim/kimlik/gizlilik desenleri eklendi.
   - Risk v1–v4 setlerinde (eşik puan ≥ 2): **%100,0 kesinlik (0 yanlış alarm)**, F1 **%95,8 – %100,0**.
-- **Genişletilmiş Kural Motoru ve Yeni Test Setleri (`veri/celiski_test_v6.csv`, `veri/celiski_test_v7.csv`):**
+- **3 Sınıflı UI ve HTML Rapor Çıktısı (`sorusturma_ek.py`, `boru_hatti.py`, `web/index.html`, `rapor_html.py`):**
+  - Her bulgu `Güçlü Çelişki` (`celiski`) veya `İnceleme Gerekli / Belirsiz` (`belirsiz`: orta/düşük güç, duyum ifadesi veya olası düzeltme) olarak sınıflandırılır; çelişki bulunmayan cümleler ve elenen kartlar `Tutarlı / Çelişki Yok` (`tutarli`) sınıfında özetlenir. Web arayüzünde 3 sınıflı üst özet bandı, 3 sınıflı filtre ve numaralı kaynak metinde cümle bazlı sınıf rozeti yer alır.
+- **Genişletilmiş Kural Motoru ve Yeni Test Setleri (`veri/celiski_test_v6.csv`, `veri/celiski_test_v7.csv`, `veri/celiski_test_v8.csv`, `veri/risk_test_v6.csv`):**
   - Edilgen finansal çıkış kuralı (kaynak türü + iyelik korumalı), farklı belge imza koruması, kredi/banka kartı vs elden nakit, genel iyelikli varlık ve zamir çözümleme iyileştirmeleri eklendi. Kural motoru v1–v7'nin tamamında **%100,0 kesinlik / 0 yanlış alarm** korur.
 
 ## v2.0 Yenilikleri ve Mimari İyileştirmeler
@@ -129,6 +131,7 @@ doğrulama için görülmemiş `v8` çelişki / `v6` risk veya ikinci etiketleyi
 | `v5` (92 çift, 51 çelişki) | %100,0 / %70,6 / **%82,8** / 0 | %100,0 / %90,2 / **%94,8** / 0 |
 | `v6` (93 çift, 50 çelişki) | %100,0 / %80,0 / **%88,9** / 0 | %100,0 / %90,0 / **%94,7** / 0 |
 | `v7` (93 çift, 50 çelişki) | %100,0 / %72,0 / **%83,7** / 0 | %100,0 / %86,0 / **%92,5** / 0 |
+| `v8` *(kör genelleme, 93 çift, 50 çelişki)* | %100,0 / %72,0 / **%83,7** / 0 | %100,0 / %88,0 / **%93,6** / 0 |
 
 | Risk Seti (`risk.py`, eşik puan ≥ 2 — ORTA ve üstü) | Kesinlik | Duyarlılık | F1 | Yanlış Alarm / Kaçırılan |
 |---|---|---|---|---|
@@ -137,6 +140,7 @@ doğrulama için görülmemiş `v8` çelişki / `v6` risk veya ikinci etiketleyi
 | `risk_test_v3.csv` (50 cümle, 25 riskli) | %100,0 | %100,0 | **%100,0** | 0 / 0 |
 | `risk_test_v4.csv` (50 cümle, 25 riskli) | %100,0 | %100,0 | **%100,0** | 0 / 0 |
 | `risk_test_v5.csv` (60 cümle, 30 riskli) | %100,0 | %100,0 | **%100,0** | 0 / 0 |
+| `risk_test_v6.csv` *(kör genelleme, 60 cümle, 30 riskli)* | %90,5 | %63,3 | **%74,5** | 2 / 11 |
 
 ### Tarihsel Ölçüm Arşivi (v0.1 – v0.1.4)
 

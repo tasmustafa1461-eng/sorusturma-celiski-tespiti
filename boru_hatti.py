@@ -17,6 +17,7 @@ from sorusturma_ek import (
     ai_bulgulari_zenginlestir,
     bulgulari_zenginlestir,
     ifade_fark_analizi,
+    sinif_ozeti_hesapla,
     varlik_iliski_ozeti,
     zamir_coz,
     zaman_bosluklari_bul,
@@ -162,6 +163,8 @@ def konusma_analiz_et(
         except Exception as e:
             ai_hata = str(e)
 
+    sinif_ozeti = sinif_ozeti_hesapla(konusma, tum, ai_sonuc=ai_sonuc)
+
     return {
         "surum": SURUM,
         "tarih": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -183,6 +186,7 @@ def konusma_analiz_et(
         "tanik_supheli": tum["tanik_supheli"],
         "capraz": tum["capraz"],
         "kendi_ici": tum["kendi_ici"],
+        "sinif_ozeti": sinif_ozeti,
         "yeni_bulgu_sayisi": yeni_bulgu_sayisi,
         "riskler": riskler,
         "zaman_cizelgesi": cizelge,

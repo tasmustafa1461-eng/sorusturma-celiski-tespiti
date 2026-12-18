@@ -8,24 +8,38 @@ _DURUM_ETIKET = {
 }
 
 
+_SINIF_ETIKET = {
+    "celiski": ("GÜÇLÜ ÇELİŞKİ", "sinif-rozet-celiski"),
+    "belirsiz": ("İNCELEME GEREKLİ", "sinif-rozet-belirsiz"),
+    "tutarli": ("TUTARLI", "sinif-rozet-tutarli"),
+}
+
+
 def _esc(deger):
     return html.escape(str(deger or ""), quote=True)
 
 
-def _kart_html(baslik, guc, konusmaci, a, b, gerekce, renk_sinif, sorular=None, not_kayit=None, ai_teyitli=False):
+def _kart_html(baslik, guc, konusmaci, a, b, gerekce, renk_sinif, sorular=None, not_kayit=None, ai_teyitli=False, karar_sinifi=None):
     a_etiket = f"#{a['sira']}" + (f" ({a['konusmaci']})" if a.get("konusmaci") else "")
     b_etiket = f"#{b['sira']}" + (f" ({b['konusmaci']})" if b.get("konusmaci") else "")
     guc_sinif = "guc-dusuk" if guc == "düşük" else ("guc-orta" if guc == "orta" else "guc-yuksek")
 
     durum_html = ""
     not_html = ""
+    elendi = False
     if not_kayit:
         d_kod = not_kayit.get("durum", "")
+        if d_kod == "degil":
+            elendi = True
         if d_kod in _DURUM_ETIKET:
             d_ad, d_sinif = _DURUM_ETIKET[d_kod]
             durum_html = f'<span class="durum-rozet {d_sinif}">{_esc(d_ad)}</span>'
         if not_kayit.get("not"):
             not_html = f'<div class="inceleme-not"><b>Soruşturmacı Notu:</b> {_esc(not_kayit["not"])}</div>'
+
+    etkin_sinif = "tutarli" if elendi else (karar_sinifi or ("celiski" if guc == "yüksek" else "belirsiz"))
+    s_ad, s_sinif = _SINIF_ETIKET.get(etkin_sinif, _SINIF_ETIKET["belirsiz"])
+    sinif_html = f'<span class="sinif-rozet {s_sinif}">{_esc(s_ad)}</span>'
 
     teyit_html = '<span class="ai-teyit-rozet">AI TEYİTLİ</span>' if ai_teyitli else ""
 
@@ -37,6 +51,7 @@ def _kart_html(baslik, guc, konusmaci, a, b, gerekce, renk_sinif, sorular=None, 
     return (
         f'<div class="kart {renk_sinif}">'
         f'<div class="kart-ust"><span class="rozet">{_esc(baslik)}</span>'
+        f'{sinif_html}'
         f'<span class="konusmaci">{_esc(konusmaci)}</span>'
         f'{teyit_html}{durum_html}'
         f'<span class="guc {guc_sinif}">{_esc(guc.upper())}</span></div>'
@@ -72,6 +87,7 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
                     sorular=c.get("takip_sorulari"),
                     not_kayit=n_kayit,
                     ai_teyitli=bool(c.get("ai_teyitli")),
+                    karar_sinifi=c.get("karar_sinifi"),
                 )
             )
         bolumler.append(f"<h2>{_esc(ad)} ({len(liste)})</h2>" + "".join(kartlar))
@@ -207,6 +223,10 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
         + len(sonuc["kendi_ici"])
     )
     vaka_baslik = f" — {_esc(vaka_adi)}" if vaka_adi else ""
+    so = sonuc.get("sinif_ozeti") or {}
+    so_celiski = so.get("celiski", 0)
+    so_belirsiz = so.get("belirsiz", 0)
+    so_tutarli = so.get("tutarli_cumle", sonuc["cumle_sayisi"] if toplam == 0 else 0)
 
     return f"""<!DOCTYPE html>
 <html lang="tr">
@@ -218,6 +238,16 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
   h1 {{ margin-bottom: 4px; color: #0f172a; }}
   .meta {{ color: #475569; font-size: 13px; margin-bottom: 18px; }}
   .ozet {{ display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }}
+  .sinif-ozet {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }}
+  .sinif-kutu {{ border-radius: 8px; padding: 10px 14px; font-size: 13px; border: 1px solid #e2e8f0; border-left: 5px solid #334155; }}
+  .sinif-kutu b {{ display: block; font-size: 20px; }}
+  .sinif-celiski {{ background: #fef2f2; border-color: #fca5a5; border-left-color: #dc2626; color: #991b1b; }}
+  .sinif-belirsiz {{ background: #fffbeb; border-color: #fcd34d; border-left-color: #d97706; color: #92400e; }}
+  .sinif-tutarli {{ background: #f0fdf4; border-color: #86efac; border-left-color: #16a34a; color: #166534; }}
+  .sinif-rozet {{ font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }}
+  .sinif-rozet-celiski {{ background: #dc2626; color: #fff; }}
+  .sinif-rozet-belirsiz {{ background: #d97706; color: #fff; }}
+  .sinif-rozet-tutarli {{ background: #16a34a; color: #fff; }}
   .kutu {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; font-size: 13px; }}
   .kutu b {{ display: block; font-size: 18px; color: #0f172a; }}
   h2 {{ margin-top: 26px; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; color: #0f172a; }}
@@ -258,6 +288,11 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
 <body>
 <h1>Soruşturma Çelişki ve Delil Analiz Raporu{vaka_baslik}</h1>
 <div class="meta">Sürüm: v{_esc(sonuc.get('surum', '2.0'))} | Tarih: {_esc(sonuc['tarih'])} | İncelenen cümle: {sonuc['cumle_sayisi']} | Maskelenen kişisel veri: {_esc(maske_ozet)}</div>
+<div class="sinif-ozet">
+  <div class="sinif-kutu sinif-celiski"><b>{so_celiski}</b>Güçlü Çelişki</div>
+  <div class="sinif-kutu sinif-belirsiz"><b>{so_belirsiz}</b>İnceleme Gerekli / Belirsiz</div>
+  <div class="sinif-kutu sinif-tutarli"><b>{so_tutarli} / {sonuc['cumle_sayisi']}</b>Tutarlı / Temiz Cümle</div>
+</div>
 <div class="ozet">
   <div class="kutu"><b>{toplam}</b>Toplam Bulgu</div>
   <div class="kutu"><b>{len(sonuc['delil_ifade'])}</b>Delil ↔ İfade</div>

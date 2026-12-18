@@ -32,6 +32,19 @@
   .ozet-kutu { background: #f8fafc; border: 1px solid var(--sinir); border-radius: 8px; padding: 10px 12px; }
   .ozet-kutu b { display: block; font-size: 21px; color: var(--metin); }
   .ozet-kutu span { font-size: 12px; color: var(--soluk); }
+  .sinif-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  @media (max-width: 720px) { .sinif-grid { grid-template-columns: 1fr; } }
+  .sinif-kutu { border-radius: 9px; padding: 11px 14px; border: 1px solid var(--sinir); border-left: 5px solid #334155; }
+  .sinif-kutu b { display: block; font-size: 22px; line-height: 1.2; }
+  .sinif-kutu .sinif-baslik { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+  .sinif-kutu .sinif-alt { font-size: 12px; margin-top: 2px; opacity: 0.85; }
+  .sinif-celiski { background: #fef2f2; border-color: #fca5a5; border-left-color: #dc2626; color: #991b1b; }
+  .sinif-belirsiz { background: #fffbeb; border-color: #fcd34d; border-left-color: #d97706; color: #92400e; }
+  .sinif-tutarli { background: #f0fdf4; border-color: #86efac; border-left-color: #16a34a; color: #166534; }
+  .sinif-rozet { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+  .sinif-rozet-celiski { background: #dc2626; color: #fff; }
+  .sinif-rozet-belirsiz { background: #d97706; color: #fff; }
+  .sinif-rozet-tutarli { background: #16a34a; color: #fff; }
   .filtre-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; background: #f8fafc; border: 1px solid var(--sinir); border-radius: 8px; margin-bottom: 14px; font-size: 13px; }
   .filtre-bar select { padding: 5px 8px; border: 1px solid var(--sinir); border-radius: 6px; font-size: 13px; background: #fff; }
   h2 { font-size: 16px; margin: 22px 0 10px; border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; }
@@ -134,7 +147,7 @@ const ORNEK = __ORNEK_JSON__;
 let sonSonuc = null;
 let vakaNotlar = {};
 let oncekiBulguIdleri = [];
-let aktifFiltre = { kisi: '', guc: '', durum: '' };
+let aktifFiltre = { kisi: '', sinif: '', guc: '', durum: '' };
 
 function esc(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -195,7 +208,7 @@ document.getElementById('btnTemizle').onclick = () => {
   sonSonuc = null;
   vakaNotlar = {};
   oncekiBulguIdleri = [];
-  aktifFiltre = { kisi: '', guc: '', durum: '' };
+  aktifFiltre = { kisi: '', sinif: '', guc: '', durum: '' };
 };
 
 document.getElementById('dosyaSec').onchange = async (e) => {
@@ -316,7 +329,21 @@ function notGuncelle(kartId, deger) {
   vakaNotlar[kartId] = mevcut;
 }
 
+function etkinKararSinifi(c) {
+  const nk = vakaNotlar[c.kart_id || ''] || { durum: '' };
+  if (nk.durum === 'degil') return 'tutarli';
+  if (c.karar_sinifi === 'celiski' || c.karar_sinifi === 'belirsiz') return c.karar_sinifi;
+  return c.guc === 'yüksek' ? 'celiski' : 'belirsiz';
+}
+
+function sinifRozetHtml(sinif, elendiMi) {
+  if (sinif === 'celiski') return '<span class="sinif-rozet sinif-rozet-celiski">GÜÇLÜ ÇELİŞKİ</span>';
+  if (sinif === 'tutarli') return `<span class="sinif-rozet sinif-rozet-tutarli">${elendiMi ? 'TUTARLI (ELENDİ)' : 'TUTARLI'}</span>`;
+  return '<span class="sinif-rozet sinif-rozet-belirsiz">İNCELEME GEREKLİ</span>';
+}
+
 function filtreUygunMu(c) {
+  if (aktifFiltre.sinif && etkinKararSinifi(c) !== aktifFiltre.sinif) return false;
   if (aktifFiltre.guc && c.guc !== aktifFiltre.guc) return false;
   if (aktifFiltre.kisi) {
     const k = (c.konusmaci || '').toLowerCase();
@@ -340,6 +367,8 @@ function kartHtml(baslik, c, sinif) {
   const kid = c.kart_id || '';
   const nk = vakaNotlar[kid] || { durum: '', not: '' };
   const soluk = nk.durum === 'degil' ? ' soluk' : '';
+  const kSinif = etkinKararSinifi(c);
+  const kRozetHtml = sinifRozetHtml(kSinif, nk.durum === 'degil');
   const yeniHtml = c.yeni_mi ? '<span class="yeni-rozet">YENİ</span>' : '';
   const teyitHtml = c.ai_teyitli ? '<span class="ai-teyit-rozet">AI TEYİTLİ</span>' : '';
 
@@ -357,7 +386,7 @@ function kartHtml(baslik, c, sinif) {
   </div>` : '';
 
   return `<div class="kart ${sinif}${soluk}">
-    <div class="kart-ust"><span class="rozet">${esc(baslik)}</span><b>${esc(c.konusmaci)}</b>${teyitHtml}${yeniHtml}<span class="guc ${gSinif}">${esc(guc.toUpperCase())}</span></div>
+    <div class="kart-ust"><span class="rozet">${esc(baslik)}</span>${kRozetHtml}<b>${esc(c.konusmaci)}</b>${teyitHtml}${yeniHtml}<span class="guc ${gSinif}">${esc(guc.toUpperCase())}</span></div>
     <div class="satir"><b>${esc(aEt)}:</b> "${esc(a.cumle)}"</div>
     <div class="satir"><b>${esc(bEt)}:</b> "${esc(b.cumle)}"</div>
     <div class="gerekce"><b>Gerekçe:</b> ${esc(c.gerekce)}</div>
@@ -373,7 +402,30 @@ function renderSonuc(s) {
   const konusmacilar = [...new Set((s.cumleler || []).map(x => x.konusmaci))].sort();
   const kisiSecenek = `<option value="">Tüm Kaynaklar</option>` + konusmacilar.map(k => `<option value="${esc(k)}" ${aktifFiltre.kisi===k?'selected':''}>${esc(k)}</option>`).join('');
 
-  let out = `<div class="ozet-grid">
+  const tumKartlar = [
+    ...(s.delil_ifade || []),
+    ...(s.tanik_supheli || []),
+    ...(s.capraz || []),
+    ...(s.kendi_ici || []),
+    ...((s.ai && Array.isArray(s.ai.tutarsizliklar)) ? s.ai.tutarsizliklar : []),
+  ];
+  let sayCeliski = 0, sayBelirsiz = 0, sayElendi = 0;
+  for (const c of tumKartlar) {
+    const ks = etkinKararSinifi(c);
+    if (ks === 'celiski') sayCeliski++;
+    else if (ks === 'belirsiz') sayBelirsiz++;
+    else sayElendi++;
+  }
+  const so = s.sinif_ozeti || {};
+  const tutarliCumle = (so.tutarli_cumle !== undefined) ? so.tutarli_cumle : (toplam === 0 ? s.cumle_sayisi : 0);
+  const cumleSiniflari = so.cumle_siniflari || {};
+
+  let out = `<div class="sinif-grid" id="sinifOzeti">
+    <div class="sinif-kutu sinif-celiski"><span class="sinif-baslik">1. Güçlü Çelişki</span><b>${sayCeliski}</b><div class="sinif-alt">Yüksek güçlü, doğrudan çelişki bulgusu</div></div>
+    <div class="sinif-kutu sinif-belirsiz"><span class="sinif-baslik">2. İnceleme Gerekli / Belirsiz</span><b>${sayBelirsiz}</b><div class="sinif-alt">Orta/düşük güç, duyum veya olası düzeltme</div></div>
+    <div class="sinif-kutu sinif-tutarli"><span class="sinif-baslik">3. Tutarlı / Çelişki Yok</span><b>${tutarliCumle} / ${s.cumle_sayisi}</b><div class="sinif-alt">Temiz cümle${sayElendi ? ' • +' + sayElendi + ' elenen kart' : ''}</div></div>
+  </div>
+  <div class="ozet-grid">
     <div class="ozet-kutu"><b>${toplam}</b><span>Toplam Bulgu${s.yeni_bulgu_sayisi ? ' (' + s.yeni_bulgu_sayisi + ' YENİ)' : ''}</span></div>
     <div class="ozet-kutu"><b>${s.delil_ifade.length}</b><span>Delil ↔ İfade</span></div>
     <div class="ozet-kutu"><b>${s.tanik_supheli.length}</b><span>Tanık ↔ Şüpheli</span></div>
@@ -385,6 +437,12 @@ function renderSonuc(s) {
 
   out += `<div class="filtre-bar">
     <b>Filtreler:</b>
+    <select id="fltSinif">
+      <option value="" ${aktifFiltre.sinif===''?'selected':''}>Tüm Sınıflar (3 Sınıf)</option>
+      <option value="celiski" ${aktifFiltre.sinif==='celiski'?'selected':''}>Güçlü Çelişki</option>
+      <option value="belirsiz" ${aktifFiltre.sinif==='belirsiz'?'selected':''}>İnceleme Gerekli / Belirsiz</option>
+      <option value="tutarli" ${aktifFiltre.sinif==='tutarli'?'selected':''}>Tutarlı (Elenen)</option>
+    </select>
     <select id="fltKisi">${kisiSecenek}</select>
     <select id="fltGuc">
       <option value="" ${aktifFiltre.guc===''?'selected':''}>Tüm Güçler</option>
@@ -405,7 +463,10 @@ function renderSonuc(s) {
 
   if (s.cumleler && s.cumleler.length) {
     out += `<div id="kaynakMetinPanel" class="kaynak-panel gizli no-print">` +
-      s.cumleler.map(x => `<div class="kaynak-satir" id="ks-${x.sira}"><b>#${x.sira} [${esc(x.konusmaci)}]:</b> ${esc(x.cumle)}</div>`).join('') +
+      s.cumleler.map(x => {
+        const cs = cumleSiniflari[String(x.sira)] || 'tutarli';
+        return `<div class="kaynak-satir" id="ks-${x.sira}">${sinifRozetHtml(cs, false)} <b>#${x.sira} [${esc(x.konusmaci)}]:</b> ${esc(x.cumle)}</div>`;
+      }).join('') +
       `</div>`;
   } else {
     out += `<div id="kaynakMetinPanel" class="kaynak-panel gizli no-print">Analiz edilecek cümle bulunamadı.</div>`;
@@ -500,6 +561,7 @@ function renderSonuc(s) {
   alan.classList.remove('gizli');
   ['btnRapor', 'btnYazdir', 'btnKopyala'].forEach(id => document.getElementById(id).classList.remove('gizli'));
 
+  document.getElementById('fltSinif').onchange = (e) => { aktifFiltre.sinif = e.target.value; renderSonuc(sonSonuc); };
   document.getElementById('fltKisi').onchange = (e) => { aktifFiltre.kisi = e.target.value; renderSonuc(sonSonuc); };
   document.getElementById('fltGuc').onchange = (e) => { aktifFiltre.guc = e.target.value; renderSonuc(sonSonuc); };
   document.getElementById('fltDurum').onchange = (e) => { aktifFiltre.durum = e.target.value; renderSonuc(sonSonuc); };
@@ -662,8 +724,10 @@ document.getElementById('inpAiUrl').onchange = () => {
 document.getElementById('btnKopyala').onclick = async () => {
   if (!sonSonuc) return;
   const s = sonSonuc;
+  const so = s.sinif_ozeti || {};
   const satirlar = [
     `Soruşturma Çelişki Özeti (${s.tarih})`,
+    `3 Sınıf Özeti — Güçlü Çelişki: ${so.celiski ?? 0} | İnceleme Gerekli: ${so.belirsiz ?? 0} | Tutarlı Cümle: ${so.tutarli_cumle ?? 0}/${s.cumle_sayisi}`,
     `İncelenen cümle: ${s.cumle_sayisi} | Delil-İfade: ${s.delil_ifade.length} | Tanık-Şüpheli: ${s.tanik_supheli.length} | Çapraz: ${s.capraz.length} | Kendi-İçi: ${s.kendi_ici.length}`,
   ];
   for (const [ad, liste] of [['DELİL-İFADE', s.delil_ifade], ['TANIK-ŞÜPHELİ', s.tanik_supheli], ['ÇAPRAZ', s.capraz], ['KENDİ-İÇİ', s.kendi_ici]]) {

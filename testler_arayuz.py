@@ -133,6 +133,41 @@ class TestYerelArayuz(unittest.TestCase):
             sunucu.shutdown()
             sunucu.server_close()
 
+    def test_uc_sinifli_cikti_ve_ui_elemanlari(self):
+        # 1) Çelişki + duyum (belirsiz) içeren örnek senaryo
+        sonuc = arayuz.analiz_et(arayuz.ORNEK_METIN, maskele_acik=True, ai_acik=False)
+        so = sonuc["sinif_ozeti"]
+        self.assertGreater(so["celiski"], 0)
+        self.assertGreater(so["belirsiz"], 0)
+        self.assertEqual(so["toplam_cumle"], sonuc["cumle_sayisi"])
+        self.assertEqual(so["genel_durum"], "celiski")
+        for c in sonuc["delil_ifade"] + sonuc["tanik_supheli"]:
+            self.assertIn(c["karar_sinifi"], ("celiski", "belirsiz"))
+            self.assertTrue(c["karar_etiketi"])
+
+        # 2) Tamamen tutarlı metin -> genel_durum == 'tutarli'
+        temiz = arayuz.analiz_et(
+            "Şüpheli: Dün sabah evdeydim.\nŞüpheli: Bugün sabah işe gittim.",
+            maskele_acik=False,
+            ai_acik=False,
+        )
+        self.assertEqual(temiz["sinif_ozeti"]["celiski"], 0)
+        self.assertEqual(temiz["sinif_ozeti"]["belirsiz"], 0)
+        self.assertEqual(temiz["sinif_ozeti"]["tutarli_cumle"], 2)
+        self.assertEqual(temiz["sinif_ozeti"]["genel_durum"], "tutarli")
+
+        # 3) Web arayüzü ve HTML raporu 3 sınıflı öğeleri içerir
+        sayfa = arayuz._ana_sayfa_yukle()
+        self.assertIn('id="sinifOzeti"', sayfa)
+        self.assertIn('id="fltSinif"', sayfa)
+        self.assertIn("Güçlü Çelişki", sayfa)
+        self.assertIn("İnceleme Gerekli / Belirsiz", sayfa)
+
+        rapor = arayuz.html_rapor_olustur(sonuc)
+        self.assertIn('class="sinif-ozet"', rapor)
+        self.assertIn("GÜÇLÜ ÇELİŞKİ", rapor)
+        self.assertIn("İNCELEME GEREKLİ", rapor)
+
 
 if __name__ == "__main__":
     unittest.main()
