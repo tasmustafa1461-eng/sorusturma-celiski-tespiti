@@ -8,6 +8,7 @@ Seçenekler:
     --json sonuc.json     Yapılandırılmış JSON analiz çıktısı kaydeder
     --ai-yerel            Çevrimdışı yerel LLM (Ollama / OpenAI-uyumlu localhost — ağa çıkmaz)
     --ai-nli              Çevrimdışı NLI cross-encoder (mDeBERTa-v3 — opsiyonel torch/transformers)
+    --ai-nli-capraz       NLI katmanında kontrollü çapraz konuşmacı (Delil/Tanık ↔ Şüpheli) taramasını açar
     --ai-model <ad>       Yerel LLM veya NLI model adı (ör. gemma3:4b, qwen2.5:7b)
     --ai-url <url>        Yerel LLM adresi (varsayılan: http://127.0.0.1:11434)
     --ai-min-guc <seviye> AI güç eşiği: yüksek | orta | düşük (varsayılan: orta)
@@ -49,11 +50,14 @@ def main(argv=None):
         )
     ai_yerel = "--ai-yerel" in argv
     ai_nli = "--ai-nli" in argv
+    nli_capraz = "--ai-nli-capraz" in argv
+    if nli_capraz:
+        ai_nli = True
     if ai_yerel and ai_nli:
         sys.exit("Hata: '--ai-yerel' ve '--ai-nli' birlikte verilemez; birini seçin.")
     ai_acik = ai_yerel or ai_nli
     ai_saglayici = "nli" if ai_nli else ("yerel" if ai_yerel else None)
-    argv = [a for a in argv if a not in ("--maskesiz", "--ai-yerel", "--ai-nli")]
+    argv = [a for a in argv if a not in ("--maskesiz", "--ai-yerel", "--ai-nli", "--ai-nli-capraz")]
 
     kisi_adlari, argv = _bayrak_degeri(argv, "--kisi")
     html_yol, argv = _bayrak_degeri(argv, "--html")
@@ -101,6 +105,7 @@ def main(argv=None):
             ai_nli=ai_nli,
             nli_esik=nli_esik,
             nli_min_yon=nli_min_yon,
+            nli_capraz=nli_capraz,
         )
     except (ValueError, OSError) as e:
         sys.exit(f"Hata: {e}")

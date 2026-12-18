@@ -109,7 +109,7 @@ def takip_sorusu_uret(kayit, kategori=""):
         return [
             "İfadelerde geçen farklı görev/kimlik bilgisinin hangisi geçerlidir; bunu belgeleyen bir kayıt var mı?",
         ]
-    if tur == "mantik":
+    if tur in ("mantik", "mantik_zincir"):
         return [
             "Anlatılan iki durumun aynı anda gerçekleşmesi teknik/fiziksel olarak nasıl mümkün oldu; adım adım açıklar mısınız?",
         ]
@@ -291,6 +291,10 @@ _OZEL_AD_ATLA = {
     "birdenbire", "tekrar", "yine", "gene", "birlikte", "beraber", "şahsen", "bizzat",
     "kimse", "herkes", "biri", "birisi", "bazı", "bazıları", "birkaç", "birçok",
     "çoğu", "hepsi", "tümü", "hiçbiri", "diğeri", "öteki", "nerede", "nasıl", "neden", "niçin",
+    "ikisi", "ikisini", "ikisine", "ikisinin", "ikisinden", "ikisinde", "ikisiyle",
+    "ilki", "birincisi", "ikincisi", "sonuncusu",
+    "onları", "onlara", "onların", "onlardan", "onlarda", "onlarla",
+    "bunları", "bunlara", "bunların", "bunlardan", "bunlarda", "bunlarla",
     "kargo", "elektrik", "internet", "kira", "fatura", "maaş", "borç", "para", "altın",
     "kredi", "hesap", "kart", "ekran", "mesaj", "arama", "görüşme", "toplantı", "randevu",
     "sipariş", "teslimat", "paket", "ürün", "hizmet", "işlem", "ödeme", "havale", "eft",
@@ -562,16 +566,44 @@ def _cansiz_nesne_yuklemi_mi(cumle):
     return bool(_CANSIZ_YUKLEM_RE.search(kucult(cumle)))
 
 
+_COKLU_ZAMIR_KALIPLAR = [
+    (re.compile(r"\b(?:[İi]kisini\s+de|[İi]kisini|[Oo]nları|[Bb]unları)\b"), "belirtme"),
+    (re.compile(r"\b(?:[İi]kisine\s+de|[İi]kisine|[Oo]nlara|[Bb]unlara)\b"), "yonelme"),
+    (re.compile(r"\b(?:[İi]kisinin\s+de|[İi]kisinin|[Oo]nların|[Bb]unların)\b"), "ilgi"),
+    (re.compile(r"\b(?:[İi]kisinden\s+de|[İi]kisinden|[Oo]nlardan|[Bb]unlardan)\b"), "ayrilma"),
+    (re.compile(r"\b(?:[İi]kisinde\s+de|[İi]kisinde|[Oo]nlarda|[Bb]unlarda)\b"), "bulunma"),
+    (re.compile(r"\b(?:[İi]kisiyle\s+de|[İi]kisiyle|[Oo]nlarla|[Bb]unlarla)\b"), "ile"),
+]
+
+_SIRALI_ILK_RE = re.compile(r"\b(?:[İi]lki|[Bb]irincisi)\b")
+_SIRALI_IKINCI_RE = re.compile(r"\b(?:[İi]kincisi|[Dd]iğeri|[Öö]teki|[Ss]onuncusu)\b")
+
+
+def _coklu_ad_birlestir(adlar, hal):
+    """['Ahmet', 'Mehmet'] ve hal='belirtme' -> \"Ahmet'i ve Mehmet'i\"."""
+    if hal == "ile":
+        return " ve ".join(f"{a} ile" for a in adlar)
+    return " ve ".join(_ad_ekle(a, hal) for a in adlar)
+
+
 def zamir_coz(konusma, pencere=2):
-    """Aynı konuşmacının son `pencere` (varsayılan 2) cümlesinde tek bir özel kişi adı geçtiyse
-    ve araya başka özel ad veya cansız nesne odağı girmediyse sonraki cümledeki
-    'O / Onu / Ona / Onun / Kendisi' zamirlerini çözer.
+    """Aynı konuşmacının son `pencere` (varsayılan 2) cümlesinde:
+      - Tek özel kişi adı geçtiyse: 'O / Onu / Ona / Onun / Kendisi' zamirlerini çözer.
+      - İki özel kişi adı geçtiyse ('Ahmet ve Mehmet geldi.'):
+          * Çoğul zamirleri ('İkisini de', 'Onları', 'Onlarla') her iki kişiye bağlar.
+          * Sıralı zamirleri ('İlki/Birincisi' -> 1., 'İkincisi/Diğeri' -> 2.) çözer.
+          * Sonraki cümlede kişilerden biri açıkça anılıp tekil zamir ('onu/ona') kullanıldıysa
+            kalan diğer kişiye bağlar ('Ahmet gitti ama onu görmedim' -> Mehmet'i).
+          * Gerçekten belirsiz tekil zamirleri ('Onu görmedim') yanlış eşlemez, `belirsiz_zamir`
+            meta verisiyle şeffaf biçimde işaretler.
     Dönüş: (cozulmus_konusma, cozumler)
     Orijinal konuşma listesi değiştirilmez."""
     sonuc = []
     cozumler = []
     # anahtar -> (ad, kalan_adim)
     son_ad_kisiye = {}
+    # anahtar -> ([ad1, ad2, ...], kalan_adim)
+    son_coklu_kisiye = {}
 
     for s in konusma:
         anahtar = " ".join(kucult(s["konusmaci"]).split())
@@ -579,8 +611,11 @@ def zamir_coz(konusma, pencere=2):
         yeni_cumle = cumle
         hafiza = son_ad_kisiye.get(anahtar)
         onceki_ad = hafiza[0] if (hafiza and hafiza[1] > 0) else None
+        coklu_hafiza = son_coklu_kisiye.get(anahtar)
+        onceki_coklu = coklu_hafiza[0] if (coklu_hafiza and coklu_hafiza[1] > 0) else None
 
         bu_adlar = _cumlede_ozel_adlar(cumle)
+        belirsiz_isaret = None
 
         if onceki_ad and not bu_adlar and not _cansiz_nesne_yuklemi_mi(cumle):
             degisti = False
@@ -600,24 +635,75 @@ def zamir_coz(konusma, pencere=2):
                     "orijinal": cumle,
                     "cozulmus": yeni_cumle,
                 })
+        elif onceki_coklu and len(onceki_coklu) >= 2 and not _cansiz_nesne_yuklemi_mi(cumle):
+            degisti = False
+            baglanan_etiket = " ve ".join(onceki_coklu)
+            if not bu_adlar:
+                # 1) Çoğul zamirler: "İkisini de görmedim" / "Onları tanımıyorum"
+                for kalip, hal in _COKLU_ZAMIR_KALIPLAR:
+                    if kalip.search(yeni_cumle):
+                        yerine = _coklu_ad_birlestir(onceki_coklu[:2], hal)
+                        yeni_cumle = kalip.sub(lambda _m, y=yerine: y, yeni_cumle)
+                        degisti = True
+                # 2) Sıralı zamirler: "İlki ... diğeri ..."
+                if _SIRALI_ILK_RE.search(yeni_cumle):
+                    yeni_cumle = _SIRALI_ILK_RE.sub(lambda _m, y=onceki_coklu[0]: y, yeni_cumle)
+                    degisti = True
+                if _SIRALI_IKINCI_RE.search(yeni_cumle):
+                    yeni_cumle = _SIRALI_IKINCI_RE.sub(lambda _m, y=onceki_coklu[1]: y, yeni_cumle)
+                    degisti = True
+                # 3) Hâlâ çözülemeyen tekil zamir varsa gerçekten belirsizdir: dokunma ama işaretle
+                if not degisti and (any(k.search(cumle) for k, _ in _ZAMIR_KALIPLAR) or _O_ZAMIR_RE.search(cumle)):
+                    belirsiz_isaret = list(onceki_coklu)
+            elif len(onceki_coklu) == 2 and len(bu_adlar) == 1:
+                # Kısmi eleme: önceki ["Ahmet", "Mehmet"], bu cümlede "Ahmet gitti ama onu görmedim" -> Mehmet
+                gecen = kucult(bu_adlar[0])
+                kalanlar = [a for a in onceki_coklu if kucult(a) != gecen]
+                if len(kalanlar) == 1:
+                    hedef_ad = kalanlar[0]
+                    for kalip, hal in _ZAMIR_KALIPLAR:
+                        if kalip.search(yeni_cumle):
+                            yerine = _ad_ekle(hedef_ad, hal)
+                            yeni_cumle = kalip.sub(lambda _m, y=yerine: y, yeni_cumle)
+                            degisti = True
+                            baglanan_etiket = hedef_ad
+            if degisti:
+                cozumler.append({
+                    "sira": s["sira"],
+                    "konusmaci": s["konusmaci"],
+                    "onceki_ad": baglanan_etiket,
+                    "orijinal": cumle,
+                    "cozulmus": yeni_cumle,
+                })
 
         if len(bu_adlar) == 1:
             son_ad_kisiye[anahtar] = (bu_adlar[0], pencere)
+            son_coklu_kisiye.pop(anahtar, None)
         elif len(bu_adlar) > 1:
-            # Birden fazla kişi adı varsa belirsizlik olur; yanlış eşlemeyi önlemek için sıfırla
+            # Birden fazla kişi adı varsa tekil zamir belirsiz olur (sıfırla), çoğul/sıralı hafızayı tut
             son_ad_kisiye.pop(anahtar, None)
+            son_coklu_kisiye[anahtar] = (list(bu_adlar), pencere)
         elif _cumlede_cansiz_nesne_odakli_mi(cumle):
-            # Araya belirgin cansız nesne girdi ("Telefonu masaya bıraktım"): kişi zamiri odağını sıfırla
             son_ad_kisiye.pop(anahtar, None)
-        elif hafiza:
-            kalan = hafiza[1] - 1
-            if kalan > 0:
-                son_ad_kisiye[anahtar] = (hafiza[0], kalan)
-            else:
-                son_ad_kisiye.pop(anahtar, None)
+            son_coklu_kisiye.pop(anahtar, None)
+        else:
+            if hafiza:
+                kalan = hafiza[1] - 1
+                if kalan > 0:
+                    son_ad_kisiye[anahtar] = (hafiza[0], kalan)
+                else:
+                    son_ad_kisiye.pop(anahtar, None)
+            if coklu_hafiza:
+                kalan_c = coklu_hafiza[1] - 1
+                if kalan_c > 0:
+                    son_coklu_kisiye[anahtar] = (coklu_hafiza[0], kalan_c)
+                else:
+                    son_coklu_kisiye.pop(anahtar, None)
 
         kopya = dict(s)
         kopya["cumle"] = yeni_cumle
+        if belirsiz_isaret:
+            kopya["belirsiz_zamir"] = belirsiz_isaret
         kopya["orijinal_cumle"] = cumle
         sonuc.append(kopya)
 

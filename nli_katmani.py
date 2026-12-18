@@ -14,15 +14,32 @@ Varsayılan model: `MoritzLaurer/mDeBERTa-v3-base-mnli-xnli`
 
 Çıktı delil değildir; "yalancı / dolandırıcı" hükmü vermez, insan incelemesine yardım eder.
 """
+from collections import defaultdict
 from itertools import combinations
+import re
 
 from anlamsal import _baglam_yetersiz_mi, _deterministik_elensin_mi
-from on_isleme import konusmaci_anahtari, konusmaci_temel_adi
+from celiski import konusmaci_rolu
+from on_isleme import ascii_katla, kelimelere_ayir, konusmaci_anahtari, konusmaci_temel_adi, kucult
 
 VARSAYILAN_NLI_MODEL = "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli"
 VARSAYILAN_ESIK_ORTA = 0.70
 VARSAYILAN_ESIK_YUKSEK = 0.85
+VARSAYILAN_CAPRAZ_ESIK_ORTA = 0.78
 VARSAYILAN_MIN_YON_ESIK = 0.40
+VARSAYILAN_ADAY_PENCERE_ESIK = 40
+VARSAYILAN_MAKS_ADAY = 400
+VARSAYILAN_BATCH_BOYUT = 32
+
+_ADAY_DURAK = frozenset({
+    "bir", "ve", "ile", "ama", "fakat", "ancak", "için", "gibi", "daha", "çok", "sonra", "önce",
+    "ben", "sen", "biz", "siz", "onlar", "bunu", "şunu", "bana", "sana", "beni", "seni",
+    "hiç", "hep", "tüm", "bütün", "olan", "olarak", "kadar", "diye", "var", "yok", "değil",
+    "evet", "hayır", "saat", "gün", "gece", "akşam", "sabah", "dün", "bugün", "yarın",
+})
+_ADAY_OLUMSUZ_RE = re.compile(
+    r"\b(?:değil\w*|yok\w*|hiç\w*|asla|kimse\w*)\b|\b\w+(?:ma|me)(?:d[ıiuü]|y?acak|y?ecek|z)\w*\b"
+)
 
 _GUC_SIRASI = {"düşük": 1, "orta": 2, "yüksek": 3}
 _MODEL_ONBELLEK = {}
@@ -271,6 +288,135 @@ def cift_puanla(
     }
 
 
+def _satir_anahtarlari(cumle):
+    """Büyük tutanak aday seçici (inverted index) için satırdan içerik kökleri ve sayı/özel-ad belirteçleri çıkarır."""
+    kelimeler = kelimelere_ayir(cumle or "")
+    kokler = set()
+    for w in kelimeler:
+        if len(w) < 3 or w in _ADAY_DURAK:
+            continue
+        katli = ascii_katla(w)
+        kokler.add(katli[:5] if len(katli) >= 5 else katli)
+    sayilar = set(re.findall(r"\b\d+(?:[:.,]\d+)?\b", cumle or ""))
+    olumsuz = bool(_ADAY_OLUMSUZ_RE.search(kucult(cumle or "")))
+    return kokler, sayilar, olumsuz
+
+
+def aday_ciftleri_sec(
+    konusma,
+    capraz_dahil=False,
+    maks_aday=VARSAYILAN_MAKS_ADAY,
+    pencere_esik=VARSAYILAN_ADAY_PENCERE_ESIK,
+):
+    """NLI cross-encoder öncesi aday cümle çiftlerini seçer.
+
+    - Küçük tutanaklarda (`len(konusma) <= pencere_esik`): tüm uygun çiftleri döndürür (0 recall kaybı).
+    - Büyük tutanaklarda (örn. 500+ satır): ters indeks (inverted index) ile ortak içerik kökü / sayı /
+      zıt kutup paylaşan çiftleri O(N^2) tam tarama yapmadan hızlıca puanlayıp en iyi `maks_aday` çifti seçer.
+    Dönüş: [(ia, ib, farkli_konusmaci), ...]
+    """
+    n = len(konusma or [])
+    if n < 2:
+        return []
+
+    if n <= pencere_esik:
+        sonuc = []
+        for ia, ib in combinations(konusma, 2):
+            farkli = konusmaci_anahtari(ia.get("konusmaci", "")) != konusmaci_anahtari(ib.get("konusmaci", ""))
+            if farkli and not capraz_dahil:
+                continue
+            sonuc.append((ia, ib, farkli))
+        return sonuc
+
+    # Büyük tutanaklar için ters indeks tabanlı hızlı aday seçimi
+    kon_anahtarlar = [konusmaci_anahtari(s.get("konusmaci", "")) for s in konusma]
+    ozellikler = [_satir_anahtarlari(s.get("cumle", "")) for s in konusma]
+
+    ters_indeks = defaultdict(list)
+    for idx, (kokler, sayilar, _) in enumerate(ozellikler):
+        for k in kokler:
+            ters_indeks[k].append(idx)
+        for sy in sayilar:
+            ters_indeks[f"#{sy}"].append(idx)
+
+    # Aşırı yaygın terimleri (belgenin >%30'unda geçen) atla
+    yaygin_esik = max(25, int(n * 0.30))
+    cift_skor = defaultdict(float)
+
+    for anahtar, indeksler in ters_indeks.items():
+        if len(indeksler) < 2 or len(indeksler) > yaygin_esik:
+            continue
+        agirlik = 1.5 if anahtar.startswith("#") else (1.0 / (1.0 + 0.1 * len(indeksler)))
+        for pos_a in range(len(indeksler)):
+            i = indeksler[pos_a]
+            for pos_b in range(pos_a + 1, len(indeksler)):
+                j = indeksler[pos_b]
+                farkli = kon_anahtarlar[i] != kon_anahtarlar[j]
+                if farkli and not capraz_dahil:
+                    continue
+                cift_skor[(i, j)] += agirlik
+
+    # Zıt kutupluluk bonusu (+0.6) ve konuşmacı-içi yakınlık bonusu
+    puanli = []
+    for (i, j), taban_skor in cift_skor.items():
+        farkli = kon_anahtarlar[i] != kon_anahtarlar[j]
+        olumsuz_i = ozellikler[i][2]
+        olumsuz_j = ozellikler[j][2]
+        skor = taban_skor + (0.6 if olumsuz_i != olumsuz_j else 0.0)
+        if not farkli:
+            skor += 0.25
+        puanli.append((skor, i, j, farkli))
+
+    puanli.sort(key=lambda x: (-x[0], x[1], x[2]))
+    secilen = puanli[:max(1, int(maks_aday))]
+    return [(konusma[i], konusma[j], farkli) for _, i, j, farkli in secilen]
+
+
+def _nli_sinif_karari(ab, ba, esik_orta, esik_yuksek, min_yon_esik):
+    """Tek bir çiftin (A->B) ve (B->A) olasılıklarından 3-sınıflı karar sözlüğü üretir."""
+    c_ab = float(ab.get("contradiction", 0.0))
+    c_ba = float(ba.get("contradiction", 0.0))
+    e_ort = (float(ab.get("entailment", 0.0)) + float(ba.get("entailment", 0.0))) / 2.0
+    n_ort = (float(ab.get("neutral", 0.0)) + float(ba.get("neutral", 0.0))) / 2.0
+    c_ort = (c_ab + c_ba) / 2.0
+    c_min = min(c_ab, c_ba)
+    c_maks = max(c_ab, c_ba)
+
+    if c_ort >= esik_yuksek and c_min >= min_yon_esik:
+        sinif, guc = "celiski", "yüksek"
+        neden = f"NLI cross-encoder yüksek çelişki skoru (ort={c_ort:.2f}, yönler={c_ab:.2f}/{c_ba:.2f})."
+    elif c_ort >= esik_orta and c_min >= min_yon_esik:
+        sinif, guc = "celiski", "orta"
+        neden = f"NLI cross-encoder orta çelişki skoru (ort={c_ort:.2f}, yönler={c_ab:.2f}/{c_ba:.2f})."
+    elif n_ort >= e_ort:
+        sinif, guc = "belirsiz", "düşük"
+        neden = f"NLI cross-encoder çelişki eşiğinin altında (celiski={c_ort:.2f}, belirsiz={n_ort:.2f})."
+    else:
+        sinif, guc = "tutarli", "düşük"
+        neden = f"NLI cross-encoder tutarlı/uyumlu (celiski={c_ort:.2f}, tutarli={e_ort:.2f})."
+
+    return {
+        "sinif": sinif,
+        "guc": guc,
+        "celiski_olasiligi": round(c_ort, 4),
+        "celiski_min": round(c_min, 4),
+        "celiski_maks": round(c_maks, 4),
+        "tutarli_olasiligi": round(e_ort, 4),
+        "belirsiz_olasiligi": round(n_ort, 4),
+        "elendi": False,
+        "neden": neden,
+    }
+
+
+def _capraz_etiket_belirle(kon_a, kon_b):
+    roller = {konusmaci_rolu(kon_a), konusmaci_rolu(kon_b)}
+    if "delil" in roller:
+        return "delil-ifade çelişkisi"
+    if roller == {"tanık", "şüpheli"}:
+        return "tanık-şüpheli çelişkisi"
+    return "çapraz beyan farkı"
+
+
 def nli_analiz(
     konusma,
     model=None,
@@ -278,20 +424,28 @@ def nli_analiz(
     capraz_dahil=False,
     esik_orta=VARSAYILAN_ESIK_ORTA,
     esik_yuksek=VARSAYILAN_ESIK_YUKSEK,
+    capraz_esik_orta=VARSAYILAN_CAPRAZ_ESIK_ORTA,
     min_yon_esik=VARSAYILAN_MIN_YON_ESIK,
     kalkan_acik=True,
     sadece_yerel=False,
     cihaz=None,
     puanlayici=None,
+    maks_aday=VARSAYILAN_MAKS_ADAY,
+    pencere_esik=VARSAYILAN_ADAY_PENCERE_ESIK,
+    batch_boyut=VARSAYILAN_BATCH_BOYUT,
 ):
     """Konuşmadaki cümle çiftlerini çevrimdışı NLI cross-encoder ile tarar.
 
+    Büyük tutanaklarda (len(konusma) > pencere_esik) akıllı aday seçici (inverted index)
+    ve mini-batch çıkarım kullanarak CPU maliyetini dramatik biçimde azaltır.
+
     `anlamsal_analiz` ile uyumlu şema döndürür:
       {'tutarsizliklar': [...], 'riskler': [], 'model': ..., 'saglayici': 'nli',
-       'cevrimdisi': True, 'parca_sayisi': 1}
+       'cevrimdisi': True, 'parca_sayisi': 1, 'aday_sayisi': int, 'elenen_sayisi': int}
     """
     esik_orta = _esik_dogrula("esik_orta", esik_orta)
     esik_yuksek = _esik_dogrula("esik_yuksek", esik_yuksek)
+    capraz_esik_orta = _esik_dogrula("capraz_esik_orta", capraz_esik_orta)
     min_yon_esik = _esik_dogrula("min_yon_esik", min_yon_esik)
     secilen_model = model or VARSAYILAN_NLI_MODEL
     if not konusma:
@@ -302,33 +456,75 @@ def nli_analiz(
             "saglayici": "nli",
             "cevrimdisi": True,
             "parca_sayisi": 0,
+            "aday_sayisi": 0,
+            "elenen_sayisi": 0,
         }
 
     esik_seviye = _GUC_SIRASI.get(min_guc, 2)
+    ham_adaylar = aday_ciftleri_sec(
+        konusma,
+        capraz_dahil=capraz_dahil,
+        maks_aday=maks_aday,
+        pencere_esik=pencere_esik,
+    )
+
+    # Deterministik ön-eleme (modeli hiç yormadan FP adaylarını düşür)
+    gecen_adaylar = []
+    elenen_sayisi = 0
+    for ia, ib, farkli in ham_adaylar:
+        if kalkan_acik:
+            if _baglam_yetersiz_mi(
+                ia["cumle"], ib["cumle"],
+                ifade_tarihi_a=ia.get("ifade_tarihi"),
+                ifade_tarihi_b=ib.get("ifade_tarihi"),
+            ) or _deterministik_elensin_mi(
+                ia["cumle"], ib["cumle"],
+                farkli_konusmaci=farkli,
+                ifade_tarihi_a=ia.get("ifade_tarihi"),
+                ifade_tarihi_b=ib.get("ifade_tarihi"),
+            ):
+                elenen_sayisi += 1
+                continue
+        gecen_adaylar.append((ia, ib, farkli))
+
     tutarsizliklar = []
+    if not gecen_adaylar:
+        return {
+            "tutarsizliklar": [],
+            "riskler": [],
+            "model": secilen_model,
+            "saglayici": "nli",
+            "cevrimdisi": True,
+            "parca_sayisi": 1,
+            "aday_sayisi": 0,
+            "elenen_sayisi": elenen_sayisi,
+        }
 
-    for ia, ib in combinations(konusma, 2):
-        ka = konusmaci_anahtari(ia.get("konusmaci", ""))
-        kb = konusmaci_anahtari(ib.get("konusmaci", ""))
-        farkli = ka != kb
-        if farkli and not capraz_dahil:
-            continue
+    # Puanlama: testlerde enjekte edilen puanlayıcı veya gerçek modelde mini-batch çıkarım
+    sonuc_ciftleri = []
+    if puanlayici is not None:
+        for ia, ib, farkli in gecen_adaylar:
+            ab = puanlayici(ia["cumle"], ib["cumle"])
+            ba = puanlayici(ib["cumle"], ia["cumle"])
+            etkin_esik = max(esik_orta, capraz_esik_orta) if farkli else esik_orta
+            sonuc_ciftleri.append((ia, ib, farkli, _nli_sinif_karari(ab, ba, etkin_esik, esik_yuksek, min_yon_esik)))
+    else:
+        paket = _modeli_yukle(model_adi=secilen_model, sadece_yerel=sadece_yerel, cihaz=cihaz)
+        yonlu_ciftler = []
+        for ia, ib, _ in gecen_adaylar:
+            yonlu_ciftler.append((ia["cumle"], ib["cumle"]))
+            yonlu_ciftler.append((ib["cumle"], ia["cumle"]))
+        tum_olas = []
+        adim = max(2, int(batch_boyut))
+        for bas in range(0, len(yonlu_ciftler), adim):
+            tum_olas.extend(_tek_yonlu_olasiliklar(yonlu_ciftler[bas:bas + adim], paket))
+        for idx, (ia, ib, farkli) in enumerate(gecen_adaylar):
+            ab = tum_olas[2 * idx]
+            ba = tum_olas[2 * idx + 1]
+            etkin_esik = max(esik_orta, capraz_esik_orta) if farkli else esik_orta
+            sonuc_ciftleri.append((ia, ib, farkli, _nli_sinif_karari(ab, ba, etkin_esik, esik_yuksek, min_yon_esik)))
 
-        sonuc = cift_puanla(
-            ia["cumle"],
-            ib["cumle"],
-            model=secilen_model,
-            esik_orta=esik_orta,
-            esik_yuksek=esik_yuksek,
-            min_yon_esik=min_yon_esik,
-            kalkan_acik=kalkan_acik,
-            farkli_konusmaci=farkli,
-            sadece_yerel=sadece_yerel,
-            cihaz=cihaz,
-            puanlayici=puanlayici,
-            ifade_tarihi_a=ia.get("ifade_tarihi"),
-            ifade_tarihi_b=ib.get("ifade_tarihi"),
-        )
+    for ia, ib, farkli, sonuc in sonuc_ciftleri:
         if sonuc["sinif"] != "celiski":
             continue
         if _GUC_SIRASI.get(sonuc["guc"], 1) < esik_seviye:
@@ -338,7 +534,7 @@ def nli_analiz(
             konusmaci_ad = (
                 f"{konusmaci_temel_adi(ia['konusmaci'])} ↔ {konusmaci_temel_adi(ib['konusmaci'])}"
             )
-            etiket = "çapraz beyan farkı"
+            etiket = _capraz_etiket_belirle(ia["konusmaci"], ib["konusmaci"])
         else:
             konusmaci_ad = konusmaci_temel_adi(ia["konusmaci"])
             etiket = "olası tutarsızlık"
@@ -362,4 +558,6 @@ def nli_analiz(
         "saglayici": "nli",
         "cevrimdisi": True,
         "parca_sayisi": 1,
+        "aday_sayisi": len(gecen_adaylar),
+        "elenen_sayisi": elenen_sayisi,
     }

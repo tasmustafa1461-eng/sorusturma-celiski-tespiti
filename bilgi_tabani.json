@@ -100,6 +100,31 @@
       "ifade": ["hiç dokunmadım", "dokunmadım", "elimi sürmedim", "el sürmedim", "temas etmedim", "hiç temas etmedim", "elime almadım", "hiç elime almadım"],
       "etki": {"temas": false},
       "gerekce": "nesneye hiç dokunmadığı/temas etmediği beyanı"
+    },
+    {
+      "ifade": ["hiç kumar oynamadım", "kumar oynamadım", "kumar oynamam", "asla kumar oynamam"],
+      "etki": {"kumar": false},
+      "gerekce": "hiç kumar oynamadığı beyanı"
+    },
+    {
+      "ifade": ["hiç içki içmedim", "içki içmedim", "hiç alkol almadım", "alkol almadım", "alkol kullanmam", "hiç alkol içmedim", "alkol içmedim", "içki kullanmam"],
+      "etki": {"alkol": false},
+      "gerekce": "hiç alkol/içki tüketmediği beyanı"
+    },
+    {
+      "ifade": ["kutuyu açmadım", "kutu hiç açılmadı", "kutuyu hiç açmadım", "zarfı açmadım", "zarf hiç açılmadı", "kasayı açmadım", "kasa hiç açılmadı", "çantayı açmadım", "çanta hiç açılmadı", "paketi açmadım", "paket hiç açılmadı"],
+      "etki": {"kap_acik": false},
+      "gerekce": "kutunun/zarfın/kasanın açılmadığı beyanı"
+    },
+    {
+      "ifade": ["hiç yurt dışına çıkmadım", "yurt dışına çıkmadım", "hiç ülke dışına çıkmadım", "ülke dışına çıkmadım", "yurtdışına çıkmadım", "hiç yurtdışına çıkmadım"],
+      "etki": {"yurt_disi": false},
+      "gerekce": "hiç yurt dışına çıkmadığı beyanı"
+    },
+    {
+      "ifade": ["arabam tamirde", "aracım tamirde", "arabam serviste", "aracım serviste", "arabam arızalı", "aracım arızalı", "arabam bozuk", "aracım bozuk"],
+      "etki": {"arac_kullanilabilir": false},
+      "gerekce": "aracın tamirde/arızalı olması beyanı"
     }
   ],
   "gereksinimler": [
@@ -178,7 +203,7 @@
     {
       "kosul": "uyanik",
       "beklenen": true,
-      "eylemler": ["telefonla konuş", "dışarıdaydım", "yürüyüş yap", "alışveriş yap", "araba sürdüm", "markete git", "dışarı çık", "dışarıya çık", "evden çık", "kafeye git", "bankaya git", "okula git", "işe git", "hastaneye git", "restorana git", "parka git", "çarşıya git", "alışverişe git", "alışverişe çık", "yakıt al", "benzin al", "açıkça gör", "açıkça seç", "net gör", "net olarak gör"],
+      "eylemler": ["telefonla konuş", "telefonda konuş", "film izle", "dizi izle", "televizyon izle", "kitap oku", "dışarıdaydım", "yürüyüş yap", "alışveriş yap", "araba sürdüm", "markete git", "dışarı çık", "dışarıya çık", "evden çık", "kafeye git", "bankaya git", "okula git", "işe git", "hastaneye git", "restorana git", "parka git", "çarşıya git", "alışverişe git", "alışverişe çık", "yakıt al", "benzin al", "açıkça gör", "açıkça seç", "net gör", "net olarak gör"],
       "aciklama": "uyanık olmayı gerektiren eylem"
     },
     {
@@ -202,8 +227,44 @@
     {
       "kosul": "temas",
       "beklenen": true,
-      "eylemler": ["parmak izi tespit", "parmak izi bulun", "parmak izi çık", "dna tespit", "dna bulun", "dna örneği tespit", "avuç izi", "biyolojik iz tespit", "kan izi tespit"],
-      "aciklama": "fiziksel temas gerektiren adli bulgu"
+      "eylemler": ["parmak izi tespit", "parmak izi bulun", "parmak izi çık", "dna tespit", "dna bulun", "dna örneği tespit", "avuç izi", "biyolojik iz tespit", "kan izi tespit", "kasayı ben açtım", "kutuyu ben açtım", "kapıyı ben açtım", "zarfı ben açtım", "çantayı ben açtım"],
+      "aciklama": "fiziksel temas gerektiren adli bulgu veya eylem"
+    },
+    {
+      "kosul": "kumar",
+      "beklenen": true,
+      "eylemler": ["iddaa oyna", "bahis oyna", "rulet oyna", "poker oyna", "slot oyna", "kumarhanede", "casinoda"],
+      "aciklama": "kumar/bahis kapsamındaki eylem"
+    },
+    {
+      "kosul": "alkol",
+      "beklenen": true,
+      "eylemler": ["şarap iç", "bira iç", "rakı iç", "viski iç", "votka iç", "kadeh şarap", "kadeh rakı", "kadeh viski", "şişe bira", "şampanya iç"],
+      "aciklama": "alkollü içecek tüketimi"
+    },
+    {
+      "kosul": "kap_acik",
+      "beklenen": true,
+      "eylemler": ["içindeki", "içinden al", "içinden çıkar", "içini say", "içini aç", "içindekileri say", "içindekileri al"],
+      "aciklama": "kabın/zarfın/kasanın açılmasını gerektiren eylem"
+    },
+    {
+      "kosul": "yurt_disi",
+      "beklenen": true,
+      "eylemler": ["berlin", "paris", "londra", "roma", "viyana", "amsterdam", "münih", "frankfurt", "new york", "moskova", "atina", "almanya", "fransa", "ingiltere", "italya", "ispanya", "hollanda", "amerika", "yunanistan", "bulgaristan", "rusya"],
+      "eylem_haric": {
+        "almanya": ["almanya'dan geldi", "almanya'dan aradı", "almanya'ya gönder"],
+        "fransa": ["fransa'dan geldi", "fransa'dan aradı"],
+        "ingiltere": ["ingiltere'den geldi", "ingiltere'den aradı"],
+        "amerika": ["amerika'dan geldi", "amerika'dan aradı"]
+      },
+      "aciklama": "yurt dışında bulunmayı gerektiren konum"
+    },
+    {
+      "kosul": "arac_kullanilabilir",
+      "beklenen": true,
+      "eylemler": ["kendi aracımla", "kendi arabamla", "arabamla git", "aracımla git", "arabamla çık", "aracımla çık"],
+      "aciklama": "aracın çalışır/kullanılabilir olmasını gerektiren seyahat"
     }
   ]
 }

@@ -121,6 +121,7 @@ def konusma_analiz_et(
     ai_nli=False,
     nli_esik=None,
     nli_min_yon=None,
+    nli_capraz=False,
 ):
     """Ayrıştırılmış konuşma listesini uçtan uca analiz edip yapılandırılmış sözlük döndürür."""
     if ai_nli:
@@ -150,6 +151,7 @@ def konusma_analiz_et(
                 model=ai_model,
                 cagirici=ai_cagirici,
                 min_guc=ai_min_guc,
+                capraz_dahil=True if (ai_saglayici == "nli" and nli_capraz) else None,
                 saglayici=ai_saglayici,
                 yerel_url=ai_url,
                 nli_esik=nli_esik,
@@ -223,6 +225,7 @@ def analiz_et(
     ai_nli=False,
     nli_esik=None,
     nli_min_yon=None,
+    nli_capraz=False,
 ):
     """Ham metni (tutanak / ifade) analiz edip yapılandırılmış sözlük döndürür."""
     ham_metin = metin or ""
@@ -249,6 +252,7 @@ def analiz_et(
         ai_nli=ai_nli,
         nli_esik=nli_esik,
         nli_min_yon=nli_min_yon,
+        nli_capraz=nli_capraz,
     )
 
 
@@ -267,6 +271,7 @@ def dosyalari_analiz_et(
     ai_nli=False,
     nli_esik=None,
     nli_min_yon=None,
+    nli_capraz=False,
 ):
     """Bir veya birden fazla .txt / .docx / .udf dosyasını ortak boru hattıyla analiz eder."""
     temiz_adlar = kisi_adlari_coz(kisi_adlari)
@@ -301,4 +306,5 @@ def dosyalari_analiz_et(
         ai_nli=ai_nli,
         nli_esik=nli_esik,
         nli_min_yon=nli_min_yon,
+        nli_capraz=nli_capraz,
     )

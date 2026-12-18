@@ -580,17 +580,97 @@ def _ilgisiz_farkli_ozne_cifti_mi(cumle_a, cumle_b):
     return bool(icerik_a and icerik_b and icerik_a.isdisjoint(icerik_b))
 
 
+_IRONI_MECAZ_RE = re.compile(
+    r"\b(?:tabii\s+canım|güya|sözde|mecazen|şaka\s+yap\w*|şakasına|"
+    r"yorgunluktan\s+öld\w*|gülmekten\s+öld\w*|meraktan\s+öld\w*|açlıktan\s+öld\w*|"
+    r"bin\s+kere|milyon\s+kere|dünyalar\s+kadar|kafayı\s+yed\w*|gözüm\s+döndü|"
+    r"elini\s+sallasan|taş\s+gibi|ağzım\s+açık\s+kaldı)\b",
+    re.IGNORECASE,
+)
+
+_FINANSAL_HUKUKI_MECRALAR = (
+    ("vergi", re.compile(r"\bvergi\w*\b")),
+    ("kredi_karti", re.compile(r"\bkredi\s+kart\w*\b")),
+    ("kira", re.compile(r"\bkira\w*\b")),
+    ("icra", re.compile(r"\bicra\w*\b")),
+    ("ceza_davasi", re.compile(r"\bceza\s+dava\w*\b")),
+    ("hukuk_davasi", re.compile(r"\b(?:hukuk|boşanma|tazminat|iş)\s+dava\w*\b")),
+    ("elden_nakit", re.compile(r"\b(?:elden|nakit)\b")),
+    ("banka_havale", re.compile(r"\b(?:havale|eft|fast|iban|banka\s+transfer\w*)\b")),
+    ("cek_senet", re.compile(r"\b(?:çek|senet|sened)\w*\b")),
+    ("on_protokol", re.compile(r"\b(?:ön\s+protokol|teklif\s+mektub\w*|niyet\s+mektub\w*|taslak)\b")),
+    ("resmi_sozlesme", re.compile(r"\b(?:resm[iî]\s+sözleşme|noter\s+sözleşme\w*|kesin\s+sözleşme)\b")),
+)
+
+_BIRINCI_TEKIL_SAHIS_RE = re.compile(
+    r"\b(?:ben|benim|bana|bende|benden)\b|\b\w+(?:yd[ıiuü]m|[dt][ıiuü]m|yorum|mıyorum|miyorum|muyorum|müyorum|madım|medim)\b"
+)
+_ORTAK_OLAY_IPUCU_RE = re.compile(
+    r"\b(?:şüpheli|sanık|fail|kamera|kayıt|hts|pts|rapor|bıçak|silah|tabanca|maske|plaka|kasa|araç|araba|motosiklet|kapı|tutar|lira|tl|dolar|euro|kişi)\w*\b"
+)
+
+
+def _ironi_veya_mecaz_mi(cumle_a, cumle_b):
+    """İroni, abartı veya deyimsel/mecaz ifadeleri olgusal NLI çelişkisi sanmaktan korur."""
+    ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+    return bool(_IRONI_MECAZ_RE.search(ka) or _IRONI_MECAZ_RE.search(kb))
+
+
+def _farkli_finansal_hukuki_mecra_mi(cumle_a, cumle_b):
+    """İki cümle açıkça farklı hukuki/finansal mecralardan bahsediyorsa (ör. vergi borcu vs kredi kartı borcu,
+    elden ödeme vs havale/EFT, ön protokol vs resmî sözleşme) False Positive'i eler."""
+    ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+    if _GENEL_KISI_RE.search(ka) or _GENEL_KISI_RE.search(kb):
+        return False
+    ma = {ad for ad, rx in _FINANSAL_HUKUKI_MECRALAR if rx.search(ka)}
+    mb = {ad for ad, rx in _FINANSAL_HUKUKI_MECRALAR if rx.search(kb)}
+    if ma and mb and ma.isdisjoint(mb):
+        return True
+    return False
+
+
+_GOZLEM_VEYA_UCUNCU_NESNE_RE = re.compile(
+    r"\b(?:onu|ona|onun|ondan|onları|kendisini|şahsı|adamı|kadını|gördüm|görmedim|tanıdım|duydum|yakaladım)\b"
+)
+
+
+def _capraz_kisisel_durum_mu(cumle_a, cumle_b):
+    """Farklı konuşmacılar arasında iki taraf da sadece 1. tekil şahısla kendi kişisel durumunu
+    anlatıyorsa ('Ben evdeydim' vs 'Ben okuldaydım') ve 3. kişi gözlemi ya da ortak olay/kişi/nesne yoksa eler."""
+    ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+    if not (_BIRINCI_TEKIL_SAHIS_RE.search(ka) and _BIRINCI_TEKIL_SAHIS_RE.search(kb)):
+        return False
+    # Bir taraf başkasını gördüğünü / tanıdığını anlatıyorsa (Tanık ↔ Şüpheli alibi) eleme
+    if _GOZLEM_VEYA_UCUNCU_NESNE_RE.search(ka) or _GOZLEM_VEYA_UCUNCU_NESNE_RE.search(kb):
+        return False
+    # İki tarafta da ortak özel ad veya ortak olay/delil unsuru varsa eleme
+    oz_a, oz_b = _ozel_isim_nesneleri(cumle_a), _ozel_isim_nesneleri(cumle_b)
+    if oz_a and oz_b and (oz_a & oz_b):
+        return False
+    if _ORTAK_OLAY_IPUCU_RE.search(ka) and _ORTAK_OLAY_IPUCU_RE.search(kb):
+        return False
+    return True
+
+
 def _deterministik_elensin_mi(cumle_a, cumle_b, farkli_konusmaci=False, ifade_tarihi_a=None, ifade_tarihi_b=None):
-    """Soru, alıntı, ayrık zaman, farklı özne/nesne, parça-bütün, alışkanlık-istisna, plan-vazgeçme, uyumlu eylem, ilgisiz çift ve bağlam yetersizliğini eler."""
+    """Soru, alıntı, ayrık zaman, farklı özne/nesne, parça-bütün, alışkanlık-istisna, plan-vazgeçme,
+    uyumlu eylem, ironi/mecaz, farklı finansal/hukuki mecra, ilgisiz çift ve bağlam yetersizliğini eler."""
     if (cumle_a or "").rstrip().endswith("?") or (cumle_b or "").rstrip().endswith("?"):
         return True
     if _DOGRUDAN_ALINTI_RE.search(cumle_a or "") or _DOGRUDAN_ALINTI_RE.search(cumle_b or ""):
         return True
     if _DOLAYLI_AKTARMA_NLI_RE.search(kucult(cumle_a or "")) or _DOLAYLI_AKTARMA_NLI_RE.search(kucult(cumle_b or "")):
         return True
+    if _ironi_veya_mecaz_mi(cumle_a, cumle_b):
+        return True
+    if _farkli_finansal_hukuki_mecra_mi(cumle_a, cumle_b):
+        return True
     if _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b, ifade_tarihi_a=ifade_tarihi_a, ifade_tarihi_b=ifade_tarihi_b):
         return True
-    if not farkli_konusmaci:
+    if farkli_konusmaci:
+        if _capraz_kisisel_durum_mu(cumle_a, cumle_b):
+            return True
+    else:
         if _ayni_fiil_farkli_ozne_veya_nesne_mi(cumle_a, cumle_b):
             return True
         if _parca_butun_uyumlu_mu(cumle_a, cumle_b):

@@ -17,6 +17,128 @@ def katla(s):
     return kucult(s).replace("ı", "i")
 
 
+_ASCII_CEVIR = str.maketrans({
+    "ç": "c", "Ç": "C", "ğ": "g", "Ğ": "G", "ı": "i", "İ": "I",
+    "ö": "o", "Ö": "O", "ş": "s", "Ş": "S", "ü": "u", "Ü": "U",
+    "â": "a", "Â": "A", "î": "i", "Î": "I", "û": "u", "Û": "U",
+})
+
+_MOJIBAKE_HARITA = (
+    ("Ã§", "ç"), ("Ã‡", "Ç"), ("ÄŸ", "ğ"), ("Äž", "Ğ"),
+    ("Ä±", "ı"), ("Ä°", "İ"), ("Ã¶", "ö"), ("Ã–", "Ö"),
+    ("ÅŸ", "ş"), ("Åž", "Ş"), ("Ã¼", "ü"), ("Ãœ", "Ü"),
+    ("Ã¢", "â"), ("Ã®", "î"), ("Ã»", "û"),
+)
+
+# Harflerin arasında kalmış bariz OCR rakam hataları (plaka/kod/sayı bozulmaz)
+_OCR_HARF_ICI_SIFIR = re.compile(r"(?<=[A-Za-zÇĞİÖŞÜçğıöşü])0(?=[A-Za-zÇĞİÖŞÜçğıöşü])")
+_OCR_HARF_ICI_BIR = re.compile(r"(?<=[a-zçğıöşü])1(?=[a-zçğıöşü])")
+
+# Yüksek kesinlikli ASCII -> Türkçe sözlüğü (tam kelime eşleşmeleri)
+_ASCII_KELIME_SOZLUK = {
+    "supheli": "şüpheli", "suphelinin": "şüphelinin", "supheliyi": "şüpheliyi",
+    "tanik": "tanık", "tanigin": "tanığın", "musteki": "müşteki", "magdur": "mağdur",
+    "cikmadim": "çıkmadım", "ciktim": "çıktım", "cikti": "çıktı", "cikmadi": "çıkmadı",
+    "cikmiyorum": "çıkmıyorum", "cikiyorum": "çıkıyorum", "cikarken": "çıkarken",
+    "bicak": "bıçak", "bicagi": "bıçağı", "bicakla": "bıçakla", "bicakli": "bıçaklı",
+    "gorulmedi": "görülmedi", "goruldu": "görüldü", "gorundu": "göründü", "gorunmedi": "görünmedi",
+    "gormedim": "görmedim", "gordum": "gördüm", "gormedi": "görmedi", "gordu": "gördü",
+    "gormuyorum": "görmüyorum", "goruyorum": "görüyorum", "gorusmedim": "görüşmedim",
+    "gorustum": "görüştüm", "goruntusu": "görüntüsü", "goruntu": "görüntü", "goruntuler": "görüntüler",
+    "degildim": "değildim", "degildi": "değildi", "degil": "değil", "degilim": "değilim",
+    "icmedim": "içmedim", "ictim": "içtim", "icmiyorum": "içmiyorum", "iciyorum": "içiyorum",
+    "icki": "içki", "icinde": "içinde", "icindeki": "içindeki", "iceri": "içeri", "iceride": "içeride",
+    "almadim": "almadım", "aldim": "aldım", "almadi": "almadı", "aldi": "aldı",
+    "tanimiyorum": "tanımıyorum", "taniyorum": "tanıyorum", "tanimam": "tanımam",
+    "tanismadik": "tanışmadık", "tanistik": "tanıştık", "tanismadim": "tanışmadım",
+    "aksam": "akşam", "aksami": "akşamı", "aksamustu": "akşamüstü",
+    "dun": "dün", "oglen": "öğlen", "ogle": "öğle", "ogleden": "öğleden",
+    "uc": "üç", "dort": "dört", "bes": "beş", "alti": "altı",
+    "gecmis": "geçmiş", "gecen": "geçen", "kapi": "kapı", "kapiyi": "kapıyı", "kapida": "kapıda",
+    "arac": "araç", "araci": "aracı", "aracim": "aracım", "aracimla": "aracımla", "aracta": "araçta",
+    "sofor": "şoför", "canta": "çanta", "cantayi": "çantayı", "cantada": "çantada", "cuzdan": "cüzdan",
+    "guvenlik": "güvenlik", "kayit": "kayıt", "kaydi": "kaydı", "kayitlar": "kayıtlar",
+    "sifre": "şifre", "sifremi": "şifremi", "odeme": "ödeme", "odedim": "ödedim", "odemedim": "ödemedim",
+    "borc": "borç", "borcum": "borcum", "borclu": "borçlu",
+    "acmadim": "açmadım", "actim": "açtım", "acilmadi": "açılmadı", "acildi": "açıldı",
+    "acikti": "açıktı", "acik": "açık", "acikca": "açıkça",
+    "kapali": "kapalı", "kapaliydi": "kapalıydı", "kapattim": "kapattım", "kapatmadim": "kapatmadım",
+    "dokunmadim": "dokunmadım", "dokundum": "dokundum",
+    "konusmadim": "konuşmadım", "konustum": "konuştum", "konusuyordum": "konuşuyordum",
+    "bulusmadim": "buluşmadım", "bulustum": "buluştum",
+    "calismiyor": "çalışmıyor", "calisiyor": "çalışıyor", "calismiyordu": "çalışmıyordu",
+    "kirik": "kırık", "yuzunu": "yüzünü", "yuzu": "yüzü", "yuz": "yüz",
+    "yalnizdim": "yalnızdım", "yalniz": "yalnız", "yalnizca": "yalnızca",
+    "disari": "dışarı", "disarida": "dışarıda", "disaridaydim": "dışarıdaydım", "disariya": "dışarıya",
+    "hic": "hiç", "hicbir": "hiçbir", "butun": "bütün", "tum": "tüm",
+    "gondermedim": "göndermedim", "gonderdim": "gönderdim",
+    "soylemedim": "söylemedim", "soyledim": "söyledim",
+    "duymadim": "duymadım", "duydum": "duydum",
+    "yapmadim": "yapmadım", "yaptim": "yaptım",
+    "kalmadim": "kalmadım", "kaldim": "kaldım",
+    "oturmadim": "oturmadım", "oturdum": "oturdum",
+    "uyumadim": "uyumadım", "calmadim": "çalmadım", "caldim": "çaldım",
+    "basim": "başım", "esim": "eşim", "kardesim": "kardeşim", "oglum": "oğlum", "kizim": "kızım",
+    "kirmizi": "kırmızı", "yesil": "yeşil", "sari": "sarı",
+    "plakasini": "plakasını", "isyerinde": "işyerinde", "isteydim": "işteydim", "isten": "işten",
+    "sube": "şube", "subesi": "şubesi", "sehir": "şehir", "sehirde": "şehirde",
+    "kisi": "kişi", "kisilik": "kişilik", "ucak": "uçak", "sarjim": "şarjım", "sarji": "şarjı",
+    "komsu": "komşu", "musteri": "müşteri", "sikayet": "şikâyet",
+    "evdeydim": "evdeydim", "ofisteydim": "ofisteydim", "okuldaki": "okuldaki",
+    "eskisehir": "eskişehir", "diyarbakir": "diyarbakır", "cesme": "çeşme",
+    "agustos": "ağustos", "eylul": "eylül", "kasim": "kasım", "aralik": "aralık", "subat": "şubat",
+    "sali": "salı", "carsamba": "çarşamba", "persembe": "perşembe",
+    "gun": "gün", "gunu": "günü", "gunde": "günde", "gundur": "gündür",
+    "ayni": "aynı", "once": "önce", "onceki": "önceki", "baska": "başka",
+    "yaninda": "yanında", "yanindaydim": "yanındaydım", "yanimda": "yanımda", "yanimdaydi": "yanımdaydı",
+    "civarinda": "civarında", "sularinda": "sularında", "arasinda": "arasında",
+}
+
+_KELIME_PARCA_RE = re.compile(r"[A-Za-zÇĞİÖŞÜçğıöşü]+")
+
+
+def ascii_katla(s):
+    """Türkçe özel harfleri ASCII karşılıklarına katlar (yalnız karşılaştırma/arama için)."""
+    return (s or "").translate(_ASCII_CEVIR)
+
+
+def _buyuk_harf_koru(orijinal, yeni):
+    """Dönüştürülen kelimede orijinalin büyük harf biçimini (Başlık / TÜMÜ) korur."""
+    if orijinal.isupper():
+        return yeni.replace("i", "İ").replace("ı", "I").upper()
+    if orijinal[:1].isupper():
+        ilk = "İ" if yeni[:1] == "i" else ("I" if yeni[:1] == "ı" else yeni[:1].upper())
+        return ilk + yeni[1:]
+    return yeni
+
+
+def ocr_ve_ascii_norm(metin):
+    """Mojibake, kelime içi OCR rakam hataları (k0nusmadim, evdeyd1m) ve ASCII Türkçe
+    yazımları ('cikmadim', 'bicak', 'supheli', 'gorulmedi') deterministik biçimde onarır.
+    Düzgün yazılmış Türkçe metinleri değiştirmez."""
+    if not metin:
+        return metin
+    s = metin
+    # 1) UTF-8/cp1254 mojibake onarımı
+    if any(k in s for k, _ in _MOJIBAKE_HARITA):
+        for bozuk, dogru in _MOJIBAKE_HARITA:
+            s = s.replace(bozuk, dogru)
+    # 2) Kelime içi bariz OCR rakamları (0 -> o, 1 -> i)
+    s = _OCR_HARF_ICI_SIFIR.sub("o", s)
+    s = _OCR_HARF_ICI_BIR.sub("i", s)
+
+    # 3) Yüksek kesinlikli ASCII Türkçe kelime normalizasyonu
+    def _duzelt(m):
+        kel = m.group(0)
+        k = kucult(kel)
+        hedef = _ASCII_KELIME_SOZLUK.get(k)
+        if hedef and hedef != k:
+            return _buyuk_harf_koru(kel, hedef)
+        return kel
+
+    return _KELIME_PARCA_RE.sub(_duzelt, s)
+
+
 _IFADE_SURUM_RE = re.compile(
     r"\s*(?:\(|-|–)?\s*(?:ön\s*ifade|ek\s*ifade|ilk\s*ifade|ikinci\s*ifade|\d+\.\s*ifade|ifade\s*\d+)\s*\)?\s*$",
     re.IGNORECASE,

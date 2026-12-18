@@ -662,3 +662,161 @@ def siralama_anahtari(z):
     if tur == "takvim":
         return (1, 10000 + deger[0] * 400 + deger[1] * 32 + deger[2], dilim, saat)
     return (1, deger if tur == "gün adı" else 100 + deger[0] * 31 + deger[1], dilim, saat)
+
+
+# ---------------------------------------------------------------------------
+# Satırlar Arası Zaman Mirası (Cross-line Temporal Inheritance)
+# ---------------------------------------------------------------------------
+
+_GORELI_BAGLAM_KALIPLAR = [
+    # +1 gün: "ertesi sabah", "ertesi gün", "bir sonraki gün", "sonraki akşam"
+    (re.compile(r"\b(?:bir\s+)?(?:ertesi|sonraki)\s+(gün\w*|sabah\w*|öğle\w*|akşam\w*|gece\w*)\b", re.IGNORECASE), 1),
+    # -1 gün: "bir önceki gün", "önceki gece"
+    (re.compile(r"\b(?:bir\s+)?önceki\s+(gün\w*|sabah\w*|öğle\w*|akşam\w*|gece\w*)\b", re.IGNORECASE), -1),
+    # 0 gün: "aynı gün", "aynı gece", "o gece", "o sabah", "o akşam", "o gün"
+    (re.compile(r"\b(?:aynı|o)\s+(gün\w*|sabah\w*|öğle\w*|akşam\w*|gece\w*)\b", re.IGNORECASE), 0),
+]
+
+
+def gun_kaydir(gun, ofset_gun):
+    """Bir gün anahtarını `ofset_gun` (+1, -1, 0 vb.) kadar kaydırır; kaydırılamazsa None döner."""
+    if not gun:
+        return None
+    if ofset_gun == 0:
+        return gun
+    tur, deger = gun
+    if tur == "takvim":
+        try:
+            yeni = datetime.date(*deger) + datetime.timedelta(days=ofset_gun)
+            return ("takvim", (yeni.year, yeni.month, yeni.day))
+        except ValueError:
+            return None
+    if tur == "tarih":
+        try:
+            # Artık yıl (2024) referans alınarak ay-gün kaydırması güvenli yapılır
+            yeni = datetime.date(2024, deger[0], deger[1]) + datetime.timedelta(days=ofset_gun)
+            return ("tarih", (yeni.month, yeni.day))
+        except ValueError:
+            return None
+    if tur == "göreli":
+        return ("göreli", deger + ofset_gun)
+    if tur == "gün adı":
+        return ("gün adı", (deger + ofset_gun) % 7)
+    if tur == "hafta günü":
+        hafta_ofset, idx = deger
+        toplam = idx + ofset_gun
+        yeni_hafta = hafta_ofset + (toplam // 7) * 7 if hafta_ofset is not None else None
+        return ("hafta günü", (yeni_hafta, toplam % 7))
+    return None
+
+
+def gun_metne_cevir(gun):
+    """Gün anahtarını Türkçe ifade metnine çevirir: ('tarih', (3, 13)) -> '13 Mart'."""
+    if not gun:
+        return None
+    tur, deger = gun
+    if tur == "takvim":
+        return f"{deger[2]:02d}.{deger[1]:02d}.{deger[0]}"
+    if tur == "tarih":
+        return f"{deger[1]} {AYLAR[deger[0] - 1].capitalize()}"
+    if tur == "göreli":
+        ozel = {-2: "evvelsi gün", -1: "dün", 0: "bugün", 1: "yarın"}
+        if deger in ozel:
+            return ozel[deger]
+        return f"{-deger} gün önce" if deger < 0 else f"{deger} gün sonra"
+    if tur == "gün adı":
+        return GUN_ADLARI[deger]
+    if tur == "hafta günü":
+        return f"{_hafta_on_eki(deger[0])}hafta {GUN_ADLARI[deger[1]]}"
+    return None
+
+
+def goreli_baglam_bul(cumle):
+    """Cümlede 'ertesi sabah / aynı gece / o gün / bir önceki akşam' gibi satırlar arası
+    göreli zaman bağlacı varsa (eslesme, ofset_gun, dilim_kelimesi) döndürür; yoksa None."""
+    if not cumle:
+        return None
+    for desen, ofset in _GORELI_BAGLAM_KALIPLAR:
+        m = desen.search(cumle)
+        if m:
+            parca = kucult(m.group(1))
+            dilim = None
+            if parca.startswith("sabah"):
+                dilim = "sabah"
+            elif parca.startswith("öğle"):
+                dilim = "öğlen"
+            elif parca.startswith("akşam"):
+                dilim = "akşam"
+            elif parca.startswith("gece"):
+                dilim = "gece"
+            return m, ofset, dilim
+    return None
+
+
+def zaman_mirasi_uygula(konusma):
+    """Aynı konuşmacının önceki satırlarındaki açık tarih/gün bilgisini sonraki satırlardaki
+    'ertesi sabah', 'ertesi gün', 'aynı gece', 'o akşam', 'bir önceki gün' gibi göreli
+    bağlaçlara miras bırakır.
+
+    Orijinal `konusma` listesini değiştirmez; (mirasli_konusma, miras_kayitlari) döndürür.
+    """
+    from on_isleme import konusmaci_anahtari
+
+    sonuc = []
+    miraslar = []
+    # konusmaci_anahtari -> (gun_anahtari, kaynak_sira)
+    son_gun_kisiye = {}
+
+    for s in konusma or []:
+        kopya = dict(s)
+        cumle = s.get("cumle", "")
+        ka = konusmaci_anahtari(s.get("konusmaci", ""))
+        zb = zaman_bul(cumle)
+        acik_gun = zb.get("gun")
+        # ('olay', 'o gün') gibi ifadeler önceki somut tarihten miras alabilir
+        somut_gun_var = acik_gun is not None and acik_gun[0] in ("takvim", "tarih", "göreli", "gün adı", "hafta günü")
+
+        onceki = son_gun_kisiye.get(ka)
+        baglam = goreli_baglam_bul(cumle)
+
+        if not somut_gun_var and baglam and onceki:
+            m, ofset, dilim = baglam
+            onceki_gun, kaynak_sira = onceki
+            yeni_gun = gun_kaydir(onceki_gun, ofset)
+            gun_metni = gun_metne_cevir(yeni_gun) if yeni_gun else None
+            if yeni_gun and gun_metni:
+                yerine = f"{gun_metni} {dilim}" if dilim else gun_metni
+                yeni_cumle = cumle[:m.start()] + yerine + cumle[m.end():]
+                kopya["cumle"] = yeni_cumle
+                kopya["zaman_miras"] = {
+                    "gun": yeni_gun,
+                    "kaynak_sira": kaynak_sira,
+                    "ofset": ofset,
+                    "etiket": yerine,
+                    "orijinal_ifade": m.group(0),
+                }
+                miraslar.append({
+                    "sira": s.get("sira"),
+                    "konusmaci": s.get("konusmaci"),
+                    "kaynak_sira": kaynak_sira,
+                    "orijinal_ifade": m.group(0),
+                    "cozulmus_tarih": yerine,
+                    "orijinal": cumle,
+                    "cozulmus": yeni_cumle,
+                })
+                son_gun_kisiye[ka] = (yeni_gun, s.get("sira"))
+        elif somut_gun_var:
+            son_gun_kisiye[ka] = (acik_gun, s.get("sira"))
+        elif onceki and (zb.get("saat") is not None or zb.get("dilim") is not None):
+            # Açık göreli bağlaç yoksa metni değiştirme (FP riskini sıfır tut), yalnız örtük miras meta verisi ekle
+            kopya["zaman_miras"] = {
+                "gun": onceki[0],
+                "kaynak_sira": onceki[1],
+                "ofset": 0,
+                "etiket": gun_metne_cevir(onceki[0]),
+                "ortuk": True,
+            }
+
+        sonuc.append(kopya)
+
+    return sonuc, miraslar

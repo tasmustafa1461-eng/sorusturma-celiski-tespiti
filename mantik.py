@@ -46,7 +46,7 @@ def _temas_nesneleri(cumle):
 
 
 def _temas_nesnesi_uyumlu(d, g):
-    if d["kosul"] != "temas":
+    if d["kosul"] not in ("temas", "kap_acik"):
         return True
     na = _temas_nesneleri(d.get("cumle", ""))
     nb = _temas_nesneleri(g.get("cumle", ""))
@@ -374,4 +374,294 @@ def capraz_mantik_celiskileri_bul(
                     "ifade_a": a,
                     "ifade_b": b,
                 })
+    return sonuc
+
+
+# ---------------------------------------------------------------------------
+# Zincirleme Çıkarım (Multi-Hop / 3+ Cümle Mantık Grafı)
+# ---------------------------------------------------------------------------
+
+_ZINCIR_ARAC_YOK_RE = re.compile(
+    r"\b(?:arabam|aracım|otomobilim|arabamız|aracımız)\s+(?:tamirde\w*|serviste\w*|arızalı\w*|bozuk\w*|sanayide\w*|yok\w*|çekil\w*|satıl\w*)"
+    r"|\b(?:arabam|aracım)\s+çalışmıyor\w*"
+    r"|\b(?:arabayı|aracı)\s+(?:tamire|servise|sanayiye)\s+(?:verdim|bıraktım)\b"
+)
+_ZINCIR_ALT_ULASIM_YOK_RE = re.compile(
+    r"\b(?:taksiye|taksi|otobüse|otobüs|dolmuşa|metroya|trene|uçağa|toplu\s+taşıma\w*)\s+(?:binmedim|kullanmadım|gitmedim)\b"
+    r"|\b(?:kimse\w*\s+(?:beni\s+)?bırakmadı|kimsenin\s+aracına\s+binmedim|yürüyerek\s+gitmedim)\b"
+)
+_ZINCIR_KENDI_ARACI_RE = re.compile(
+    r"\b(?:kendi\s+(?:aracımla|arabamla)|arabamla|aracımla)\b"
+)
+_ZINCIR_SEYAHAT_FIIL_RE = re.compile(
+    r"\b(?:gittim|çıktım|döndüm|geldim|ulaştım|geçtim|vardım)\b"
+)
+_ZINCIR_UZAK_YER_RE = re.compile(
+    r"\b(?:istanbul|ankara|izmir|antalya|bursa|adana|konya|gaziantep|mersin|kayseri|eskişehir|trabzon|samsun|diyarbakır|bodrum|çeşme|marmaris|fethiye|havaalanı|havalimanı|otogar|başka\s+şehir|şehir\s+dış)\w*"
+)
+
+_ZINCIR_NAKIT_YOK_RE = re.compile(
+    r"\b(?:nakit\s+param\s+yok\w*|cebimde\s+(?:hiç\s+)?(?:nakit\s+)?para\s+yok\w*|üzerimde\s+(?:hiç\s+)?(?:nakit|para)\s+yok\w*|hiç\s+nakit\s+yok\w*|yanımda\s+(?:hiç\s+)?(?:nakit|para)\s+yok\w*)\b"
+)
+_ZINCIR_KART_YOK_RE = re.compile(
+    r"\b(?:kart\w*\s+(?:kullanmadım|iptal\w*|bloke\w*|yok\w*|yanımda\s+değil\w*)|kredi\s+kart\w*\s+(?:yok\w*|iptal\w*|kullanmadım)|havale\s+yapmadım|eft\s+yapmadım|mobil\s+bankacılık\s+kullanmadım)\b"
+)
+_ZINCIR_ODEME_YAPILDI_RE = re.compile(
+    r"\b(?:hesabı\s+ödedim|ödeme\s+yaptım|satın\s+aldım|alışveriş\s+yaptım|faturayı\s+ödedim|parasını\s+ödedim|ücretini\s+ödedim|nakit\s+ödedim)\b"
+)
+
+_ZINCIR_TEK_ANAHTAR_RE = re.compile(
+    r"\b(?:anahtar\w*\s+(?:sadece|yalnızca|tek)\s+|(?:sadece|yalnızca)\s+)([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})['’]?(?:da|de|ta|te)\w*"
+)
+_ZINCIR_ANAHTARLA_GIRIS_RE = re.compile(
+    r"\b(?:anahtarla\s+(?:giril\w*|açıl\w*|girdi\w*|açtı\w*)|kapı\s+zorlanmadan\s+açıl\w*|kilit\s+kırılmadan\s+(?:giril\w*|açıl\w*))\b"
+)
+_ZINCIR_KISI_YOK_RE = re.compile(
+    r"\b(?:şehir\s+dışında\w*|evde\s+değil\w*|ofiste\s+değil\w*|burada\s+değil\w*|gelmedi\w*|yoktu\w*|yurt\s+dışında\w*)\b"
+)
+
+_ZINCIR_BIRLIKTE_RE = re.compile(
+    r"\b(?:bütün\s+(?:gün|gece|akşam)|tüm\s+(?:gün|gece|akşam)|hep)\s+([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:['’]?(?:le|la|yle|yla|in|ın|un|ün))?\s+(?:ile\s+)?(?:birlikteydim|beraberdim|yanındaydım)\b"
+    r"|\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:['’]?(?:ten|tan|den|dan))\s+hiç\s+ayrılmadım\b"
+)
+_ZINCIR_SEHIR_BULUNMA_RE = re.compile(
+    r"\b(istanbul|ankara|izmir|antalya|bursa|adana|konya|gaziantep|mersin|kayseri|eskişehir|trabzon|samsun|diyarbakır|bodrum|çeşme|marmaris|fethiye)['’]?(?:da|de|ta|te)(?:yd[ıiuü]m?|yd[ıiuü]|ym[ıiuü]ş|m)?\b"
+)
+
+
+def _zincir_zaman_uyumlu(kayitlar):
+    """Zincirdeki tüm öncüllerin zaman anahtarlarının birbiriyle çakışmadığını doğrular."""
+    for i in range(len(kayitlar)):
+        for j in range(i + 1, len(kayitlar)):
+            if not _zaman_uyumlu(kayitlar[i], kayitlar[j]):
+                return False
+    return True
+
+
+def _zincir_satir_bilgisi(s):
+    zb = zaman_bul(s["cumle"])
+    ck = kucult(s["cumle"])
+    return {
+        "sira": s["sira"],
+        "konusmaci": s.get("konusmaci", ""),
+        "cumle": s["cumle"],
+        "zaman": zaman_anahtari(zb),
+        "aralik": zb.get("aralik"),
+        "itibaren": bool(_SUREKLILIK_ITIBAREN.search(ck)),
+        "butun": bool(_BUTUN_SURE_MANTIK.search(ck)),
+        "yaklasik": bool(_YAKLASIK_SAAT.search(ck)),
+    }
+
+
+def _zincir_bulgu_olustur(konusmaci_ad, zincir_satirlar, gerekce):
+    """3+ (veya 2+) satırlık zincir bulgusunu standart kart şemasına çevirir."""
+    sirali = sorted(zincir_satirlar, key=lambda x: x["sira"])
+    # Kart şeması gereği ifade_a ilk öncül, ifade_b sonuç satırı; tüm zincir `zincir_ifadeler`'de
+    return {
+        "konusmaci": konusmaci_ad,
+        "tur": "mantik_zincir",
+        "guc": "yüksek",
+        "gerekce": gerekce,
+        "ifade_a": {"sira": sirali[0]["sira"], "cumle": sirali[0]["cumle"]},
+        "ifade_b": {"sira": sirali[-1]["sira"], "cumle": sirali[-1]["cumle"]},
+        "zincir_ifadeler": [
+            {"sira": x["sira"], "konusmaci": x["konusmaci"], "cumle": x["cumle"]}
+            for x in sirali
+        ],
+    }
+
+
+def zincir_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
+    """3+ cümlelik (multi-hop) dolaylı mantık zincir çelişkilerini tespit eder:
+      1. Ulaşım / araç zinciri (arabam tamirdeydi + taksiye binmedim + kendi aracımla/uzak yere gittim)
+      2. Ödeme kaynağı zinciri (nakit param yoktu + kart kullanmadım + ödeme yaptım)
+      3. Tekil anahtar / erişim zinciri (anahtar sadece X'teydi + X şehir dışındaydı + eve anahtarla girildi)
+      4. Geçişli konum / birliktelik zinciri (hep X ileydim + X Ankara'daydı + ben İstanbul'daydım)
+    """
+    if not konusma or len(konusma) < 2:
+        return []
+
+    satirlar_kisiye = {}
+    adlar = {}
+    tum_satirlar = []
+
+    for s in konusma:
+        if iddia_cikarilmaz_fn and iddia_cikarilmaz_fn(s["cumle"]):
+            continue
+        bilgi = _zincir_satir_bilgisi(s)
+        ka = konusmaci_anahtari(s["konusmaci"])
+        adlar.setdefault(ka, konusmaci_temel_adi(s["konusmaci"]))
+        satirlar_kisiye.setdefault(ka, []).append(bilgi)
+        tum_satirlar.append((ka, bilgi))
+
+    sonuc, gorulen = [], set()
+
+    # 1 & 2) Aynı konuşmacı içinde Ulaşım Zinciri ve Ödeme Kaynağı Zinciri
+    for ka, liste in satirlar_kisiye.items():
+        arac_yok = []
+        alt_ulasim_yok = []
+        kendi_araci_gitti = []
+        uzak_gitti = []
+        nakit_yok = []
+        kart_yok = []
+        odeme_yapti = []
+
+        for b in liste:
+            ck = kucult(b["cumle"])
+            if _ZINCIR_ARAC_YOK_RE.search(ck) and not _OLUMSUZ_IPUCU.search(ck.split("tamirde")[-1] if "tamirde" in ck else ""):
+                arac_yok.append(b)
+            if _ZINCIR_ALT_ULASIM_YOK_RE.search(ck):
+                alt_ulasim_yok.append(b)
+            if _ZINCIR_KENDI_ARACI_RE.search(ck) and _ZINCIR_SEYAHAT_FIIL_RE.search(ck) and not _OLUMSUZ_IPUCU.search(ck):
+                kendi_araci_gitti.append(b)
+            elif _ZINCIR_UZAK_YER_RE.search(ck) and _ZINCIR_SEYAHAT_FIIL_RE.search(ck) and not _OLUMSUZ_IPUCU.search(ck):
+                uzak_gitti.append(b)
+
+            if _ZINCIR_NAKIT_YOK_RE.search(ck):
+                nakit_yok.append(b)
+            if _ZINCIR_KART_YOK_RE.search(ck):
+                kart_yok.append(b)
+            if _ZINCIR_ODEME_YAPILDI_RE.search(ck) and not _OLUMSUZ_IPUCU.search(ck):
+                odeme_yapti.append(b)
+
+        # 1a) Araba tamirde (+ opsiyonel taksiye binmedim) + kendi aracımla gittim
+        for a in arac_yok:
+            for c in kendi_araci_gitti:
+                if a["sira"] == c["sira"]:
+                    continue
+                uygun_b = [b for b in alt_ulasim_yok if b["sira"] not in (a["sira"], c["sira"]) and _zincir_zaman_uyumlu([a, b, c])]
+                if uygun_b:
+                    zincir = [a, uygun_b[0], c]
+                elif _zincir_zaman_uyumlu([a, c]):
+                    zincir = [a, c]
+                else:
+                    continue
+                anahtar = (ka, tuple(sorted(x["sira"] for x in zincir)), "ulasim_arac")
+                if anahtar in gorulen:
+                    continue
+                gorulen.add(anahtar)
+                gerekce = (
+                    f"zincirleme ulaşım çelişkisi ({len(zincir)} ifade): araç tamirde/kullanılamaz "
+                    + ("ve alternatif ulaşım reddedilmişken " if uygun_b else "beyanına rağmen ")
+                    + "kendi aracıyla seyahat edildiği belirtiliyor"
+                )
+                sonuc.append(_zincir_bulgu_olustur(adlar[ka], zincir, gerekce))
+
+        # 1b) 3-hop: Araba tamirde + alternatif ulaşım kullanmadım + uzak yere gittim
+        for a in arac_yok:
+            for b in alt_ulasim_yok:
+                if a["sira"] == b["sira"]:
+                    continue
+                for c in uzak_gitti:
+                    if c["sira"] in (a["sira"], b["sira"]):
+                        continue
+                    zincir = [a, b, c]
+                    if not _zincir_zaman_uyumlu(zincir):
+                        continue
+                    anahtar = (ka, tuple(sorted(x["sira"] for x in zincir)), "ulasim_3hop")
+                    if anahtar in gorulen:
+                        continue
+                    gorulen.add(anahtar)
+                    sonuc.append(_zincir_bulgu_olustur(
+                        adlar[ka],
+                        zincir,
+                        "zincirleme ulaşım çelişkisi (3 ifade): kendi aracı kullanılamaz ve alternatif ulaşım kullanılmadığı beyan edildiği halde uzak konuma gidildiği belirtiliyor",
+                    ))
+
+        # 2) 3-hop: Nakit yok + kart/havale kullanılmadı + ödeme yapıldı
+        for a in nakit_yok:
+            for b in kart_yok:
+                if a["sira"] == b["sira"]:
+                    continue
+                for c in odeme_yapti:
+                    if c["sira"] in (a["sira"], b["sira"]):
+                        continue
+                    zincir = [a, b, c]
+                    if not _zincir_zaman_uyumlu(zincir):
+                        continue
+                    anahtar = (ka, tuple(sorted(x["sira"] for x in zincir)), "odeme_3hop")
+                    if anahtar in gorulen:
+                        continue
+                    gorulen.add(anahtar)
+                    sonuc.append(_zincir_bulgu_olustur(
+                        adlar[ka],
+                        zincir,
+                        "zincirleme ödeme kaynağı çelişkisi (3 ifade): hem nakit olmadığı hem kart/havale kullanılmadığı halde ödeme/alışveriş yapıldığı belirtiliyor",
+                    ))
+
+    # 3) 3-hop: Tekil anahtar / erişim zinciri (aynı konuşmacı veya çapraz delil-ifade)
+    tek_anahtarlar = []
+    anahtarla_girisler = []
+    for ka, b in tum_satirlar:
+        m = _ZINCIR_TEK_ANAHTAR_RE.search(b["cumle"])
+        if m:
+            tek_anahtarlar.append((ka, b, kucult(m.group(1))))
+        if _ZINCIR_ANAHTARLA_GIRIS_RE.search(kucult(b["cumle"])):
+            anahtarla_girisler.append((ka, b))
+
+    for ka_a, a, kisi_kucuk in tek_anahtarlar:
+        for ka_b, b in tum_satirlar:
+            if b["sira"] == a["sira"]:
+                continue
+            bk = kucult(b["cumle"])
+            if kisi_kucuk in bk and _ZINCIR_KISI_YOK_RE.search(bk):
+                for ka_c, c in anahtarla_girisler:
+                    if c["sira"] in (a["sira"], b["sira"]):
+                        continue
+                    zincir = [a, b, c]
+                    if not _zincir_zaman_uyumlu(zincir):
+                        continue
+                    anahtar = ("erisim_3hop", tuple(sorted(x["sira"] for x in zincir)))
+                    if anahtar in gorulen:
+                        continue
+                    gorulen.add(anahtar)
+                    kon_ad = adlar[ka_a] if (ka_a == ka_b == ka_c) else f"{adlar[ka_a]} ↔ {adlar[ka_c]}"
+                    sonuc.append(_zincir_bulgu_olustur(
+                        kon_ad,
+                        zincir,
+                        f'zincirleme erişim çelişkisi (3 ifade): tek anahtarın "{kisi_kucuk.capitalize()}" adlı kişide olduğu ve bu kişinin orada bulunmadığı belirtilirken kapının anahtarla/zorlanmadan açıldığı ifade ediliyor',
+                    ))
+
+    # 4) 3-hop: Geçişli konum / birliktelik zinciri (A: hep X ileydim + B: X şehir1'deydi + C: ben şehir2'deydim)
+    for ka, liste in satirlar_kisiye.items():
+        birliktelikler = []
+        kendi_sehirler = []
+        for b in liste:
+            m = _ZINCIR_BIRLIKTE_RE.search(b["cumle"])
+            if m:
+                kisi = kucult(m.group(1) or m.group(2))
+                birliktelikler.append((b, kisi))
+            ms = _ZINCIR_SEHIR_BULUNMA_RE.search(kucult(b["cumle"]))
+            if ms and not _OLUMSUZ_IPUCU.search(kucult(b["cumle"])):
+                # 1. tekil şahıs ekiyle kendi bulunduğu şehir
+                if re.search(r"(?:yd[ıiuü]m|d[ıiuü]m|t[ıiuü]m|\bben\b)", kucult(b["cumle"])):
+                    kendi_sehirler.append((b, ms.group(1)))
+
+        for a, kisi in birliktelikler:
+            for _, b in tum_satirlar:
+                if b["sira"] == a["sira"]:
+                    continue
+                bk = kucult(b["cumle"])
+                if kisi not in bk:
+                    continue
+                ms_b = _ZINCIR_SEHIR_BULUNMA_RE.search(bk)
+                if not ms_b or _OLUMSUZ_IPUCU.search(bk):
+                    continue
+                kisi_sehir = ms_b.group(1)
+                for c, kendi_sehir in kendi_sehirler:
+                    if c["sira"] in (a["sira"], b["sira"]) or kendi_sehir == kisi_sehir:
+                        continue
+                    zincir = [a, b, c]
+                    if not _zincir_zaman_uyumlu(zincir):
+                        continue
+                    anahtar = (ka, tuple(sorted(x["sira"] for x in zincir)), "gecisli_konum")
+                    if anahtar in gorulen:
+                        continue
+                    gorulen.add(anahtar)
+                    sonuc.append(_zincir_bulgu_olustur(
+                        adlar[ka],
+                        zincir,
+                        f'zincirleme konum çelişkisi (3 ifade): bütün süre "{kisi.capitalize()}" ile birlikte olunduğu ve bu kişinin "{kisi_sehir}" konumunda bulunduğu belirtilirken konuşmacının "{kendi_sehir}" konumunda olduğu ifade ediliyor',
+                    ))
+
     return sonuc

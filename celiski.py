@@ -38,7 +38,7 @@ from itertools import combinations
 import anlam_kurallari
 import mantik
 import morfoloji
-from on_isleme import kelimeler_ekli, konusmaci_anahtari, konusmaci_temel_adi, kucult
+from on_isleme import kelimeler_ekli, konusmaci_anahtari, konusmaci_temel_adi, kucult, ocr_ve_ascii_norm
 from zaman import (
     HAFTA_KISMI,
     _SAAT_ARALIK_DILIM_BITIS,
@@ -55,6 +55,7 @@ from zaman import (
     zaman_anahtari,
     zaman_esit,
     zaman_kelimelerden,
+    zaman_mirasi_uygula,
 )
 
 # Desteklenen eylem kökleri (yüzey biçimi -> kanonik kök). Örn. "gid" (gidiyorum) -> "git"
@@ -1646,11 +1647,26 @@ def karsilastir(a, b, ayni_cumle=False):
     return None
 
 
+def _analiz_kopyasi_hazirla(konusma):
+    """Analiz öncesi OCR/ASCII Türkçe normalizasyonu + satırlar arası zaman mirası uygular.
+    Dönüş: (konusma_analiz, orijinal_harita). Orijinal konuşma listesini değiştirmez."""
+    orijinal_harita = {s["sira"]: s["cumle"] for s in konusma}
+    norm_konusma = []
+    for s in konusma:
+        kopya = dict(s)
+        kopya["cumle"] = ocr_ve_ascii_norm(s.get("cumle", ""))
+        norm_konusma.append(kopya)
+    konusma_analiz, _ = zaman_mirasi_uygula(norm_konusma)
+    return konusma_analiz, orijinal_harita
+
+
 def celiskileri_bul(konusma):
     """Her konuşmacının kendi ifadelerini karşılaştırır. Farklı konuşmacılar karşılaştırılmaz.
-    Aynı cümlenin farklı yan cümleleri de karşılaştırılır (zaman yan cümle düzeyindedir)."""
+    Aynı cümlenin farklı yan cümleleri de karşılaştırılır (zaman yan cümle düzeyindedir).
+    OCR/ASCII Türkçe normalizasyonu ve satırlar arası göreli zaman mirası uygulanır."""
+    konusma_analiz, orijinal_harita = _analiz_kopyasi_hazirla(konusma)
     kisiler, adlar = {}, {}
-    for s in konusma:
+    for s in konusma_analiz:
         anahtar = konusmaci_anahtari(s["konusmaci"])
         adlar.setdefault(anahtar, konusmaci_temel_adi(s["konusmaci"]))
         for iddia in iddialari_cikar(s["cumle"], ifade_tarihi=s.get("ifade_tarihi")):
@@ -1675,18 +1691,39 @@ def celiskileri_bul(konusma):
                 "ifade_a": {"sira": a["sira"], "cumle": a["cumle"]},
                 "ifade_b": {"sira": b["sira"], "cumle": b["cumle"]},
             })
+    mevcut_ciftler = {(c["ifade_a"]["sira"], c["ifade_b"]["sira"]) for c in sonuc}
     # Sembolik mantık / ön koşul çelişkileri (bilgi_tabani.json)
-    for m in mantik.mantik_celiskileri_bul(konusma, iddia_cikarilmaz):
-        k = (m["ifade_a"]["sira"], m["ifade_b"]["sira"], "mantik")
-        if k not in gorulen:
+    for m in mantik.mantik_celiskileri_bul(konusma_analiz, iddia_cikarilmaz):
+        cift = (m["ifade_a"]["sira"], m["ifade_b"]["sira"])
+        k = (cift[0], cift[1], "mantik")
+        if k not in gorulen and cift not in mevcut_ciftler:
             gorulen.add(k)
+            mevcut_ciftler.add(cift)
             sonuc.append(m)
+    # Çoklu öncüllü (multi-hop / 3+ cümle) zincirleme mantık çelişkileri
+    for zc in mantik.zincir_celiskileri_bul(konusma_analiz, iddia_cikarilmaz):
+        cift = (zc["ifade_a"]["sira"], zc["ifade_b"]["sira"])
+        k = (cift[0], cift[1], "mantik_zincir")
+        zincir_uzun = len(zc.get("zincir_ifadeler") or [])
+        if k not in gorulen and (zincir_uzun >= 3 or cift not in mevcut_ciftler):
+            gorulen.add(k)
+            mevcut_ciftler.add(cift)
+            sonuc.append(zc)
     # Ek yüksek kesinlikli anlamsal / alan-içi çelişkiler (v2.0)
-    for e in anlam_kurallari.ek_celiskileri_bul(konusma, iddia_cikarilmaz):
+    for e in anlam_kurallari.ek_celiskileri_bul(konusma_analiz, iddia_cikarilmaz):
         k = (e["ifade_a"]["sira"], e["ifade_b"]["sira"], e["tur"])
         if k not in gorulen:
             gorulen.add(k)
             sonuc.append(e)
+    for c in sonuc:
+        for alan in ("ifade_a", "ifade_b"):
+            sira = c.get(alan, {}).get("sira")
+            if sira in orijinal_harita:
+                c[alan]["cumle"] = orijinal_harita[sira]
+        for z_ifade in c.get("zincir_ifadeler") or []:
+            sira = z_ifade.get("sira")
+            if sira in orijinal_harita:
+                z_ifade["cumle"] = orijinal_harita[sira]
     sonuc.sort(key=lambda x: (x["ifade_a"]["sira"], x["ifade_b"]["sira"]))
     return sonuc
 
@@ -2251,8 +2288,10 @@ def delil_celiskileri_bul(konusma):
 
 def zaman_cizelgesi_olustur(konusma):
     """Konuşma ve delil kayıtlarından saat/zaman bilgisi taşıyan satırları kronolojik sıralar."""
+    konusma_mirasli, _ = zaman_mirasi_uygula(konusma)
+    orijinal_harita = {s["sira"]: s["cumle"] for s in konusma}
     kayitlar = []
-    for s in konusma:
+    for s in konusma_mirasli:
         c_kucuk = kucult(_tutanak_norm(s["cumle"]))
         saat = _saat_noktali_bul(c_kucuk)
         aralik = _saat_araligi_bul(c_kucuk)
@@ -2274,9 +2313,10 @@ def zaman_cizelgesi_olustur(konusma):
             "konusmaci": s["konusmaci"],
             "zaman_metni": saat_metin,
             "sira_saat": sira_saat,
-            "cumle": s["cumle"],
+            "cumle": orijinal_harita.get(s["sira"], s["cumle"]),
             "kaynak_dosya": s.get("kaynak_dosya"),
             "ifade_tarihi": s.get("ifade_tarihi"),
+            **({"zaman_miras": s["zaman_miras"]} if s.get("zaman_miras") else {}),
         })
     kayitlar.sort(key=lambda x: (x.get("ifade_tarihi") or "", x["sira_saat"], x["sira"]))
     return kayitlar
@@ -2284,9 +2324,21 @@ def zaman_cizelgesi_olustur(konusma):
 
 def tum_celiskileri_bul(konusma):
     """Kendi-içi, delil-ifade, tanık-şüpheli ve çapraz (tanıklar arası) çelişkileri döndürür."""
-    return {
-        "kendi_ici": celiskileri_bul(konusma),
-        "delil_ifade": delil_celiskileri_bul(konusma),
-        "tanik_supheli": tanik_supheli_celiskileri_bul(konusma),
-        "capraz": capraz_celiskileri_bul(konusma),
+    konusma_analiz, orijinal_harita = _analiz_kopyasi_hazirla(konusma)
+    sonuc = {
+        "kendi_ici": celiskileri_bul(konusma_analiz),
+        "delil_ifade": delil_celiskileri_bul(konusma_analiz),
+        "tanik_supheli": tanik_supheli_celiskileri_bul(konusma_analiz),
+        "capraz": capraz_celiskileri_bul(konusma_analiz),
     }
+    for kat in sonuc.values():
+        for c in kat:
+            for alan in ("ifade_a", "ifade_b"):
+                sira = c.get(alan, {}).get("sira")
+                if sira in orijinal_harita:
+                    c[alan]["cumle"] = orijinal_harita[sira]
+            for z_ifade in c.get("zincir_ifadeler") or []:
+                sira = z_ifade.get("sira")
+                if sira in orijinal_harita:
+                    z_ifade["cumle"] = orijinal_harita[sira]
+    return sonuc
