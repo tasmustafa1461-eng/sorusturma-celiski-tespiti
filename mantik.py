@@ -11,7 +11,7 @@ import os
 import re
 
 from on_isleme import konusmaci_anahtari, konusmaci_temel_adi, kucult
-from zaman import gun_kapsar, saat_dilimle_uyumlu, zaman_anahtari, zaman_bul, zaman_esit
+from zaman import aralik_gun_uyumlu, gun_esit, gun_kapsar, saat_aralikta_mi, saat_dilimle_uyumlu, zaman_anahtari, zaman_bul, zaman_esit
 
 _TABAN_YOLU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bilgi_tabani.json")
 _ONBELLEK = None
@@ -24,9 +24,35 @@ _OLUMSUZ_IPUCU = re.compile(
     r"|\bdeğil\w*\b|\byok\w*\b"
 )
 _DURUM_DEGIL = re.compile(r"^(?:\w+\s+)?değil\w*\b")
-_SUREKLILIK_ITIBAREN = re.compile(r"\b(?:itibaren|beri|sonra|boyunca|boyu)\b")
+_SUREKLILIK_ITIBAREN = re.compile(r"\b(?:itibaren|beri|sonra|boyunca|boyu|kadar)\b")
 _BUTUN_SURE_MANTIK = re.compile(r"\b(?:bütün|tüm|hep|sürekli|gün\s+boyu|gece\s+boyu|akşam\s+boyu)\b")
+_YAKLASIK_SAAT = re.compile(r"\b(?:civar\w*|sular\w*|sıralar\w*|dolaylar\w*|yaklaşık|takriben|gibi)\b")
 _YUMUSAMA = {"k": "ğ", "p": "b", "ç": "c", "t": "d"}
+_TEMAS_NESNELER = (
+    ("bıçak", "bıçak"), ("bıçağ", "bıçak"), ("çakı", "bıçak"),
+    ("silah", "silah"), ("tabanca", "tabanca"), ("tüfek", "tüfek"), ("tüfeğ", "tüfek"),
+    ("kapı", "kapı"), ("kasa", "kasa"), ("çanta", "çanta"), ("telefon", "telefon"),
+    ("araba", "araç"), ("araç", "araç"), ("arac", "araç"), ("pencere", "pencere"),
+    ("bardak", "bardak"), ("bardağ", "bardak"), ("şişe", "şişe"), ("dosya", "dosya"),
+    ("zarf", "zarf"), ("sopa", "sopa"), ("anahtar", "anahtar"), ("masa", "masa"),
+    ("cüzdan", "cüzdan"), ("kutu", "kutu"), ("evrak", "evrak"), ("senet", "senet"), ("sened", "senet"),
+)
+
+
+def _temas_nesneleri(cumle):
+    """Fiziksel temas ('temas') koşulu için cümledeki hedef nesne köklerini çıkarır."""
+    ck = kucult(cumle or "")
+    return {kan for on_ek, kan in _TEMAS_NESNELER if re.search(r"(?<!\w)" + re.escape(on_ek), ck)}
+
+
+def _temas_nesnesi_uyumlu(d, g):
+    if d["kosul"] != "temas":
+        return True
+    na = _temas_nesneleri(d.get("cumle", ""))
+    nb = _temas_nesneleri(g.get("cumle", ""))
+    if na and nb and not (na & nb):
+        return False
+    return True
 
 
 def bilgi_tabani_yukle(yol=None):
@@ -97,20 +123,23 @@ def _parca_olumsuz_mu(parca_kucuk, eylem_kalip):
 def _zaman_uyumlu(d, g):
     """Durum (d) ile eylem gereksinimi (g) arasındaki zaman uyumu.
     Destekler: birebir eşitlik, 'itibaren/beri/sonra' sürekliliği (23:00'ten itibaren -> 23:40),
-    saat aralığı kapsaması, 'bütün gün/gece' kapsaması ve 15 dk yakın saat toleransı."""
+    gece yarısını geçen saat aralığı kapsaması, 'bütün gün/gece' kapsaması, normalde 15 dk
+    ve 'civarı/sularında/gibi' yaklaşık ifadelerde 30 dk saat toleransı."""
     z1, z2 = d["zaman"], g["zaman"]
     if z1 is None or z2 is None:
         return True
-    if zaman_esit(z1, z2, saat_tolerans_dk=15):
+    tol_dk = 30 if (d.get("yaklasik") or g.get("yaklasik")) else 15
+    tol_saat = tol_dk / 60.0
+    if zaman_esit(z1, z2, saat_tolerans_dk=tol_dk):
         return True
     (g1, d1, s1), (g2, d2, s2) = z1, z2
-    gun_uygun = (g1 is None or g2 is None or g1 == g2 or gun_kapsar(g1, g2))
+    # Durum saat aralığı veriyorsa: 21:00-23:00 veya 23:30-02:00 arası (ertesi gün geçişi dahil)
+    if d.get("aralik") and s2 is not None:
+        if aralik_gun_uyumlu(g1, d["aralik"], g2, s2, tol=tol_saat) and saat_aralikta_mi(s2, d["aralik"], tol=tol_saat):
+            return True
+    gun_uygun = (g1 is None or g2 is None or gun_esit(g1, g2) or gun_kapsar(g1, g2))
     if not gun_uygun:
         return False
-    # Durum saat aralığı veriyorsa: 21:00-23:00 arası -> 22:15
-    if d.get("aralik") and s2 is not None:
-        if d["aralik"][0] - 1e-6 <= s2 <= d["aralik"][1] + 1e-6:
-            return True
     # "23:00'ten itibaren / beri / sonra" sürekliliği: s2 >= s1
     if d.get("itibaren") and s1 is not None and s2 is not None:
         if s2 >= s1 - 1e-6:
@@ -119,9 +148,9 @@ def _zaman_uyumlu(d, g):
     if d.get("butun"):
         if d1 is None or d2 is None or d1 == d2 or (s2 is not None and saat_dilimle_uyumlu(s2, d1)):
             return True
-    # Birinde gün var ötekinde gün yok ama saatler yakın (<= 15 dk)
+    # Birinde gün var ötekinde gün yok ama saatler tolerans içinde (<= 15 dk, yaklaşıkta <= 30 dk)
     if (g1 is None or g2 is None) and s1 is not None and s2 is not None:
-        if abs(s1 - s2) <= (15.0 / 60.0) + 1e-6:
+        if abs(s1 - s2) <= tol_saat + 1e-6:
             return True
     return False
 
@@ -144,6 +173,7 @@ def mantik_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
         cumle_kucuk = kucult(s["cumle"])
         cumle_itibaren = bool(_SUREKLILIK_ITIBAREN.search(cumle_kucuk))
         cumle_butun = bool(_BUTUN_SURE_MANTIK.search(cumle_kucuk))
+        cumle_yaklasik = bool(_YAKLASIK_SAAT.search(cumle_kucuk))
         for yan_no, parca in enumerate(_yan_parcalar(s["cumle"])):
             pk = kucult(parca)
             zb = zaman_bul(parca)
@@ -152,6 +182,7 @@ def mantik_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
             parca_aralik = zb.get("aralik") or cumle_aralik
             parca_itibaren = bool(_SUREKLILIK_ITIBAREN.search(pk)) or cumle_itibaren
             parca_butun = bool(_BUTUN_SURE_MANTIK.search(pk)) or cumle_butun
+            parca_yaklasik = bool(_YAKLASIK_SAAT.search(pk)) or cumle_yaklasik
 
             # 1) Sayısal koşullar
             for sk in taban.get("sayisal_kosullar", []):
@@ -169,7 +200,7 @@ def mantik_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                                 "kosul": kosul, "deger": deger,
                                 "gerekce": sk["gerekce"].format(deger=m.group(1)),
                                 "zaman": z, "aralik": parca_aralik,
-                                "itibaren": parca_itibaren, "butun": parca_butun,
+                                "itibaren": parca_itibaren, "butun": parca_butun, "yaklasik": parca_yaklasik,
                                 "sira": s["sira"], "yan": yan_no, "cumle": s["cumle"],
                             })
 
@@ -186,7 +217,7 @@ def mantik_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                         kayit["durumlar"].append({
                             "kosul": kosul, "deger": deger, "gerekce": d["gerekce"],
                             "zaman": z, "aralik": parca_aralik,
-                            "itibaren": parca_itibaren, "butun": parca_butun,
+                            "itibaren": parca_itibaren, "butun": parca_butun, "yaklasik": parca_yaklasik,
                             "sira": s["sira"], "yan": yan_no, "cumle": s["cumle"],
                         })
 
@@ -201,7 +232,7 @@ def mantik_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                         kayit["gereksinimler"].append({
                             "kosul": g["kosul"], "beklenen": g["beklenen"],
                             "eylem": eylem, "aciklama": g["aciklama"],
-                            "zaman": z, "sira": s["sira"], "yan": yan_no, "cumle": s["cumle"],
+                            "zaman": z, "yaklasik": parca_yaklasik, "sira": s["sira"], "yan": yan_no, "cumle": s["cumle"],
                         })
                         break
 
@@ -210,6 +241,8 @@ def mantik_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
         for d in kayit["durumlar"]:
             for g in kayit["gereksinimler"]:
                 if d["kosul"] != g["kosul"] or d["deger"] == g["beklenen"]:
+                    continue
+                if not _temas_nesnesi_uyumlu(d, g):
                     continue
                 if not _zaman_uyumlu(d, g):
                     continue
@@ -229,5 +262,116 @@ def mantik_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                     "gerekce": f'ön koşul çelişkisi: "{g["eylem"]}" ({g["aciklama"]}), ancak {d["gerekce"]}',
                     "ifade_a": ifade_a,
                     "ifade_b": ifade_b,
+                })
+    return sonuc
+
+
+def _satir_mantik_cikar(s, taban):
+    """Tek bir konuşma satırından durum ve eylem ön-koşul kayıtlarını çıkarır."""
+    durumlar, gereksinimler = [], []
+    onceki_zaman = None
+    cumle_zb = zaman_bul(s["cumle"])
+    cumle_aralik = cumle_zb.get("aralik")
+    cumle_kucuk = kucult(s["cumle"])
+    cumle_itibaren = bool(_SUREKLILIK_ITIBAREN.search(cumle_kucuk))
+    cumle_butun = bool(_BUTUN_SURE_MANTIK.search(cumle_kucuk))
+    cumle_yaklasik = bool(_YAKLASIK_SAAT.search(cumle_kucuk))
+    for yan_no, parca in enumerate(_yan_parcalar(s["cumle"])):
+        pk = kucult(parca)
+        zb = zaman_bul(parca)
+        z = zaman_anahtari(zb) or onceki_zaman
+        onceki_zaman = z
+        parca_aralik = zb.get("aralik") or cumle_aralik
+        parca_itibaren = bool(_SUREKLILIK_ITIBAREN.search(pk)) or cumle_itibaren
+        parca_butun = bool(_BUTUN_SURE_MANTIK.search(pk)) or cumle_butun
+        parca_yaklasik = bool(_YAKLASIK_SAAT.search(pk)) or cumle_yaklasik
+
+        for d in taban.get("durumlar", []):
+            esl = None
+            for ifade in d["ifade"]:
+                m_dur = _metin_bul(pk, ifade)
+                if m_dur and not _durum_olumsuzlanmis_mi(pk, m_dur.end()):
+                    esl = m_dur
+                    break
+            if esl:
+                for kosul, deger in d["etki"].items():
+                    durumlar.append({
+                        "kosul": kosul, "deger": deger, "gerekce": d["gerekce"],
+                        "zaman": z, "aralik": parca_aralik,
+                        "itibaren": parca_itibaren, "butun": parca_butun, "yaklasik": parca_yaklasik,
+                        "sira": s["sira"], "yan": yan_no, "cumle": s["cumle"],
+                        "konusmaci": s.get("konusmaci") or s.get("kisi_adi", ""),
+                    })
+
+        for g in taban.get("gereksinimler", []):
+            eylem_haric = g.get("eylem_haric", {})
+            for eylem in g["eylemler"]:
+                haric_list = eylem_haric.get(eylem, [])
+                if haric_list and any(_metin_eslesir(pk, h) for h in haric_list):
+                    continue
+                if _metin_eslesir(pk, eylem) and not _parca_olumsuz_mu(pk, eylem):
+                    gereksinimler.append({
+                        "kosul": g["kosul"], "beklenen": g["beklenen"],
+                        "eylem": eylem, "aciklama": g["aciklama"],
+                        "zaman": z, "yaklasik": parca_yaklasik, "sira": s["sira"], "yan": yan_no, "cumle": s["cumle"],
+                        "konusmaci": s.get("konusmaci") or s.get("kisi_adi", ""),
+                    })
+                    break
+    return durumlar, gereksinimler
+
+
+def capraz_mantik_celiskileri_bul(
+    delil_satirlar,
+    ifade_satirlar,
+    taban=None,
+    izinli_kosullar=None,
+    tur_ad="delil_ifade_mantik",
+    gerekce_onek="delil-ifade ön koşul çelişkisi",
+):
+    """Maddi delil satırları (HTS, Kamera, Kriminal vb.) ile şüpheli beyanları veya farklı tanıklar
+    arasındaki ön-koşul çelişkilerini bulur.
+    Örn: Şüpheli 'telefonum kapalıydı' <-> HTS 'sesli arama yapıldığı görüldü'."""
+    taban = taban if taban is not None else bilgi_tabani_yukle()
+    d_durum, d_gerek = [], []
+    for ds in delil_satirlar:
+        du, ge = _satir_mantik_cikar(ds, taban)
+        d_durum.extend(du)
+        d_gerek.extend(ge)
+    i_durum, i_gerek = [], []
+    for fs in ifade_satirlar:
+        du, ge = _satir_mantik_cikar(fs, taban)
+        i_durum.extend(du)
+        i_gerek.extend(ge)
+
+    sonuc, gorulen = [], set()
+    for durumlar, gereksinimler in ((i_durum, d_gerek), (d_durum, i_gerek)):
+        for d in durumlar:
+            if izinli_kosullar is not None and d["kosul"] not in izinli_kosullar:
+                continue
+            for g in gereksinimler:
+                if d["kosul"] != g["kosul"] or d["deger"] == g["beklenen"]:
+                    continue
+                if konusmaci_anahtari(d["konusmaci"]) == konusmaci_anahtari(g["konusmaci"]):
+                    continue
+                if not _temas_nesnesi_uyumlu(d, g):
+                    continue
+                if not _zaman_uyumlu(d, g):
+                    continue
+                sira_a, sira_b = (d["sira"], g["sira"]) if d["sira"] <= g["sira"] else (g["sira"], d["sira"])
+                anahtar = (sira_a, sira_b, d["kosul"])
+                if anahtar in gorulen:
+                    continue
+                gorulen.add(anahtar)
+                a = {"sira": d["sira"], "konusmaci": d["konusmaci"], "cumle": d["cumle"]}
+                b = {"sira": g["sira"], "konusmaci": g["konusmaci"], "cumle": g["cumle"]}
+                if a["sira"] > b["sira"]:
+                    a, b = b, a
+                sonuc.append({
+                    "konusmaci": f'{d["konusmaci"]} ↔ {g["konusmaci"]}',
+                    "tur": tur_ad,
+                    "guc": "yüksek",
+                    "gerekce": f'{gerekce_onek}: {g["konusmaci"]} "{g["eylem"]}" ({g["aciklama"]}) belirtirken {d["konusmaci"]} {d["gerekce"]}',
+                    "ifade_a": a,
+                    "ifade_b": b,
                 })
     return sonuc

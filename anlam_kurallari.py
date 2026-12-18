@@ -142,10 +142,12 @@ _ISTEME_TALEP = [
     )),
 ]
 
-# 7. Mesaj atmadım <-> WhatsApp/SMS/DM üzerinden yazdım
+# 7. Mesaj atmadım / iletişim kurmadım <-> WhatsApp/SMS/DM üzerinden yazdım
 _MESAJ_INKAR = re.compile(
     r"\b(?:hiç\s+)?(?:mesaj|sms)\s+(?:atmadım|göndermedim|yazmadım|yollamadım)\b"
-    r"|\b(?:hiç\s+)?yazışmadım\b"
+    r"|\b(?:hiç\s+)?(?:yazışmadım|haberleşmedim)\b"
+    r"|\b(?:hiç\s+)?(?:iletişim|irtibat)\s+kurmadım\b"
+    r"|\b(?:hiç\s+)?(?:iletişime|irtibata)\s+geçmedim\b"
 )
 _MESAJ_GONDERDIM = re.compile(
     r"\b(?:whatsapp|sms|telegram|instagram|messenger|dm)(?:['’]?[a-zçğıöşü]+)?\s+"

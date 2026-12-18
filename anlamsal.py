@@ -22,7 +22,7 @@ import urllib.request
 from celiski import konusmaci_rolu
 from morfoloji import cozumle as fiil_cozumle
 from on_isleme import kelimelere_ayir, kucult
-from zaman import KISIM_GUNLERI, zaman_bul
+from zaman import KISIM_GUNLERI, goreliyi_sabitle, gun_esit, zaman_bul
 
 VARSAYILAN_YEREL_MODEL = "gemma3:4b"
 VARSAYILAN_OLLAMA_URL = "http://127.0.0.1:11434"
@@ -297,6 +297,11 @@ _UYUMLU_EYLEM_CIFTLERI = (
         re.compile(r"\btanı(?:yorum|rım|yordum|yoruz|rız)\b", re.IGNORECASE),
         re.compile(r"\b(?:görüş|konuş|buluş|haberleş|yazış)m(?:üyorum|uyorum|uyoruz|üyoruz|edim|adım|edik|adık)\b", re.IGNORECASE),
     ),
+    # Farklı finansal mecra/varlık: evde/yanında nakit tutmama <-> bankada vadeli/vadesiz/mevduat hesabı olması
+    (
+        re.compile(r"\b(?:evde|evimde|yanımda|cebimde|üzerimde)\b.{0,35}\bnakit\b.{0,25}\b(?:tutmam|tutmu\w*|bulundurmam|bulundurmu\w*|taşımam|taşımu\w*|yok\w*)\b", re.IGNORECASE),
+        re.compile(r"\b(?:bankada|vadeli|vadesiz|mevduat|yatırım)\b.{0,30}\bhesa[bp]\w*\b", re.IGNORECASE),
+    ),
 )
 
 _DISLAYICI_DURUM_RE = re.compile(
@@ -326,6 +331,15 @@ _GELECEK_IPUCU_RE = re.compile(r"\b(?:yarın|gelecek\s+(?:hafta|ay|yıl)|[a-zç�
 _GECMIS_IPUCU_RE = re.compile(r"\b(?:dün|dünkü|geçen|önceki|evvelsi)\b", re.IGNORECASE)
 _BU_DILIM_RE = re.compile(r"\bbu\s+(?:sabah|öğlen|öğle|akşam|gece)\b", re.IGNORECASE)
 _DOGRUDAN_ALINTI_RE = re.compile(r'["“”\'‘’][^"“”\'‘’]{2,}["“”\'‘’]\s*(?:dedi|demiş|söyledi|söylemiş|diye)\b', re.IGNORECASE)
+_DOLAYLI_AKTARMA_NLI_RE = re.compile(
+    r"\b[a-zçğıöşü]{3,}(?:[dt][ıiuü][gğ]|[ae]c[ae][gğ])(?:ım|im|um|üm|ın|in|un|ün|ı|i|u|ü|ımız|imiz|ınız|iniz|ları|leri)(?:n?[ıiuü])?\s+"
+    r"(?:.{0,35}\s+)?(?:raporla(?:dı|mış|yor)|iddia\s+et(?:ti|miş|mekte)|iddia\s+ediyor|"
+    r"öne\s+sür(?:dü|müş|üyor)|ileri\s+sür(?:dü|müş|üyor)|"
+    r"söyle(?:di|miş|yor)|yaz(?:dı|mış|ıyor)|belirt(?:ti|miş|iyor)|bildir(?:di|miş|iyor)|"
+    r"ifade\s+et(?:ti|miş)|aktar(?:dı|mış|ıyor)|kaydet(?:ti|miş)|anlat(?:tı|mış|ıyor)|"
+    r"dedi|demiş|diyor)(?:lar|ler)?\b",
+    re.IGNORECASE,
+)
 
 _DURAK_KELIMELER = frozenset({
     "ben", "sen", "o", "biz", "siz", "onlar", "beni", "seni", "onu", "bana", "sana", "ona",
@@ -348,12 +362,12 @@ def _ana_fiil_bul(cumle):
     return None, -1, kelimeler
 
 
-def _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b):
+def _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b, ifade_tarihi_a=None, ifade_tarihi_b=None):
     """İki cümlenin kesinlikle örtüşmeyen farklı zaman dilimlerinden bahsedip bahsetmediğini denetler.
 
     Evrensel/kapsayıcı zaman belirteci ('hiç', 'asla', 'bütün gün', 'henüz' vb.) varsa False döner;
     ancak 'eskiden ↔ artık' alışkanlık değişimi ve 'gelecek planı ↔ geçmiş/henüz değil' çiftleri
-    ayrı kurallarla güvenli biçimde elenir.
+    ayrı kurallarla güvenli biçimde elenir. ifade_tarihi verilirse göreli günler takvim gününe sabitlenir.
     """
     ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
     # 1. Geçmiş alışkanlık vs şimdiki durum ("eskiden içerdim" + "artık içmiyorum")
@@ -382,11 +396,17 @@ def _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b):
         ga = ("göreli", 0)
     if gb is None and _BU_DILIM_RE.search(kb):
         gb = ("göreli", 0)
+    if ga is not None and ifade_tarihi_a:
+        ga = goreliyi_sabitle((ga, None, None), ifade_tarihi_a)[0]
+    if gb is not None and ifade_tarihi_b:
+        gb = goreliyi_sabitle((gb, None, None), ifade_tarihi_b)[0]
 
     if ga and gb and not tum_gecmis:
         if ga[0] == gb[0] and ga[1] != gb[1]:
             if ga[0] in ("göreli", "hafta", "ay", "yıl", "gün adı", "takvim", "tarih"):
                 return True
+        if {ga[0], gb[0]} == {"takvim", "tarih"} and not gun_esit(ga, gb):
+            return True
         # "dün/bugün" vs "geçen hafta/ay/yıl"
         if {ga[0], gb[0]} <= {"göreli", "hafta", "ay", "yıl"} and ga[0] != gb[0]:
             gecen_var = (ga[0] in ("hafta", "ay", "yıl") and ga[1] < 0) or (gb[0] in ("hafta", "ay", "yıl") and gb[1] < 0)
@@ -473,7 +493,7 @@ def _aliskanlik_vs_istisna_mi(cumle_a, cumle_b):
     return _kontrol(ka, kb) or _kontrol(kb, ka)
 
 
-def _baglam_yetersiz_mi(cumle_a, cumle_b):
+def _baglam_yetersiz_mi(cumle_a, cumle_b, ifade_tarihi_a=None, ifade_tarihi_b=None):
     """Tahmin/belirsizlik, belirsiz 'O' zamiri öznesi veya olumlu-geniş/olumsuz-dar zaman çiftini eler."""
     ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
     if _TAHMIN_BELIRSIZ_RE.search(ka) or _TAHMIN_BELIRSIZ_RE.search(kb):
@@ -493,7 +513,12 @@ def _baglam_yetersiz_mi(cumle_a, cumle_b):
         # Olumlu geniş zaman + olumsuz dar zaman ("Dün Mert'le görüştüm" / "Dün akşam Mert'le görüşmedim")
         if fa["anahtar"] == fb["anahtar"] and fa["olumlu"] != fb["olumlu"]:
             za, zb = zaman_bul(cumle_a or ""), zaman_bul(cumle_b or "")
-            if za.get("gun") and za.get("gun") == zb.get("gun"):
+            ga, gb = za.get("gun"), zb.get("gun")
+            if ga is not None and ifade_tarihi_a:
+                ga = goreliyi_sabitle((ga, None, None), ifade_tarihi_a)[0]
+            if gb is not None and ifade_tarihi_b:
+                gb = goreliyi_sabitle((gb, None, None), ifade_tarihi_b)[0]
+            if ga and gun_esit(ga, gb):
                 ol_z, om_z, om_k = (za, zb, kb) if fa["olumlu"] else (zb, za, ka)
                 if (
                     ol_z.get("dilim") is None
@@ -555,13 +580,15 @@ def _ilgisiz_farkli_ozne_cifti_mi(cumle_a, cumle_b):
     return bool(icerik_a and icerik_b and icerik_a.isdisjoint(icerik_b))
 
 
-def _deterministik_elensin_mi(cumle_a, cumle_b, farkli_konusmaci=False):
+def _deterministik_elensin_mi(cumle_a, cumle_b, farkli_konusmaci=False, ifade_tarihi_a=None, ifade_tarihi_b=None):
     """Soru, alıntı, ayrık zaman, farklı özne/nesne, parça-bütün, alışkanlık-istisna, plan-vazgeçme, uyumlu eylem, ilgisiz çift ve bağlam yetersizliğini eler."""
     if (cumle_a or "").rstrip().endswith("?") or (cumle_b or "").rstrip().endswith("?"):
         return True
     if _DOGRUDAN_ALINTI_RE.search(cumle_a or "") or _DOGRUDAN_ALINTI_RE.search(cumle_b or ""):
         return True
-    if _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b):
+    if _DOLAYLI_AKTARMA_NLI_RE.search(kucult(cumle_a or "")) or _DOLAYLI_AKTARMA_NLI_RE.search(kucult(cumle_b or "")):
+        return True
+    if _zamanlar_kesin_ayrik_mi(cumle_a, cumle_b, ifade_tarihi_a=ifade_tarihi_a, ifade_tarihi_b=ifade_tarihi_b):
         return True
     if not farkli_konusmaci:
         if _ayni_fiil_farkli_ozne_veya_nesne_mi(cumle_a, cumle_b):
@@ -576,9 +603,20 @@ def _deterministik_elensin_mi(cumle_a, cumle_b, farkli_konusmaci=False):
             return True
         if _ilgisiz_farkli_ozne_cifti_mi(cumle_a, cumle_b):
             return True
-        if _baglam_yetersiz_mi(cumle_a, cumle_b):
+        if _baglam_yetersiz_mi(cumle_a, cumle_b, ifade_tarihi_a=ifade_tarihi_a, ifade_tarihi_b=ifade_tarihi_b):
             return True
     return False
+
+
+_OZEL_ISIM_NESNE_RE = re.compile(
+    r"\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})['’](?:y?[ıiuü]|y?[ae]|l[ae]|n?[ıiuü]n)\b"
+)
+_GENEL_KISI_RE = re.compile(r"\b(?:kimse\w*|herkes\w*|hiçbir\s+kişi\w*)\b", re.IGNORECASE)
+
+
+def _ozel_isim_nesneleri(cumle):
+    """Cümledeki yer/yön (lokatif/ablatif) olmayan kesme işaretli özel ad köklerini çıkarır (ör. Ahmet'i -> ahmet)."""
+    return {kucult(m.group(1)) for m in _OZEL_ISIM_NESNE_RE.finditer(cumle or "")}
 
 
 def _ayni_fiil_farkli_ozne_veya_nesne_mi(cumle_a, cumle_b):
@@ -593,8 +631,12 @@ def _ayni_fiil_farkli_ozne_veya_nesne_mi(cumle_a, cumle_b):
     kisi_a, kisi_b = fa.get("kisi", ""), fb.get("kisi", "")
     if (kisi_a.startswith("1") and kisi_b.startswith("3")) or (kisi_b.startswith("1") and kisi_a.startswith("3")):
         return True
-    # 2. Aynı kişi, aynı fiil, zıt kutup, evrensel inkâr yok -> içerik/nesne kelimeleri tamamen ayrık mı?
+    # 1b. İki cümlede de ayrık özel isim nesnesi varsa ("Ahmet'i tanıyorum" vs "Mehmet'i hiç tanımıyorum")
     ka, kb = kucult(cumle_a or ""), kucult(cumle_b or "")
+    oz_a, oz_b = _ozel_isim_nesneleri(cumle_a), _ozel_isim_nesneleri(cumle_b)
+    if oz_a and oz_b and oz_a.isdisjoint(oz_b) and not _GENEL_KISI_RE.search(ka) and not _GENEL_KISI_RE.search(kb):
+        return True
+    # 2. Aynı kişi, aynı fiil, zıt kutup, evrensel inkâr yok -> içerik/nesne kelimeleri tamamen ayrık mı?
     if _KAPSAMLI_ZAMAN_RE.search(ka) or _KAPSAMLI_ZAMAN_RE.search(kb):
         return False
     icerik_a = {w[:4] for idx, w in enumerate(kela) if idx != ia and len(w) >= 3 and w not in _DURAK_KELIMELER}
@@ -1044,7 +1086,13 @@ def _gecerli_sonuca_cevir(veri, konusma, min_guc="orta", capraz_dahil=True):
         gerekce = str(t.get("gerekce") or "").strip()
         if not gerekce:
             continue
-        if _deterministik_elensin_mi(ifade_a["cumle"], ifade_b["cumle"], farkli_konusmaci=farkli_konusmaci):
+        if _deterministik_elensin_mi(
+            ifade_a["cumle"],
+            ifade_b["cumle"],
+            farkli_konusmaci=farkli_konusmaci,
+            ifade_tarihi_a=ifade_a.get("ifade_tarihi"),
+            ifade_tarihi_b=ifade_b.get("ifade_tarihi"),
+        ):
             continue
         anahtar = (sa, sb, gerekce.lower())
         if anahtar in gorulen_kayitlar:
@@ -1242,7 +1290,13 @@ def anlamsal_analiz(
     ):
         ia, ib = parcalar[0][0], parcalar[0][1]
         tutarsizliklar = []
-        if not _deterministik_elensin_mi(ia["cumle"], ib["cumle"], farkli_konusmaci=False):
+        if not _deterministik_elensin_mi(
+            ia["cumle"],
+            ib["cumle"],
+            farkli_konusmaci=False,
+            ifade_tarihi_a=ia.get("ifade_tarihi"),
+            ifade_tarihi_b=ib.get("ifade_tarihi"),
+        ):
             sorgu = (
                 f"İfade A (#{ia['sira']} [{ia['konusmaci']}]): {ia['cumle']}\n"
                 f"İfade B (#{ib['sira']} [{ib['konusmaci']}]): {ib['cumle']}\n\n"

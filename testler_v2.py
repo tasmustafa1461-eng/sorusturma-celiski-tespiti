@@ -1297,5 +1297,283 @@ class TestTurkceDilIncelikleriV206(unittest.TestCase):
         self.assertEqual(m2, "Toplam 10 YIL 2025 sonuna kadar geçerlidir.")
 
 
+class TestStresTestiDuzeltmeleri(unittest.TestCase):
+    """Farklı ifade yapıları stres testinde ortaya çıkan hata ve kör nokta düzeltmeleri."""
+
+    def test_01_zaman_damgali_satir_ve_saatli_devam_satiri(self):
+        metin = (
+            "[14:20] Şüpheli: Dün hiç evden çıkmadım.\n"
+            "[14:21] Şüpheli: Dün akşam bankaya gittim.\n"
+            "1. Tanık (Ayşe): Şüpheliyi bankada gördüm."
+        )
+        sonuc = boru_hatti.analiz_et(metin)
+        self.assertEqual([c["konusmaci"] for c in sonuc["cumleler"]], ["Şüpheli", "Şüpheli", "1. Tanık (Ayşe)"])
+        self.assertGreaterEqual(len(sonuc["kendi_ici"]), 1)
+
+        metin2 = (
+            "Şüpheli: Dün evdeydim, hiç dışarı çıkmadım.\n"
+            "Saat 21:30'da markete gittim."
+        )
+        sonuc2 = boru_hatti.analiz_et(metin2)
+        self.assertEqual([c["konusmaci"] for c in sonuc2["cumleler"]], ["Şüpheli", "Şüpheli"])
+
+    def test_02_nli_kalkan_farkli_ozel_isim_nesnesi(self):
+        import anlamsal
+        self.assertTrue(
+            anlamsal._deterministik_elensin_mi(
+                "Ahmet'i çok iyi tanıyorum, çocukluk arkadaşım.",
+                "Mehmet'i hayatımda hiç görmedim, tanımıyorum.",
+            )
+        )
+        # Aynı kişi adı olduğunda elenmemeli
+        self.assertFalse(
+            anlamsal._deterministik_elensin_mi(
+                "Ahmet'i çok iyi tanıyorum, çocukluk arkadaşım.",
+                "Ahmet'i hayatımda hiç görmedim, tanımıyorum.",
+            )
+        )
+
+    def test_03_risk_kurumsal_it_anydesk_fp_yok(self):
+        import risk
+        puan, bulunan = risk.cumleyi_tara(
+            "İş yerindeki bilgisayarım donunca şirketin bilgi işlem ekibi AnyDesk ile bağlanıp sorunu çözdü."
+        )
+        self.assertEqual(puan, 0)
+        self.assertEqual(bulunan, [])
+        # Saldırganın AnyDesk istemesi hâlâ yakalanmalı
+        puan_tp, _ = risk.cumleyi_tara("Hesabınızı korumak için telefona AnyDesk indirip kodu söyleyin.")
+        self.assertGreaterEqual(puan_tp, 3)
+
+    def test_04_para_tutari_odeme_fiili_yaziyla_rakamla(self):
+        sonuc = boru_hatti.analiz_et(
+            "Şüpheli: Mağdura sadece beş bin lira borç verdim.\n"
+            "Şüpheli: Mağdura 50.000 TL ödedim."
+        )
+        self.assertGreaterEqual(len(sonuc["kendi_ici"]), 1)
+
+    def test_05_ucak_modu_ve_hts_delil_mantik(self):
+        s1 = boru_hatti.analiz_et(
+            "Şüpheli: Olay anında telefonum uçak modundaydı, hiç kimseyle konuşmadım.\n"
+            "Şüpheli: Saat 22:15'te kardeşimi arayıp eve geç kalacağımı söyledim."
+        )
+        self.assertGreaterEqual(len(s1["kendi_ici"]), 1)
+
+        s2 = boru_hatti.analiz_et(
+            "Şüpheli: Olay günü saat 19:00'dan sabaha kadar telefonum tamamen kapalıydı.\n"
+            "HTS: Şüphelinin hattından saat 21:40'ta 4 dakikalık sesli arama yapıldığı görüldü."
+        )
+        self.assertGreaterEqual(len(s2["delil_ifade"]), 1)
+
+    def test_06_capraz_maske_yuzu_tamamen_acik(self):
+        s = boru_hatti.analiz_et(
+            "Tanık 1: Saldırganlar üç kişiydi, yüzlerinde siyah maske vardı ve kırmızı arabayla kaçtılar.\n"
+            "Tanık 2: Tek bir kişi vardı, yüzü tamamen açıktı ve beyaz motosikletle uzaklaştı."
+        )
+        gerekceler = " ".join(c.get("gerekce", "") for c in s["capraz"])
+        self.assertEqual(len(s["capraz"]), 4)
+        self.assertIn("maske", gerekceler)
+
+    def test_07_musteki_supheli_borc_varligi(self):
+        s = boru_hatti.analiz_et(
+            "Müşteki: Şüpheli ile iki yıldır iş ortağıyız, bana 100.000 TL borcu var.\n"
+            "Şüpheli: Müştekiyi hayatımda ilk defa karakolda gördüm, hiçbir borcum yok."
+        )
+        self.assertGreaterEqual(len(s["tanik_supheli"]), 1)
+
+
+class TestV206HataGiderme(unittest.TestCase):
+    """Gerçek kod hataları (gece yarısı aralığı, sabaha kadar, tarih normalizasyonu, çoklu oturum NLI),
+    yeni yanlış alarmlar (N1, N3, M4, M2) ve yeni kaçırmalar (R3, HTS, X2, X4, T3, T5, T7) regresyon testleri."""
+
+    # --- 1. Gerçek Kod Hataları ---
+
+    def test_01_gece_yarisini_gecen_saat_araligi_t4(self):
+        s = boru_hatti.analiz_et(
+            "Şüpheli: Gece saat 23:30'dan 02:00'ye kadar evde uyuyordum.\n"
+            "Şüpheli: Saat 00:45'te benzinlikten yakıt aldım.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s["kendi_ici"]), 1)
+
+    def test_02_sabaha_kadar_acik_bitisli_aralik_tutanak(self):
+        metin = (
+            "Şüpheli: 12 Mart gecesi saat 21:00'den sabaha kadar evdeydim, hiç dışarı çıkmadım.\n"
+            "Kamera: 12 Mart saat 22:15'te şüphelinin kırmızı aracı sokaktan geçerken tespit edildi.\n"
+            "Şüpheli: Pardon, 12 Mart akşamı saat 22:15'te markete gitmiştim."
+        )
+        s = boru_hatti.analiz_et(metin, maskele_acik=False)
+        self.assertGreaterEqual(len(s["delil_ifade"]), 1)
+        self.assertGreaterEqual(len(s["kendi_ici"]), 1)
+
+    def test_03_farkli_tarih_yazimlari_esitligi_t2(self):
+        s = boru_hatti.analiz_et(
+            "Şüpheli: 14.03.2026 tarihinde İstanbul'dan hiç ayrılmadım.\n"
+            "Şüpheli: 14 Mart 2026 günü Ankara'da toplantıya katıldım.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s["kendi_ici"]), 1)
+
+    def test_04_coklu_oturum_ifade_tarihi_nli_kalkani_n7(self):
+        import nli_katmani
+        kon = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Dün evdeydim.", "ifade_tarihi": "2026-03-10"},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün akşam bankaya gittim.", "ifade_tarihi": "2026-03-15"},
+        ]
+        sahte_puanlayici = lambda a, b: {"contradiction": 0.95, "entailment": 0.02, "neutral": 0.03}
+        sonuc = nli_katmani.nli_analiz(kon, puanlayici=sahte_puanlayici)
+        self.assertEqual(sonuc["tutarsizliklar"], [])
+
+    # --- 2. Yanlış Alarmlar (FP) ---
+
+    def test_05_nli_nakit_vs_banka_vadeli_hesap_n1(self):
+        import anlamsal
+        self.assertTrue(
+            anlamsal._deterministik_elensin_mi(
+                "Evde hiç nakit para tutmam.",
+                "Bankada vadeli hesabım var.",
+            )
+        )
+
+    def test_06_nli_tirnaksiz_dolayli_aktarma_n3(self):
+        import anlamsal
+        self.assertTrue(
+            anlamsal._deterministik_elensin_mi(
+                "Müdür benim toplantıya gelmediğimi raporlamış.",
+                "Ben toplantıya katıldım.",
+            )
+        )
+
+    def test_07_risk_anne_kira_gonderimi_fp_yok_m4(self):
+        import risk
+        puan, bulunan = risk.cumleyi_tara(
+            "Oğlum kirayı ödemen için hesabına 15.000 TL gönderdim, güle güle harca."
+        )
+        self.assertEqual(puan, 0)
+        self.assertEqual(bulunan, [])
+
+    def test_08_risk_avukat_icra_itiraz_dilekcesi_fp_yok_m2(self):
+        import risk
+        puan, bulunan = risk.cumleyi_tara(
+            "İcra dosyanız için yarın adliyeye gidip itiraz dilekçesi vereceğiz, panik yapmayın."
+        )
+        self.assertEqual(puan, 0)
+        self.assertEqual(bulunan, [])
+
+    # --- 3. Yeni Kaçırmalar (FN) ---
+
+    def test_09_risk_sahte_kredi_iptali_yonlendirme_r3(self):
+        import risk
+        puan, _ = risk.cumleyi_tara(
+            "Adınıza izinsiz 150.000 TL kredi başvurusu yapılmış, iptal etmek için mobil bankacılığa girip yönlendirmelerimi uygulayın."
+        )
+        self.assertGreaterEqual(puan, 5)
+
+    def test_10_hts_telefon_yaklasik_saat_toleransi(self):
+        s = boru_hatti.analiz_et(
+            "Şüpheli: Saat 22:00 civarı telefonum tamamen kapalıydı.\n"
+            "HTS: 12 Mart saat 22:20'de 3 dakikalık sesli arama yapıldığı tespit edildi.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s["delil_ifade"]), 1)
+
+    def test_11_kriminal_parmak_izi_vs_hic_dokunmadim_x2(self):
+        s = boru_hatti.analiz_et(
+            "Kriminal: Bıçak üzerinde şüphelinin parmak izi tespit edildi.\n"
+            "Şüpheli: O bıçağa hayatımda hiç dokunmadım.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s["delil_ifade"]), 1)
+
+        # Farklı nesne (bıçak vs kapı) -> yanlış alarm olmamalı
+        s_fp = boru_hatti.analiz_et(
+            "Kriminal: Bıçak üzerinde şüphelinin parmak izi tespit edildi.\n"
+            "Şüpheli: Kapıya hayatımda hiç dokunmadım.",
+            maskele_acik=False,
+        )
+        self.assertEqual(s_fp["delil_ifade"], [])
+
+    def test_12_taniklar_arasi_gorus_karanlik_x4(self):
+        s = boru_hatti.analiz_et(
+            "Tanık 1: Sokak lambaları yanıyordu, yüzünü net gördüm.\n"
+            "Tanık 2: Sokak zifiri karanlıktı, hiçbir şey görünmüyordu.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s["capraz"]), 1)
+
+    def test_13_saf_python_t3_t5_t7(self):
+        # T3: iletişim kurmadım <-> WhatsApp'tan mesaj attım
+        s3 = boru_hatti.analiz_et(
+            "Şüpheli: Onunla hiç iletişim kurmadım.\n"
+            "Şüpheli: WhatsApp'tan mesaj attım.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s3["kendi_ici"]), 1)
+
+        # T5: 500 metre uzaktaydım <-> 1 metre mesafedeydim
+        s5 = boru_hatti.analiz_et(
+            "Şüpheli: Olay yerine 500 metre uzaktaydım.\n"
+            "Şüpheli: Şüpheliye 1 metre mesafedeydim.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s5["kendi_ici"]), 1)
+
+        # T7: bıçak çekmedim <-> çakıyı çıkarıp üzerine yürüdüm
+        s7 = boru_hatti.analiz_et(
+            "Şüpheli: Ben kimseye bıçak çekmedim.\n"
+            "Şüpheli: Çakıyı çıkarıp üzerine yürüdüm.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s7["kendi_ici"]), 1)
+
+    def test_14_gece_yarisi_ertesi_gun_gecisi(self):
+        # 12 Mart 23:30-02:00 aralığı <-> 13 Mart 00:45 ertesi gün eşleşmeli
+        s = boru_hatti.analiz_et(
+            "Şüpheli: 12 Mart gecesi saat 23:30'dan 02:00'ye kadar evde uyuyordum.\n"
+            "Şüpheli: 13 Mart saat 00:45'te benzinlikten yakıt aldım.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s["kendi_ici"]), 1)
+
+        # 14 Mart 00:45 (2 gün sonra) -> yanlış alarm olmamalı
+        s_fp = boru_hatti.analiz_et(
+            "Şüpheli: 12 Mart gecesi saat 23:30'dan 02:00'ye kadar evde uyuyordum.\n"
+            "Şüpheli: 14 Mart saat 00:45'te benzinlikten yakıt aldım.",
+            maskele_acik=False,
+        )
+        self.assertEqual(s_fp["kendi_ici"], [])
+
+    def test_15_konusma_dili_dakika_ve_yeni_mekanlar(self):
+        import zaman
+        z1 = zaman.zaman_bul("Saat dokuzu yirmi geçe adliyedeydim.")
+        self.assertAlmostEqual(z1["saat"], 9.0 + 20.0 / 60.0)
+        z2 = zaman.zaman_bul("Saat ona beş kala noterdeydim.")
+        self.assertAlmostEqual(z2["saat"], 9.0 + 55.0 / 60.0)
+
+        s = boru_hatti.analiz_et(
+            "Şüpheli: Dün saat 10:00'da adliyedeydim.\n"
+            "Şüpheli: Dün saat 10:00'da karakoldaydım.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s["kendi_ici"]), 1)
+
+    def test_16_risk_avukat_haciz_fp_ve_yeni_dolandiricilik_fn(self):
+        import risk
+        p_fp, b_fp = risk.cumleyi_tara(
+            "Haciz ihbarnamesine yarın adliyede itiraz dilekçesi vereceğiz, panik yapmayın."
+        )
+        self.assertEqual(p_fp, 0)
+        self.assertEqual(b_fp, [])
+
+        p_kargo, _ = risk.cumleyi_tara(
+            "Kargo teslimat adresinizi güncellemek için bağlantıya tıklayıp kart bilgilerinizi doğrulayın."
+        )
+        self.assertGreaterEqual(p_kargo, 3)
+
+        p_yatirim, _ = risk.cumleyi_tara(
+            "Günlük yüksek kazanç için özel uygulamamızı kurup hesabınıza yatırım yapın."
+        )
+        self.assertGreaterEqual(p_yatirim, 3)
+
+
 if __name__ == "__main__":
     unittest.main()

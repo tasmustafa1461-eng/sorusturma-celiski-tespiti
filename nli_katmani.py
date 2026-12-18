@@ -171,6 +171,8 @@ def cift_puanla(
     sadece_yerel=False,
     cihaz=None,
     puanlayici=None,
+    ifade_tarihi_a=None,
+    ifade_tarihi_b=None,
 ):
     """İki cümleyi simetrik NLI cross-encoder + deterministik kalkanlarla 3 sınıfa ayırır.
 
@@ -191,7 +193,12 @@ def cift_puanla(
     esik_yuksek = _esik_dogrula("esik_yuksek", esik_yuksek)
     min_yon_esik = _esik_dogrula("min_yon_esik", min_yon_esik)
     if kalkan_acik:
-        if _baglam_yetersiz_mi(cumle_a, cumle_b):
+        if _baglam_yetersiz_mi(
+            cumle_a,
+            cumle_b,
+            ifade_tarihi_a=ifade_tarihi_a,
+            ifade_tarihi_b=ifade_tarihi_b,
+        ):
             return {
                 "sinif": "belirsiz",
                 "guc": "düşük",
@@ -203,7 +210,13 @@ def cift_puanla(
                 "elendi": True,
                 "neden": "Deterministik kalkan: bağlam yetersiz (tahmin, belirsiz özne veya geniş-dar zaman).",
             }
-        if _deterministik_elensin_mi(cumle_a, cumle_b, farkli_konusmaci=farkli_konusmaci):
+        if _deterministik_elensin_mi(
+            cumle_a,
+            cumle_b,
+            farkli_konusmaci=farkli_konusmaci,
+            ifade_tarihi_a=ifade_tarihi_a,
+            ifade_tarihi_b=ifade_tarihi_b,
+        ):
             return {
                 "sinif": "tutarli",
                 "guc": "düşük",
@@ -313,6 +326,8 @@ def nli_analiz(
             sadece_yerel=sadece_yerel,
             cihaz=cihaz,
             puanlayici=puanlayici,
+            ifade_tarihi_a=ia.get("ifade_tarihi"),
+            ifade_tarihi_b=ib.get("ifade_tarihi"),
         )
         if sonuc["sinif"] != "celiski":
             continue

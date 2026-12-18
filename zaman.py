@@ -27,6 +27,9 @@ _GORELI_SAYI_SOZ = {
     **SAAT_SOZ,
     "onüç": 13, "ondört": 14, "onbeş": 15, "yirmi": 20, "otuz": 30,
 }
+_DAKIKA_SOZ = {
+    "beş": 5, "on": 10, "onbeş": 15, "yirmi": 20, "yirmibeş": 25, "otuz": 30,
+}
 BIRIMLER = {"hafta", "ay", "yıl", "sene"}
 BIRIM_GUN = {"hafta": 7, "ay": 30, "yıl": 365}
 # v0.1.3. "hafta sonu", "hafta içi" ve haftası belli gün ("geçen hafta salı")
@@ -59,6 +62,22 @@ _SAAT_TDK_NOKTA_RE = re.compile(
 )
 _SAAT_ARALIK_KONTROL_RE = re.compile(
     r"\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:-|–|ile)\s*(\d{1,2})(?:[:.](\d{2}))?\b"
+)
+_SAAT_ARALIK_KADAR_RE = re.compile(
+    r"(?<!\d\.)\b(\d{1,2})(?:[:.](\d{2}))?(?:['’]?(?:dan|den|tan|ten))\s+"
+    r"(\d{1,2})(?:[:.](\d{2}))?(?:['’]?(?:a|e|ya|ye))?\s+kadar\b(?!\.\d)"
+)
+_SAAT_ARALIK_DILIM_BITIS = {
+    "sabaha": 6.0,
+    "öğlene": 12.0,
+    "öğleye": 12.0,
+    "akşama": 19.0,
+    "geceye": 23.0,
+    "gece yarısına": 24.0,
+}
+_SAAT_ARALIK_DILIM_RE = re.compile(
+    r"(?<!\d\.)\b(\d{1,2})(?:[:.](\d{2}))?(?:['’]?(?:dan|den|tan|ten))\s+"
+    r"(sabaha|öğlene|öğleye|akşama|gece\s+yarısına|geceye)\s+kadar\b"
 )
 
 _DILIM_ARALIK = {
@@ -99,16 +118,91 @@ def saat_dilimle_uyumlu(saat, dilim_adi):
     return aralik[0] <= saat <= aralik[1]
 
 
+def saat_aralikta_mi(saat, aralik, tol=0.0):
+    """24 saatlik bir saatin aralik=(s1, s2) içinde olup olmadığını kontrol eder.
+    Gece yarısını geçen aralıkları (s1 > s2, örn. 23:30-02:00 veya 21:00-06:00) destekler."""
+    if saat is None or not aralik:
+        return False
+    s1, s2 = aralik
+    eps = 1e-6
+    if s1 <= s2:
+        return (s1 - tol - eps) <= saat <= (s2 + tol + eps)
+    # Gece yarısını geçen aralık: [s1, 24.0] U [0.0, s2]
+    return saat >= (s1 - tol - eps) or saat <= (s2 + tol + eps)
+
+
+def gun_esit(g1, g2):
+    """İki gün anahtarının aynı günü gösterip göstermediğini kontrol eder.
+    ('takvim', (2026, 3, 14)) ile ('tarih', (3, 14)) aynı ay/gün için eşit sayılır."""
+    if g1 == g2:
+        return True
+    if not g1 or not g2:
+        return False
+    (t1, d1), (t2, d2) = g1, g2
+    if t1 == "takvim" and t2 == "tarih":
+        return d1[1] == d2[0] and d1[2] == d2[1]
+    if t2 == "takvim" and t1 == "tarih":
+        return d2[1] == d1[0] and d2[2] == d1[1]
+    return False
+
+
+def ertesi_gun_mu(g1, g2):
+    """g2, g1'in hemen ertesi takvim günü mü (örn. 12 Mart -> 13 Mart, dün -> bugün, cuma -> cumartesi)?"""
+    if not g1 or not g2:
+        return False
+    (t1, d1), (t2, d2) = g1, g2
+    if t1 == "göreli" and t2 == "göreli":
+        return d2 == d1 + 1
+    if t1 == "gün adı" and t2 == "gün adı":
+        return d2 == (d1 + 1) % 7
+    if t1 == "takvim" and t2 == "takvim":
+        try:
+            return (datetime.date(*d2) - datetime.date(*d1)).days == 1
+        except ValueError:
+            return False
+    if t1 == "tarih" and t2 == "tarih":
+        try:
+            return (datetime.date(2024, d2[0], d2[1]) - datetime.date(2024, d1[0], d1[1])).days == 1
+        except ValueError:
+            return False
+    if t1 == "takvim" and t2 == "tarih":
+        try:
+            nxt = datetime.date(*d1) + datetime.timedelta(days=1)
+            return nxt.month == d2[0] and nxt.day == d2[1]
+        except ValueError:
+            return False
+    if t1 == "tarih" and t2 == "takvim":
+        try:
+            prev = datetime.date(*d2) - datetime.timedelta(days=1)
+            return prev.month == d1[0] and prev.day == d1[1]
+        except ValueError:
+            return False
+    return False
+
+
+def aralik_gun_uyumlu(g_aralik, aralik, g_nokta, s_nokta, tol=0.0):
+    """Saat aralığı kapsaması için gün uyumu: gece yarısını geçen aralıklarda (s1 > s2)
+    gece yarısı sonrası saatler (s_nokta <= s2) hem aynı gün hem ertesi gün ile uyumludur."""
+    if g_aralik is None or g_nokta is None:
+        return True
+    if gun_esit(g_aralik, g_nokta) or gun_kapsar(g_aralik, g_nokta):
+        return True
+    if aralik and aralik[0] > aralik[1] and s_nokta is not None:
+        if s_nokta <= aralik[1] + tol + 1e-6 and ertesi_gun_mu(g_aralik, g_nokta):
+            return True
+    return False
+
+
 def zaman_esit(a, b, saat_tolerans_dk=0):
     """İki zaman_anahtari() çıktısının aynı zamanı gösterip göstermediğini kontrol eder.
-    24 saat / 12 saat denkliğini ve öğlen <-> 12:00 denkliğini gözetir.
+    24 saat / 12 saat denkliğini, takvim/tarih denkliğini ve öğlen <-> 12:00 denkliğini gözetir.
     saat_tolerans_dk > 0 ise iki saat arasındaki fark bu dakika sınırının içindeyse eşit sayılır."""
     if a == b:
         return True
     if a is None or b is None:
         return False
     (g1, d1, s1), (g2, d2, s2) = a, b
-    if g1 != g2:
+    if not gun_esit(g1, g2):
         return False
     if s1 is not None and s2 is not None:
         tol = (saat_tolerans_dk / 60.0) if saat_tolerans_dk > 0 else 0.0
@@ -127,26 +221,47 @@ def zaman_esit(a, b, saat_tolerans_dk=0):
     return False
 
 
+def _gecerli_saat_araligi(s1, s2):
+    """Normal (s1 < s2) veya gece yarısını geçen (s1 >= 18.0 ve s2 <= 12.0) aralık geçerlidir."""
+    if not (0.0 <= s1 <= 24.0 and 0.0 <= s2 <= 24.0):
+        return False
+    if s1 < s2:
+        return True
+    return s1 >= 18.0 and s2 <= 12.0
+
+
 def _metinden_saat_araligi_bul(cumle):
-    """'14:00 ile 18:00 arasında' veya '14:00-18:00' aralığından (bas, bit, etiket) döndürür."""
+    """'14:00 ile 18:00 arasında', '23:30'dan 02:00'ye kadar', '21:00'den sabaha kadar' veya '14:00-18:00'
+    aralığından (bas, bit, etiket) döndürür."""
     metin_kucuk = kucult(cumle)
-    m = _SAAT_ARALIK_KONTROL_RE.search(metin_kucuk)
-    if not m:
-        return None, None, None
-    h1, dk1 = int(m.group(1)), int(m.group(2)) if m.group(2) else 0
-    h2, dk2 = int(m.group(3)), int(m.group(4)) if m.group(4) else 0
-    if not (0 <= h1 <= 24 and 0 <= h2 <= 24 and 0 <= dk1 < 60 and 0 <= dk2 < 60):
-        return None, None, None
-    s1, s2 = h1 + dk1 / 60.0, h2 + dk2 / 60.0
-    if s1 >= s2:
-        return None, None, None
-    return s1, s2, f"{h1:02d}:{dk1:02d}-{h2:02d}:{dk2:02d}"
+    for desen in (_SAAT_ARALIK_KONTROL_RE, _SAAT_ARALIK_KADAR_RE):
+        m = desen.search(metin_kucuk)
+        if not m:
+            continue
+        h1, dk1 = int(m.group(1)), int(m.group(2)) if m.group(2) else 0
+        h2, dk2 = int(m.group(3)), int(m.group(4)) if m.group(4) else 0
+        if not (0 <= h1 <= 24 and 0 <= h2 <= 24 and 0 <= dk1 < 60 and 0 <= dk2 < 60):
+            continue
+        s1, s2 = h1 + dk1 / 60.0, h2 + dk2 / 60.0
+        if _gecerli_saat_araligi(s1, s2):
+            return s1, s2, f"{h1:02d}:{dk1:02d}-{h2:02d}:{dk2:02d}"
+    m_d = _SAAT_ARALIK_DILIM_RE.search(metin_kucuk)
+    if m_d:
+        h1, dk1 = int(m_d.group(1)), int(m_d.group(2)) if m_d.group(2) else 0
+        if 0 <= h1 <= 24 and 0 <= dk1 < 60:
+            s1 = h1 + dk1 / 60.0
+            bitis_anahtar = re.sub(r"\s+", " ", m_d.group(3))
+            s2 = _SAAT_ARALIK_DILIM_BITIS.get(bitis_anahtar)
+            if s2 is not None and _gecerli_saat_araligi(s1, s2):
+                h2, dk2 = int(s2), int(round((s2 % 1) * 60))
+                return s1, s2, f"{h1:02d}:{dk1:02d}-{h2:02d}:{dk2:02d}"
+    return None, None, None
 
 
 def _metinden_saat_bul(cumle):
     """'14:30', '00:30' veya TDK '14.30' biçimindeki saati 'saat' kelimesi olmadan da bulur."""
     metin_kucuk = kucult(cumle)
-    if _SAAT_ARALIK_KONTROL_RE.search(metin_kucuk):
+    if _metinden_saat_araligi_bul(cumle)[0] is not None:
         return None, None
     for desen in (_SAAT_NOKTALI_RE, _SAAT_TDK_NOKTA_RE):
         m = desen.search(metin_kucuk)
@@ -414,10 +529,21 @@ def zaman_kelimelerden(kel):
                     parcalar[-1] = f"{parcalar[-1].split(' hafta')[0]} hafta {g}"
                 elif onceki_gun is None or onceki_gun[0] not in ("göreli", "takvim", "olay"):
                     z["gun"] = ("gün adı", idx); parcalar.append(g)
-        # tarih: sayı + ay adı
+        # tarih: sayı + ay adı (+ opsiyonel 4 haneli yıl: "14 Mart 2026" -> ('takvim', (2026, 3, 14)))
         elif _sayi_kok(k) and _kok(sonraki, set(AYLAR)):
             ay = _kok(sonraki, set(AYLAR))
-            z["gun"] = ("tarih", (AYLAR.index(ay) + 1, _sayi_kok(k))); parcalar.append(f"{_sayi_kok(k)} {ay}")
+            gun_no = _sayi_kok(k)
+            ay_no = AYLAR.index(ay) + 1
+            if ucuncu.isdigit() and len(ucuncu) == 4 and ucuncu.startswith(("19", "20")):
+                try:
+                    datetime.date(int(ucuncu), ay_no, gun_no)
+                    z["gun"] = ("takvim", (int(ucuncu), ay_no, gun_no))
+                    parcalar.append(f"{gun_no} {ay} {ucuncu}")
+                    atla_gun_idx.add(i + 2)
+                    continue
+                except ValueError:
+                    pass
+            z["gun"] = ("tarih", (ay_no, gun_no)); parcalar.append(f"{gun_no} {ay}")
         # gün dilimi ("gece yarısı" ve "öğleden sonra" özel durumları)
         if k == "gece" and _kok(sonraki, {"yarısı", "yarı"}):
             z["dilim"] = ("gece", 6)
@@ -452,6 +578,14 @@ def zaman_kelimelerden(kel):
                     else:
                         z["saat"] = s + 0.25
                         parcalar.append(f"saat {s} çeyrek geçe")
+                elif (s_uc in _DAKIKA_SOZ or (s_uc.isdigit() and 1 <= int(s_uc) <= 55)) and s_dort in ("kala", "geçe", "geçiyor"):
+                    dk_val = _DAKIKA_SOZ[s_uc] if s_uc in _DAKIKA_SOZ else int(s_uc)
+                    if s_dort == "kala":
+                        z["saat"] = ((s - dk_val / 60.0) % 24.0)
+                        parcalar.append(f"saat {s} {dk_val} kala")
+                    else:
+                        z["saat"] = s + dk_val / 60.0
+                        parcalar.append(f"saat {s} {dk_val} geçe")
                 elif (s_uc.isdigit() and len(s_uc) == 2 and 0 <= int(s_uc) < 60
                       and s_dort not in ("kişi", "lira", "tl", "dolar", "euro", "dakika", "saniye", "yaş", "gün", "ay", "yıl")):
                     dk = int(s_uc)
@@ -471,6 +605,18 @@ def zaman_kelimelerden(kel):
                 else:
                     z["saat"] = s + 0.25
                     parcalar.append(f"{k} çeyrek geçe")
+        elif z["saat"] is None and (sonraki in _DAKIKA_SOZ or (sonraki.isdigit() and 1 <= int(sonraki) <= 55)) and ucuncu in ("kala", "geçe", "geçiyor"):
+            s = _saat_degeri(k)
+            if s is not None:
+                if i > 0 and kel[i - 1] == "on" and s in (1, 2):
+                    s += 10
+                dk_val = _DAKIKA_SOZ[sonraki] if sonraki in _DAKIKA_SOZ else int(sonraki)
+                if ucuncu == "kala":
+                    z["saat"] = ((s - dk_val / 60.0) % 24.0)
+                    parcalar.append(f"{k} {dk_val} kala")
+                else:
+                    z["saat"] = s + dk_val / 60.0
+                    parcalar.append(f"{k} {dk_val} geçe")
         elif z["saat"] is None and _kok(sonraki, {"buçuk"}):
             s = SAAT_SOZ.get(k)
             if s is None:

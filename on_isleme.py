@@ -40,6 +40,28 @@ def konusmaci_anahtari(ad):
 
 
 SATIR = re.compile(r"^\s*([^:\n]{1,40}?)\s*:\s*(.+?)\s*$")
+_ZAMAN_ONEK = re.compile(
+    r"^\s*(?:\[\d{1,2}:\d{2}(?::\d{2})?\]|\(\d{1,2}:\d{2}(?::\d{2})?\)|\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-–])?)\s+"
+)
+_SAAT_KOLON = re.compile(r"(?:^|[\s(\[])\d{1,2}:\d{2}(?:$|\D)")
+
+
+def _satir_ayir(satir):
+    """'Konuşmacı: cümle' satırını ayırır; baştaki '[14:20]' zaman damgasını temizler ve
+    'Saat 21:30'da ...' gibi saat ifadelerinin yanlışlıkla konuşmacı sanılmasını önler."""
+    temiz = _ZAMAN_ONEK.sub("", satir, count=1)
+    m = SATIR.match(temiz)
+    if not m:
+        return None
+    konusmaci = m.group(1).strip()
+    icerik = m.group(2)
+    # İki nokta işareti boşluksuz HH:MM saat ifadesinin parçasıysa (ör. "Saat 21:30'da ...") konuşmacı değildir
+    kolon_idx = temiz.find(":")
+    if kolon_idx > 0:
+        pencere = temiz[max(0, kolon_idx - 3):kolon_idx + 4]
+        if _SAAT_KOLON.search(pencere):
+            return None
+    return konusmaci, icerik
 TOKEN = re.compile(r"(?:\[[a-zçğıöşüâîû0-9_-]+\]|[a-zçğıöşüâîû0-9]+)(?:['’][a-zçğıöşüâîû]+)?")
 
 # Bunlardan sonra gelen nokta cümle sonu değildir ("Dr. Ali geldi.").
@@ -94,11 +116,11 @@ def konusma_oku_ayrintili(metin):
             if m_t:
                 aktif_tarih = m_t.group(1).strip()
             continue
-        m = SATIR.match(satir)
-        if not m:
+        ayrilan = _satir_ayir(satir)
+        if not ayrilan:
             atlanan.append((no, s_strip))
             continue
-        konusmaci, icerik = m.group(1).strip(), m.group(2)
+        konusmaci, icerik = ayrilan
         for c in cumlelere_ayir(icerik):
             kayit = {"sira": len(sonuc) + 1, "konusmaci": konusmaci, "cumle": c}
             if aktif_tarih:
@@ -133,10 +155,9 @@ def tutanak_oku_ayrintili(metin, varsayilan_konusmaci=None, kaynak_dosya=None, b
             if m_t:
                 aktif_tarih = m_t.group(1).strip()
             continue
-        m = SATIR.match(satir)
-        if m:
-            aktif_konusmaci = m.group(1).strip()
-            icerik = m.group(2)
+        ayrilan = _satir_ayir(satir)
+        if ayrilan:
+            aktif_konusmaci, icerik = ayrilan
         else:
             if not aktif_konusmaci:
                 atlanan.append((no, s))

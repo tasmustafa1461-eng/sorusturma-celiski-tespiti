@@ -42,7 +42,7 @@
       "gerekce": "su kesintisi beyanı"
     },
     {
-      "ifade": ["telefonum kapalı", "telefon kapalı", "telefonum tamamen kapalı", "telefon tamamen kapalı", "şarjım bitti", "şarjı bitti", "telefonum yok", "telefon kullanmadım", "telefonu kullanmadım", "telefonuma dokunmadım", "telefonu elime almadım", "telefonumu elime almadım", "telefonumu hiç elime almadım", "telefonu hiç elime almadım"],
+      "ifade": ["telefonum kapalı", "telefon kapalı", "telefonum tamamen kapalı", "telefon tamamen kapalı", "uçak modunda", "uçak modundaydı", "telefonum uçak modunda", "telefonum uçak modundaydı", "telefon uçak modunda", "şarjım bitti", "şarjı bitti", "telefonum yok", "telefon kullanmadım", "telefonu kullanmadım", "telefonuma dokunmadım", "telefonu elime almadım", "telefonumu elime almadım", "telefonumu hiç elime almadım", "telefonu hiç elime almadım"],
       "etki": {"telefon_acik": false},
       "gerekce": "telefonun kapalı/kullanılmadığı beyanı"
     },
@@ -95,6 +95,11 @@
       "ifade": ["kamera bozuk", "kamerası bozuk", "kameralar çalışmıyor", "kamerası çalışmıyor", "kamera kaydı yok", "kamera arızalı", "kamerası arızalı", "kamerası kapalı"],
       "etki": {"kamera_calisir": false},
       "gerekce": "kameranın bozuk/kayıtsız olması beyanı"
+    },
+    {
+      "ifade": ["hiç dokunmadım", "dokunmadım", "elimi sürmedim", "el sürmedim", "temas etmedim", "hiç temas etmedim", "elime almadım", "hiç elime almadım"],
+      "etki": {"temas": false},
+      "gerekce": "nesneye hiç dokunmadığı/temas etmediği beyanı"
     }
   ],
   "gereksinimler": [
@@ -130,7 +135,8 @@
       "beklenen": true,
       "eylemler": [
         "telefonumdan ara", "telefondan ara", "telefonla ara", "telefonla konuş", "telefonda konuş",
-        "telefon aç", "arama yap", "mesaj attım", "mesaj gönderdim", "mesaj at", "mesaj gönder", "mesaj yaz",
+        "telefon aç", "arama yap", "sesli arama", "arama kaydı", "giden arama", "gelen arama",
+        "mesaj attım", "mesaj gönderdim", "mesaj at", "mesaj gönder", "mesaj yaz",
         "konum attım", "konum gönderdim", "whatsapp", "sms", "telegram",
         "eşimi ara", "eşini ara", "annemi ara", "babamı ara", "kardeşimi ara", "oğlumu ara", "kızımı ara",
         "arkadaşımı ara", "avukatımı ara", "polisi ara", "ambulansı ara", "112'yi ara", "155'i ara"
@@ -172,7 +178,7 @@
     {
       "kosul": "uyanik",
       "beklenen": true,
-      "eylemler": ["telefonla konuş", "dışarıdaydım", "yürüyüş yap", "alışveriş yap", "araba sürdüm", "markete git", "dışarı çık", "dışarıya çık", "evden çık", "kafeye git", "bankaya git", "okula git", "işe git", "hastaneye git", "restorana git", "parka git", "çarşıya git", "alışverişe git", "alışverişe çık", "açıkça gör", "açıkça seç", "net gör", "net olarak gör"],
+      "eylemler": ["telefonla konuş", "dışarıdaydım", "yürüyüş yap", "alışveriş yap", "araba sürdüm", "markete git", "dışarı çık", "dışarıya çık", "evden çık", "kafeye git", "bankaya git", "okula git", "işe git", "hastaneye git", "restorana git", "parka git", "çarşıya git", "alışverişe git", "alışverişe çık", "yakıt al", "benzin al", "açıkça gör", "açıkça seç", "net gör", "net olarak gör"],
       "aciklama": "uyanık olmayı gerektiren eylem"
     },
     {
@@ -192,6 +198,12 @@
       "beklenen": true,
       "eylemler": ["kamerada net görün", "kamera görüntüsünde var", "kamera kaydında görün", "kamera kaydını izle", "kamerası kaydını izle", "kamera görüntüsünü izle", "kamerası görüntüsünü izle", "kamera kaydını gör", "kamerası kaydını gör"],
       "aciklama": "çalışan kamera kaydı gerektiren beyan"
+    },
+    {
+      "kosul": "temas",
+      "beklenen": true,
+      "eylemler": ["parmak izi tespit", "parmak izi bulun", "parmak izi çık", "dna tespit", "dna bulun", "dna örneği tespit", "avuç izi", "biyolojik iz tespit", "kan izi tespit"],
+      "aciklama": "fiziksel temas gerektiren adli bulgu"
     }
   ]
 }
