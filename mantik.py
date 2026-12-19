@@ -234,7 +234,10 @@ def mantik_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                     haric_list = eylem_haric.get(eylem, [])
                     if haric_list and any(_metin_eslesir(pk, h) for h in haric_list):
                         continue
-                    if _metin_eslesir(pk, eylem) and not _parca_olumsuz_mu(pk, eylem):
+                    esl_eylem = _metin_eslesir(pk, eylem)
+                    if not esl_eylem and eylem == "telefonda konuş":
+                        esl_eylem = bool(re.search(r"\btelefond(?:a|an)\b[^.,;]{0,25}\b(?:konuş|görüş)", pk))
+                    if esl_eylem and not _parca_olumsuz_mu(pk, eylem if _metin_eslesir(pk, eylem) else "konuş"):
                         kayit["gereksinimler"].append({
                             "kosul": g["kosul"], "beklenen": g["beklenen"],
                             "eylem": eylem, "aciklama": g["aciklama"],
@@ -315,7 +318,10 @@ def _satir_mantik_cikar(s, taban):
                 haric_list = eylem_haric.get(eylem, [])
                 if haric_list and any(_metin_eslesir(pk, h) for h in haric_list):
                     continue
-                if _metin_eslesir(pk, eylem) and not _parca_olumsuz_mu(pk, eylem):
+                esl_eylem = _metin_eslesir(pk, eylem)
+                if not esl_eylem and eylem == "telefonda konuş":
+                    esl_eylem = bool(re.search(r"\btelefond(?:a|an)\b[^.,;]{0,25}\b(?:konuş|görüş)", pk))
+                if esl_eylem and not _parca_olumsuz_mu(pk, eylem if _metin_eslesir(pk, eylem) else "konuş"):
                     gereksinimler.append({
                         "kosul": g["kosul"], "beklenen": g["beklenen"],
                         "eylem": eylem, "aciklama": g["aciklama"],
@@ -410,14 +416,15 @@ _ZINCIR_NAKIT_YOK_RE = re.compile(
     r"\b(?:nakit\s+param\s+yok\w*|cebimde\s+(?:hiç\s+)?(?:nakit\s+)?para\s+yok\w*|üzerimde\s+(?:hiç\s+)?(?:nakit|para)\s+yok\w*|hiç\s+nakit\s+yok\w*|yanımda\s+(?:hiç\s+)?(?:nakit|para)\s+yok\w*)\b"
 )
 _ZINCIR_KART_YOK_RE = re.compile(
-    r"\b(?:kart\w*\s+(?:kullanmadım|iptal\w*|bloke\w*|yok\w*|yanımda\s+değil\w*)|kredi\s+kart\w*\s+(?:yok\w*|iptal\w*|kullanmadım)|havale\s+yapmadım|eft\s+yapmadım|mobil\s+bankacılık\s+kullanmadım)\b"
+    r"\b(?:kart\w*\s+(?:da\s+|de\s+)?(?:kullanmadım|iptal\w*|bloke\w*|yok\w*|yanımda\s+değil\w*)|kredi\s+kart\w*\s+(?:da\s+|de\s+)?(?:yok\w*|iptal\w*|kullanmadım)|havale\s+yapmadım|eft\s+yapmadım|mobil\s+bankacılık\s+kullanmadım)\b"
 )
 _ZINCIR_ODEME_YAPILDI_RE = re.compile(
-    r"\b(?:hesabı\s+ödedim|ödeme\s+yaptım|satın\s+aldım|alışveriş\s+yaptım|faturayı\s+ödedim|parasını\s+ödedim|ücretini\s+ödedim|nakit\s+ödedim)\b"
+    r"\b(?:hesabı\s+ödedim|ödeme\s+yaptım|satın\s+aldım|alışveriş\s+yaptım|faturayı\s+ödedim|parasını\s+ödedim|ücretini\s+ödedim|nakit\s+(?:\d[\d.,]*\s*(?:tl|lira|dolar|euro)\s+)?ödedim|\d[\d.,]*\s*(?:tl|lira|dolar|euro)\s+(?:nakit\s+)?ödedim)\b"
 )
 
 _ZINCIR_TEK_ANAHTAR_RE = re.compile(
-    r"\b(?:anahtar\w*\s+(?:sadece|yalnızca|tek)\s+|(?:sadece|yalnızca)\s+)([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})['’]?(?:da|de|ta|te)\w*"
+    r"\b(?:anahtar\w*\s+(?:sadece|yalnızca|tek)\s+|(?:sadece|yalnızca)\s+)([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:\s+(?:Bey|Hanım))?['’]?(?:da|de|ta|te)\w*"
+    r"|\btek\s+anahtar\w*[^.\n]{0,35}?\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:\s+(?:Bey|Hanım))?['’]?(?:da|de|ta|te)\w*"
 )
 _ZINCIR_ANAHTARLA_GIRIS_RE = re.compile(
     r"\b(?:anahtarla\s+(?:giril\w*|açıl\w*|girdi\w*|açtı\w*)|kapı\s+zorlanmadan\s+açıl\w*|kilit\s+kırılmadan\s+(?:giril\w*|açıl\w*))\b"
@@ -583,15 +590,13 @@ def zincir_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                         "zincirleme ulaşım çelişkisi (3 ifade): kendi aracı kullanılamaz ve alternatif ulaşım kullanılmadığı beyan edildiği halde uzak konuma gidildiği belirtiliyor",
                     ))
 
-        # 2) 3-hop: Nakit yok + kart/havale kullanılmadı + ödeme yapıldı
+        # 2) 2/3-hop: Nakit yok + kart/havale kullanılmadı + ödeme yapıldı
         for a in nakit_yok:
             for b in kart_yok:
-                if a["sira"] == b["sira"]:
-                    continue
                 for c in odeme_yapti:
                     if c["sira"] in (a["sira"], b["sira"]):
                         continue
-                    zincir = [a, b, c]
+                    zincir = [a, c] if a["sira"] == b["sira"] else [a, b, c]
                     if not _zincir_zaman_uyumlu(zincir):
                         continue
                     anahtar = (ka, tuple(sorted(x["sira"] for x in zincir)), "odeme_3hop")
@@ -601,7 +606,7 @@ def zincir_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                     sonuc.append(_zincir_bulgu_olustur(
                         adlar[ka],
                         zincir,
-                        "zincirleme ödeme kaynağı çelişkisi (3 ifade): hem nakit olmadığı hem kart/havale kullanılmadığı halde ödeme/alışveriş yapıldığı belirtiliyor",
+                        f"zincirleme ödeme kaynağı çelişkisi ({len(zincir)} ifade): hem nakit olmadığı hem kart/havale kullanılmadığı halde ödeme/alışveriş yapıldığı belirtiliyor",
                     ))
 
     # 3) 3-hop: Tekil anahtar / erişim zinciri (aynı konuşmacı veya çapraz delil-ifade)
@@ -610,7 +615,9 @@ def zincir_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
     for ka, b in tum_satirlar:
         m = _ZINCIR_TEK_ANAHTAR_RE.search(b["cumle"])
         if m:
-            tek_anahtarlar.append((ka, b, kucult(m.group(1))))
+            kisi_ad = m.group(1) or m.group(2)
+            if kisi_ad:
+                tek_anahtarlar.append((ka, b, kucult(kisi_ad)))
         if _ZINCIR_ANAHTARLA_GIRIS_RE.search(kucult(b["cumle"])):
             anahtarla_girisler.append((ka, b))
 

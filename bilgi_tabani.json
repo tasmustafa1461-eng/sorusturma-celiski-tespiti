@@ -72,7 +72,7 @@
       "gerekce": "araç kullanamama/ehliyetsizlik beyanı"
     },
     {
-      "ifade": ["uyuyordum", "derin uykudaydım", "uyuya kaldım"],
+      "ifade": ["uyuyordum", "derin uykudaydım", "uyuya kaldım", "sabaha kadar hiç uyanmadım", "sabaha kadar uyanmadım", "sabaha kadar uyudum", "bütün gece uyudum"],
       "etki": {"uyanik": false},
       "gerekce": "uyuyor olma beyanı"
     },
@@ -112,7 +112,7 @@
       "gerekce": "hiç alkol/içki tüketmediği beyanı"
     },
     {
-      "ifade": ["kutuyu açmadım", "kutu hiç açılmadı", "kutuyu hiç açmadım", "kutuyu açmadan", "kutuyu hiç açmadan", "zarfı açmadım", "zarf hiç açılmadı", "zarfı açmadan", "zarfı hiç açmadan", "kasayı açmadım", "kasa hiç açılmadı", "çantayı açmadım", "çanta hiç açılmadı", "paketi açmadım", "paket hiç açılmadı", "paketi açmadan", "paketi hiç açmadan"],
+      "ifade": ["kutuyu açmadım", "kutu hiç açılmadı", "kutuyu hiç açmadım", "kutuyu açmadan", "kutuyu hiç açmadan", "zarfı açmadım", "zarf hiç açılmadı", "zarfı açmadan", "zarfı hiç açmadan", "kasayı açmadım", "kasa hiç açılmadı", "çantayı açmadım", "çanta hiç açılmadı", "paketi açmadım", "paket hiç açılmadı", "paketi açmadan", "paketi hiç açmadan", "şişenin kapağını hiç açmadım", "şişenin kapağını açmadım", "kapağını hiç açmadım", "kapağı hiç açılmadı", "şişeyi açmadım", "şişeyi hiç açmadım"],
       "etki": {"kap_acik": false},
       "gerekce": "kutunun/zarfın/kasanın açılmadığı beyanı"
     },
@@ -261,7 +261,7 @@
     {
       "kosul": "kap_acik",
       "beklenen": true,
-      "eylemler": ["içindeki", "içinden al", "içinden çıkar", "içinden çıkan", "içini say", "içini aç", "içindekileri say", "içindekileri al"],
+      "eylemler": ["içindeki", "içinden al", "içinden çıkar", "içinden çıkan", "içini say", "içini aç", "içindekileri say", "içindekileri al", "bardak doldur", "doldurup iç", "şişeden iç"],
       "aciklama": "kabın/zarfın/kasanın açılmasını gerektiren eylem"
     },
     {

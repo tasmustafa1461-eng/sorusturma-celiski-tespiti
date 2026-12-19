@@ -567,6 +567,7 @@ def _cansiz_nesne_yuklemi_mi(cumle):
 
 
 _COKLU_ZAMIR_KALIPLAR = [
+    (re.compile(r"\b(?:[Hh]er\s+ikisi(?:\s+de)?|[İi]kisi\s+de|[İi]kisi|[Oo]nlar|[Bb]unlar)\b"), "yalin"),
     (re.compile(r"\b(?:[İi]kisini\s+de|[İi]kisini|[Oo]nları|[Bb]unları)\b"), "belirtme"),
     (re.compile(r"\b(?:[İi]kisine\s+de|[İi]kisine|[Oo]nlara|[Bb]unlara)\b"), "yonelme"),
     (re.compile(r"\b(?:[İi]kisinin\s+de|[İi]kisinin|[Oo]nların|[Bb]unların)\b"), "ilgi"),
@@ -581,6 +582,8 @@ _SIRALI_IKINCI_RE = re.compile(r"\b(?:[İi]kincisi|[Dd]iğeri|[Öö]teki|[Ss]onu
 
 def _coklu_ad_birlestir(adlar, hal):
     """['Ahmet', 'Mehmet'] ve hal='belirtme' -> \"Ahmet'i ve Mehmet'i\"."""
+    if hal == "yalin":
+        return " ve ".join(adlar)
     if hal == "ile":
         return " ve ".join(f"{a} ile" for a in adlar)
     return " ve ".join(_ad_ekle(a, hal) for a in adlar)

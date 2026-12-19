@@ -337,5 +337,109 @@ class TestArayuzRaporPdfVeMorfoloji(unittest.TestCase):
         self.assertGreaterEqual(len(celiski.celiskileri_bul(vaka3)), 1)
 
 
+class TestCanliTestRegresyon(unittest.TestCase):
+    """Canlı stres testlerinde tespit edilip giderilen FP/FN vakalarının kalıcı regresyon testleri."""
+
+    def test_silah_sesi_fp_yok_ve_coklu_silah_yakalanir(self):
+        import boru_hatti
+        fp = boru_hatti.analiz_et("Şüpheli: Silah sesini duydum ama silah görmedim.", maskele_acik=False)
+        self.assertEqual(fp["kendi_ici"], [])
+
+        tp = boru_hatti.analiz_et(
+            "Şüpheli: Olay sırasında üzerimde kesinlikle bıçak veya herhangi bir silah yoktu.\n"
+            "Şüpheli: Tartışma büyüyünce belimdeki bıçağı çıkarıp salladım.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(tp["kendi_ici"]), 1)
+
+    def test_ucuncu_sahis_yurt_disi_ve_unvan_yer_fp_yok(self):
+        import boru_hatti
+        sonuc = boru_hatti.analiz_et(
+            "Şüpheli: Ertesi sabah saat 08:00'de işe gittim.\n"
+            "Şüpheli: Kasanın tek anahtarı müdür Kemal Bey'deydi.\n"
+            "Şüpheli: Kemal Bey o gün yurt dışındaydı.",
+            maskele_acik=False,
+        )
+        self.assertEqual(sonuc["kendi_ici"], [])
+
+    def test_yan_cumle_tutar_ve_geri_odeme_fp_yok(self):
+        import boru_hatti
+        fp = boru_hatti.analiz_et(
+            "Şüpheli: Marketten 200 TL'lik gıda aldım, benzinliğe 1500 TL ödedim.\n"
+            "Şüpheli: O gün bana 500 TL borç verdi, ertesi hafta 500 TL geri ödedim.",
+            maskele_acik=False,
+        )
+        self.assertEqual(fp["kendi_ici"], [])
+
+        tp = boru_hatti.analiz_et(
+            "Şüpheli: Mağdurun çantasından 500 TL aldım.\n"
+            "Şüpheli: Çantadan 5000 TL para çıkardım.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(tp["kendi_ici"]), 1)
+
+    def test_saat_itibaren_gece_sabah_aralik_ve_ayin_gunu(self):
+        import boru_hatti
+        import zaman
+        zb = zaman.zaman_bul("Dün akşam saat 20:00'de uyudum ve sabaha kadar hiç uyanmadım.")
+        self.assertEqual(zb["aralik"], (20.0, 6.0))
+
+        s_uyku = boru_hatti.analiz_et(
+            "Şüpheli: Dün akşam saat 20:00'de uyudum ve sabaha kadar hiç uyanmadım.\n"
+            "Şüpheli: Dün gece saat 01:30'da arkadaşımla telefonda yarım saat konuştum.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s_uyku["kendi_ici"]), 1)
+
+        s_delil = boru_hatti.analiz_et(
+            "Şüpheli: 12.05.2025 günü akşam saat 20:00'den itibaren evdeydim, hiç dışarı çıkmadım.\n"
+            "Delil (PTS/Kamera): 12.05.2025 saat 21:45'te şüphelinin aracı iş yeri önünde tespit edildi.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s_delil["delil_ifade"]), 1)
+
+        s_gun = boru_hatti.analiz_et(
+            "Şüpheli: Ayın 3. günü ofiste çalıştım.\n"
+            "Şüpheli: 15.06.2025 günü hiç dışarı çıkmadım, bütün gün evdeydim.",
+            maskele_acik=False,
+        )
+        self.assertEqual(s_gun["kendi_ici"], [])
+
+    def test_deyimsel_eylem_ocr_tani_ve_yalin_cogul_zamir(self):
+        import boru_hatti
+        s1 = boru_hatti.analiz_et(
+            "Şüpheli: Sözleşmeyi kesinlikle imzalamadım.\n"
+            "Şüpheli: Noterde sözleşmeye imza attım.\n"
+            "Şüpheli: Parayı hiç kimseye göndermedim.\n"
+            "Şüpheli: Kuzenimin hesabına 10.000 TL havale yaptım.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s1["kendi_ici"]), 2)
+
+        s2 = boru_hatti.analiz_et(
+            "Supheli: Ahmet i hic tanimiyorum, omrumde gormedim.\n"
+            "Supheli: Ahmet ile gecen hafta kafede bulusup konustuk.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s2["kendi_ici"]), 1)
+
+        s3 = boru_hatti.analiz_et(
+            "Şüpheli: Ali ve Veli olay yerine geldi. İkisi de depoya girmedi.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s3["zamir_cozumleri"]), 1)
+        self.assertIn("Ali ve Veli", s3["zamir_cozumleri"][0]["cozulmus"])
+
+    def test_risk_masum_bloke_uyap_ve_musait_iban_fp_yok(self):
+        import risk
+        for cumle in (
+            "Hiç nakit param yoktu, kartım da bloke olmuştu.",
+            "İcra dosyanızla ilgili bilgiyi e-Devlet veya UYAP Vatandaş Portalı üzerinden kontrol edebilirsiniz.",
+            "IBAN numaramı attım, akşam yemeğinin kendi payını müsait olunca gönderirsin.",
+        ):
+            puan, _ = risk.cumleyi_tara(cumle)
+            self.assertEqual(puan, 0, f"Yanlış risk alarmı: {cumle}")
+
+
 if __name__ == "__main__":
     unittest.main()

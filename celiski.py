@@ -215,7 +215,7 @@ _ILE_ESYA_HARIC = {
     "mesaj", "mail", "internet", "kamera", "kayıt", "ev", "iş", "park", "kafe", "okul", "market", "banka",
 }
 _PARA_ODEME_FIIL = {"ver", "öde", "öt", "gönder", "yatır", "aktar"}
-_PARA_ALIM_FIIL = {"al", "gel", "çal"}
+_PARA_ALIM_FIIL = {"al", "gel", "çal", "çıkar"}
 _PARA_ISARET_KELIME = {"para", "lira", "tl", "dolar", "euro", "kuruş", "nakit", "havale", "eft"}
 RENKLER = {"kırmızı", "siyah", "beyaz", "mavi", "yeşil", "sarı", "gri", "lacivert", "kahverengi", "turuncu", "mor", "bordo", "gümüş"}
 ARAC_TURLERI = {"araba", "araç", "otomobil", "kamyonet", "motosiklet", "motor", "minibüs", "panelvan", "taksi", "kamyon", "bisiklet"}
@@ -463,13 +463,22 @@ def yer_kok(t):
     return m.group(1) if m else None
 
 
+_YER_UNVAN_HARIC = {
+    "bey", "hanım", "abla", "abi", "ağabey", "amca", "dayı", "teyze", "hala",
+    "müdür", "avukat", "savcı", "hakim", "doktor", "komiser", "memur", "usta",
+    "hoca", "şüpheli", "tanık", "mağdur", "müşteki",
+}
+
+
 def _yer_olumlu(kok, ek):
     """("evdeydim", "") ya da ("ankara", "daydım") -> (yer, kişi); değilse None."""
     if ek:
+        if kok in _YER_UNVAN_HARIC:
+            return None
         m = YER_EKI_OLUMLU.match(ek)
         return (kok, _KISI[m.group(1)]) if m else None
     m = YER_OLUMLU.match(kok)
-    if m and m.group(1) not in ("birlik", "beraber", "yanım", "yanın", "yanın"):
+    if m and m.group(1) not in ("birlik", "beraber", "yanım", "yanın") and m.group(1) not in _YER_UNVAN_HARIC:
         return (m.group(1), _KISI[m.group(2)])
     return None
 
@@ -771,6 +780,15 @@ def _saat_araligi_bul(metin_kucuk):
             s2 += 12.0
         if _gecerli_saat_araligi(s1, s2):
             return (s1, s2)
+    m_it = re.search(
+        r"(?:saat\s+)?(\d{1,2})(?:[:.](\d{2}))?(?:['’]?(?:dan|den|tan|ten))\s+(?:itibaren|beri)\b",
+        metin_kucuk,
+    )
+    if m_it:
+        dk1 = int(m_it.group(2)) if m_it.group(2) else 0
+        h1 = int(m_it.group(1))
+        if 0 <= h1 < 24 and 0 <= dk1 < 60:
+            return (h1 + dk1 / 60.0, 24.0)
     return None
 
 
@@ -888,8 +906,20 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
     # 6) Soruşturma — Şehir / yurt dışı alibisi ("şehir dışındaydım", "yurt dışındaydım")
     for j in range(len(sozler) - 1):
         if sozler[j] in ("şehir", "yurt", "il") and sozler[j + 1].startswith("dışınday"):
+            dis_kel = sozler[j + 1]
+            if dis_kel.endswith(("dım", "ım")):
+                dis_kisi = "1t"
+            elif dis_kel.endswith(("dık", "ız")):
+                dis_kisi = "1ç"
+            elif dis_kel.endswith(("dınız", "sınız")):
+                dis_kisi = "2ç"
+            elif dis_kel.endswith(("dın", "sın")):
+                dis_kisi = "2t"
+            else:
+                dis_kisi = "3t"
+            dis_baglam = baglam_cikar(kel, j) if dis_kisi.startswith("3") else set()
             ekler.append({"tur": "yer", "anahtar": f"{sozler[j]}_dışı", "olumlu": True,
-                          "kip": "geçmiş", "kisi": "1t", "baglam": set(),
+                          "kip": "geçmiş", "kisi": dis_kisi, "baglam": dis_baglam,
                           **{**ortak, "butun": True}})
 
     # 7) Soruşturma — Yalnızlık / Birliktelik (Refakat)
@@ -1037,9 +1067,15 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
     # 10) Soruşturma — Silah / bıçak varlığı ("silah yoktu" <-> "elinde silah vardı / bıçağı vardı")
     # Yalnız varlık/taşıma/görme inkârı silahı "yok" yapar; "silahı çıkarmadım" silahın varlığını kabul eder.
     # Sahip (Ali'nin silahı vs benim silahım) ve kapsam (evde ruhsatlı sahiplik vs olay günü yanında taşıma) ayrılır.
+    eklenen_silah_turleri = set()
     for kok_on, s_tur in _SILAH_KOK_HARITA:
+        if s_tur in eklenen_silah_turleri:
+            continue
         silah_idx = next((j for j, k in enumerate(sozler) if k.startswith(kok_on)), None)
         if silah_idx is not None:
+            # "Silah sesini duydum" -> ses duyumu, silah varlığı/görülmesi değil
+            if silah_idx + 1 < len(sozler) and sozler[silah_idx + 1].startswith(("ses", "patlama")):
+                continue
             olumsuz_silah = any(
                 x in ("yok", "yoktu", "yoktur", "yokmuş", "değil", "değildi", "değilmiş", "görmedim")
                 for x in sozler
@@ -1069,13 +1105,15 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
             ekler.append({"tur": "durum", "anahtar": f"silah:{s_tur}", "olumlu": not olumsuz_silah,
                           "kip": "genel", "kisi": "ortak", "baglam": set(),
                           "sahip": sahip, "silah_kapsam": silah_kapsam, **ortak})
-            break
+            eklenen_silah_turleri.add(s_tur)
 
     # 11) Soruşturma — Para tutarı ve para alımı çelişkisi
     # ("5000 lira verdim" <-> "20000 lira verdim", "hesabıma 50.000 TL geldi" <-> "hiç para almadım")
-    tutar_metin = _para_tutari_bul(cumle_kucuk) if cumle_kucuk else None
+    yan_metin = re.sub(r"\b(\d{1,3})\s(\d{3})\b", r"\1.\2", " ".join(sozler))
+    tutar_metin = _para_tutari_bul(yan_metin) if yan_metin else None
     para_var = bool(tutar_metin) or any(govde(x) in _PARA_ISARET_KELIME or x in _PARA_ISARET_KELIME for x in sozler)
     hesaba_bana = any(x in ("hesabıma", "hesabımıza", "bana", "bize") for x in sozler)
+    borc_iade = any(x in ("geri", "iade") for x in sozler)
     if para_var:
         for k in sozler:
             e = eylem_ayrintili(k)
@@ -1085,11 +1123,12 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
             if e["olumlu"] and tutar_metin and kok in (_PARA_ODEME_FIIL | _PARA_ALIM_FIIL):
                 tutar_kisi = "1t" if (kok == "gel" and hesaba_bana) else e["kisi"]
                 ekler.append({"tur": "eskal", "anahtar": f"tutar:{kok}", "deger": tutar_metin,
-                              "olumlu": True, "kip": e["zaman"], "kisi": tutar_kisi, "baglam": set(), **ortak})
+                              "olumlu": True, "kip": e["zaman"], "kisi": tutar_kisi, "baglam": set(),
+                              "borc_iade": borc_iade, **ortak})
             if kok in _PARA_ALIM_FIIL:
-                if kok == "gel" and not hesaba_bana and not tutar_metin:
-                    continue
                 if kok == "gel" and not hesaba_bana:
+                    continue
+                if kok == "çıkar" and not tutar_metin and "para" not in sozler:
                     continue
                 alim_kisi = "1t" if (kok == "gel" and hesaba_bana) else e["kisi"]
                 ekler.append({"tur": "durum", "anahtar": "para_alimi", "olumlu": e["olumlu"],
@@ -1127,6 +1166,12 @@ _TUTANAK_DEGISIM = (
     (re.compile(r"\bgormedim\b", re.IGNORECASE), "görmedim"),
     (re.compile(r"\bgord[uü]m\b", re.IGNORECASE), "gördüm"),
     (re.compile(r"\bb[iı]cak\b", re.IGNORECASE), "bıçak"),
+    (re.compile(r"\bimza\s+attım\b", re.IGNORECASE), "imzaladım"),
+    (re.compile(r"\bimza\s+atmadım\b", re.IGNORECASE), "imzalamadım"),
+    (re.compile(r"\bimza\s+attı\b", re.IGNORECASE), "imzaladı"),
+    (re.compile(r"\bimza\s+atmadı\b", re.IGNORECASE), "imzalamadı"),
+    (re.compile(r"\b(?:havale|eft)\s+(?:yaptım|ettim)\b", re.IGNORECASE), "para gönderdim"),
+    (re.compile(r"\b(?:havale|eft)\s+(?:yapmadım|etmedim)\b", re.IGNORECASE), "para göndermedim"),
     (re.compile(r"(?<!\d[:.])\b(?:takriben\s+|yaklaşık\s+)?(?:saat\s+)?(\d{1,2})\s+(?:sularında|sıralarında|civarında|gibi)\b", re.IGNORECASE), r"saat \1:00"),
 )
 
@@ -1447,7 +1492,12 @@ def kip_uyumlu(olumlu, olumsuz):
         olumsuz.get("mutlak", False) or olumsuz.get("evrensel", False)
     ) and olumsuz["zaman"] is None:
         return True
-    return olumsuz.get("genis", False) and olumsuz["kip"] == "şimdiki" and olumlu["kip"] == "geçmiş"
+    if olumsuz["kip"] == "şimdiki" and olumlu["kip"] == "geçmiş" and (
+        olumsuz.get("genis", False)
+        or (olumsuz.get("mutlak", False) and olumsuz["anahtar"] in ("tanı", "bil") and olumsuz["zaman"] is None)
+    ):
+        return True
+    return False
 
 
 def _baglam_genislet(baglam):
@@ -1476,6 +1526,9 @@ def _eylem_eslesir(olumlu_kok, olumsuz_kok, olumlu_baglam, olumsuz_baglam):
         return True
     # Yönlü içerme: karşılaşmak/buluşmak/görüşmek görmeyi gerektirir (tersi gerekmez)
     if kb == "gör" and ka in ("karşılaş", "buluş", "görüş"):
+        return True
+    # Yönlü içerme: buluşmak/görüşmek/tanışmak hiç tanımamakla çelişir
+    if kb == "tanı" and ka in ("buluş", "görüş", "tanış"):
         return True
     # Yönlü zayıf içerme: telefonda konuşmak vs hiç aramamak (karşı taraf aramış olabilir -> en fazla orta güç)
     if kb == "ara" and ka == "konuş" and any(x.startswith("telefon") for x in olumlu_baglam):
@@ -1591,6 +1644,8 @@ def karsilastir(a, b, ayni_cumle=False):
         )
         if (not ayni_cumle and (a["anahtar"] == b["anahtar"] or tutar_eslesir) and a["deger"] != b["deger"]
                 and zaman_uyumlu(a["zaman"], b["zaman"])):
+            if a["anahtar"].startswith("tutar:") and bool(a.get("borc_iade")) != bool(b.get("borc_iade")):
+                return None
             if a["anahtar"] == "mesafe" and not _mesafe_celisir_mi(a["deger"], b["deger"]):
                 return None
             return "yüksek", f'aynı detay ({a["anahtar"]}) için çelişen bilgi: "{a["deger"]}" ve "{b["deger"]}"'

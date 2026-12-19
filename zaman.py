@@ -77,7 +77,7 @@ _SAAT_ARALIK_DILIM_BITIS = {
     "gece yarısına": 24.0,
 }
 _SAAT_ARALIK_DILIM_RE = re.compile(
-    r"(?<!\d\.)\b(\d{1,2})(?:[:.](\d{2}))?(?:['’]?(?:dan|den|tan|ten))\s+"
+    r"(?<!\d\.)\b(\d{1,2})(?:[:.](\d{2}))?(?:['’]?(?:dan|den|tan|ten|da|de|ta|te))(?:\s+\w+){0,3}\s+"
     r"(sabaha|öğlene|öğleye|akşama|gece\s+yarısına|geceye)\s+kadar\b"
 )
 
@@ -144,6 +144,14 @@ def gun_esit(g1, g2):
         return d1[1] == d2[0] and d1[2] == d2[1]
     if t2 == "takvim" and t1 == "tarih":
         return d2[1] == d1[0] and d2[2] == d1[1]
+    if t1 == "ayin_gunu" and t2 == "takvim":
+        return d1 == d2[2]
+    if t2 == "ayin_gunu" and t1 == "takvim":
+        return d2 == d1[2]
+    if t1 == "ayin_gunu" and t2 == "tarih":
+        return d1 == d2[1]
+    if t2 == "ayin_gunu" and t1 == "tarih":
+        return d2 == d1[1]
     return False
 
 
@@ -256,6 +264,15 @@ def _metinden_saat_araligi_bul(cumle):
             if s2 is not None and _gecerli_saat_araligi(s1, s2):
                 h2, dk2 = int(s2), int(round((s2 % 1) * 60))
                 return s1, s2, f"{h1:02d}:{dk1:02d}-{h2:02d}:{dk2:02d}"
+    m_it = re.search(
+        r"(?:saat\s+)?(\d{1,2})(?:[:.](\d{2}))?(?:['’]?(?:dan|den|tan|ten))\s+(?:itibaren|beri)\b",
+        metin_kucuk,
+    )
+    if m_it:
+        h1, dk1 = int(m_it.group(1)), int(m_it.group(2)) if m_it.group(2) else 0
+        if 0 <= h1 < 24 and 0 <= dk1 < 60:
+            s1 = h1 + dk1 / 60.0
+            return s1, 24.0, f"{h1:02d}:{dk1:02d}-24:00"
     return None, None, None
 
 
@@ -311,7 +328,7 @@ def zaman_bul(cumle):
     if s1 is not None and s2 is not None:
         dilim_adi = z["dilim"][0] if z["dilim"] else None
         s1_n = saat_24_norm(s1, dilim_adi)
-        s2_n = saat_24_norm(s2, dilim_adi)
+        s2_n = s2 if s1 > s2 else saat_24_norm(s2, dilim_adi)
         z["aralik"] = (s1_n, s2_n)
         if z["saat"] is None:
             z["saat"] = s1_n
@@ -353,7 +370,10 @@ def anahtar_metni(anahtar):
             else:
                 parca.append(f"{deger} gün sonra")
         elif tur in ("hafta", "ay", "yıl"):
-            parca.append(f"{'bu' if deger == 0 else 'geçen'} {tur}")
+            onek = "bu" if deger == 0 else ("sonraki" if deger > 0 else "geçen")
+            parca.append(f"{onek} {tur}")
+        elif tur == "ayin_gunu":
+            parca.append(f"ayın {deger}. günü")
         elif tur == "gün adı":
             parca.append(GUN_ADLARI[deger])
         elif tur == "hafta günü":
@@ -494,6 +514,17 @@ def zaman_kelimelerden(kel):
         elif k in ("dün", "bugün", "yarın") or _kok(k, {"dün", "bugün", "yarın"}):
             kk = _kok(k, {"dün", "bugün", "yarın"})
             z["gun"] = ("göreli", GORELI_GUN[kk]); parcalar.append(kk)
+        elif k == "ayın" and sonraki.isdigit() and 1 <= int(sonraki) <= 31:
+            g_no = int(sonraki)
+            z["gun"] = ("ayin_gunu", g_no)
+            parcalar.append(f"ayın {g_no}. günü")
+            atla_gun_idx.add(i + 1)
+        elif k in ("ertesi", "sonraki") and _kok(sonraki, BIRIMLER):
+            birim = _kok(sonraki, BIRIMLER)
+            birim = "yıl" if birim == "sene" else birim
+            z["gun"] = (birim, BIRIM_GUN[birim])
+            parcalar.append(f"{k} {birim}")
+            atla_gun_idx.add(i + 1)
         elif k in ("geçen", "bu", "önceki") and _kok(sonraki, BIRIMLER):
             birim = _kok(sonraki, BIRIMLER)
             birim = "yıl" if birim == "sene" else birim
@@ -662,6 +693,8 @@ def siralama_anahtari(z):
         return (1, 50, dilim, saat)
     if tur == "takvim":
         return (1, 10000 + deger[0] * 400 + deger[1] * 32 + deger[2], dilim, saat)
+    if tur == "ayin_gunu":
+        return (1, 60 + deger, dilim, saat)
     return (1, deger if tur == "gün adı" else 100 + deger[0] * 31 + deger[1], dilim, saat)
 
 
