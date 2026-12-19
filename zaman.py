@@ -37,13 +37,14 @@ HAFTA_KISMI = {"sonu": "sonu", "sonunda": "sonu", "sonuna": "sonu", "içi": "iç
 KISIM_GUNLERI = {"sonu": {5, 6}, "içi": {0, 1, 2, 3, 4}}
 EKLER = ("ında", "inde", "unda", "ünde", "ya", "ye", "yı", "yi", "yu", "yü",
          "da", "de", "ta", "te", "a", "e", "u", "ü", "ı", "i", "dan", "den", "tan", "ten")
+_EKLER_SIRALI = tuple(sorted(EKLER, key=len, reverse=True))
 
 
 def _kok(k, sozluk):
     """'sekizde' -> 'sekiz', 'kasımda' -> 'kasım', 'pazartesiye' -> 'pazartesi'."""
     if k in sozluk:
         return k
-    for ek in sorted(EKLER, key=len, reverse=True):
+    for ek in _EKLER_SIRALI:
         if k.endswith(ek) and k[:-len(ek)] in sozluk:
             return k[:-len(ek)]
     return None

@@ -6,6 +6,7 @@ bilgi_tabani.json içindeki:
   3. Eylem ön koşulları (örn. kayak -> kar=True, fırın -> elektrik=True)
 üzerinden aynı konuşmacının beyanları arasındaki mantıksal/fiziksel çelişkileri yakalar.
 """
+from functools import lru_cache
 import json
 import os
 import re
@@ -88,14 +89,19 @@ def _sayisal_eslesir(val, op, esik):
     return False
 
 
-def _metin_bul(metin, kalip):
-    """Kelime sınırı gözeterek Türkçe ekli ve ünsüz yumuşamalı eşleşme döndürür ('kayak' -> 'kayak' veya 'kayağa')."""
+@lru_cache(maxsize=1024)
+def _metin_desen(kalip):
     if len(kalip) >= 3 and kalip[-1] in _YUMUSAMA:
         yumusak = kalip[:-1] + _YUMUSAMA[kalip[-1]]
         desen = r"(?<!\w)(?:" + re.escape(kalip) + r"|" + re.escape(yumusak) + r"[aeıioöuü])"
     else:
         desen = r"(?<!\w)" + re.escape(kalip)
-    return re.search(desen, metin)
+    return re.compile(desen)
+
+
+def _metin_bul(metin, kalip):
+    """Kelime sınırı gözeterek Türkçe ekli ve ünsüz yumuşamalı eşleşme döndürür ('kayak' -> 'kayak' veya 'kayağa')."""
+    return _metin_desen(kalip).search(metin)
 
 
 def _metin_eslesir(metin, kalip):
@@ -430,11 +436,20 @@ _ZINCIR_SEHIR_BULUNMA_RE = re.compile(
 
 
 def _zincir_zaman_uyumlu(kayitlar):
-    """Zincirdeki tüm öncüllerin zaman anahtarlarının birbiriyle çakışmadığını doğrular."""
+    """Zincirdeki tüm öncüllerin zaman anahtarlarının birbiriyle çakışmadığını doğrular.
+    Aynı gün içinde genel gün beyanı ('Dün nakit param yoktu') ile dilimli beyan ('Dün akşam ödedim') uyumludur."""
     for i in range(len(kayitlar)):
         for j in range(i + 1, len(kayitlar)):
-            if not _zaman_uyumlu(kayitlar[i], kayitlar[j]):
-                return False
+            a, b = kayitlar[i], kayitlar[j]
+            if _zaman_uyumlu(a, b) or _zaman_uyumlu(b, a):
+                continue
+            za, zb = a.get("zaman"), b.get("zaman")
+            if za and zb:
+                (g1, d1, s1), (g2, d2, s2) = za, zb
+                if (g1 is None or g2 is None or gun_esit(g1, g2) or gun_kapsar(g1, g2)):
+                    if (d1 is None and s1 is None) or (d2 is None and s2 is None):
+                        continue
+            return False
     return True
 
 

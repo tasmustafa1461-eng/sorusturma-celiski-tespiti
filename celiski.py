@@ -1674,23 +1674,52 @@ def celiskileri_bul(konusma):
             kisiler.setdefault(anahtar, []).append(iddia)
 
     sonuc, gorulen = [], set()
+    _kat_eylemler = set().union(*_KATEGORI_EYLEM.values()) if _KATEGORI_EYLEM else set()
+
+    def _cift_degerlendir(anahtar, a, b):
+        if a["sira"] > b["sira"]:
+            a, b = b, a
+        ayni_cumle = a["sira"] == b["sira"]
+        if ayni_cumle and a["yan"] == b["yan"]:
+            return
+        r = karsilastir(a, b, ayni_cumle)
+        if not r:
+            return
+        k = (a["sira"], b["sira"], a["tur"])
+        if k in gorulen:
+            return
+        gorulen.add(k)
+        sonuc.append({
+            "konusmaci": adlar[anahtar], "tur": a["tur"], "guc": r[0], "gerekce": r[1],
+            "ifade_a": {"sira": a["sira"], "cumle": a["cumle"]},
+            "ifade_b": {"sira": b["sira"], "cumle": b["cumle"]},
+        })
+
     for anahtar, liste in kisiler.items():
-        for a, b in combinations(liste, 2):
-            ayni_cumle = a["sira"] == b["sira"]
-            if ayni_cumle and a["yan"] == b["yan"]:
-                continue
-            r = karsilastir(a, b, ayni_cumle)
-            if not r:
-                continue
-            k = (a["sira"], b["sira"], a["tur"])
-            if k in gorulen:
-                continue
-            gorulen.add(k)
-            sonuc.append({
-                "konusmaci": adlar[anahtar], "tur": a["tur"], "guc": r[0], "gerekce": r[1],
-                "ifade_a": {"sira": a["sira"], "cumle": a["cumle"]},
-                "ifade_b": {"sira": b["sira"], "cumle": b["cumle"]},
-            })
+        turlere = {}
+        for idd in liste:
+            turlere.setdefault(idd["tur"], []).append(idd)
+        for tur, alt_liste in turlere.items():
+            if tur == "eylem":
+                olumlular = [x for x in alt_liste if x["olumlu"]]
+                olumsuzlar = [x for x in alt_liste if not x["olumlu"]]
+                for a in olumlular:
+                    for b in olumsuzlar:
+                        _cift_degerlendir(anahtar, a, b)
+                kat_olumlular = [x for x in olumlular if EYLEM_ES_ANLAM.get(x["anahtar"], x["anahtar"]) in _kat_eylemler]
+                for a, b in combinations(kat_olumlular, 2):
+                    _cift_degerlendir(anahtar, a, b)
+            elif tur in ("durum", "varlik", "refakat"):
+                anahtarlara = {}
+                for x in alt_liste:
+                    anahtarlara.setdefault(x["anahtar"], [[], []])[0 if x["olumlu"] else 1].append(x)
+                for ol_l, om_l in anahtarlara.values():
+                    for a in ol_l:
+                        for b in om_l:
+                            _cift_degerlendir(anahtar, a, b)
+            else:
+                for a, b in combinations(alt_liste, 2):
+                    _cift_degerlendir(anahtar, a, b)
     mevcut_ciftler = {(c["ifade_a"]["sira"], c["ifade_b"]["sira"]) for c in sonuc}
     # Sembolik mantık / ön koşul çelişkileri (bilgi_tabani.json)
     for m in mantik.mantik_celiskileri_bul(konusma_analiz, iddia_cikarilmaz):

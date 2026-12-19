@@ -128,7 +128,7 @@ _BASKA_HESABA_AKTAR = re.compile(
 _ISTEME_INKAR = [
     ("bilgi", re.compile(r"\bhiçbir\s+(?:bilgi|kişisel\s+bilgi)\s+(?:istemiyoruz|istemeyiz|sormuyoruz|sormayız)\b")),
     ("şifre", re.compile(
-        r"\b(?:şifrenizi|şifreyi|kodu|doğrulama\s+kodunu)\s+(?:.{0,25})?"
+        r"\b(?:(?:hiçbir|herhangi\s+bir)\s+)?(?:şifrenizi|şifreyi|şifre|kodu|kod|doğrulama\s+kodunu)\s+(?:.{0,25})?"
         r"(?:sormayız|sormuyoruz|istemeyiz|istemiyoruz|söylemeyin|paylaşmayın|vermeyin|okumayın|"
         r"(?:söylemenize|paylaşmanıza|vermenize|iletmenize|okumanıza)\s+gerek\s+yok)\b"
     )),
@@ -138,7 +138,8 @@ _ISTEME_TALEP = [
     ("şifre", re.compile(
         r"\b(?:şifrenizi|şifreyi|kodu|doğrulama\s+kodunu)\s+(?:.{0,35})?"
         r"(?:söyler\s+misiniz|verir\s+misiniz|paylaşır\s+mısınız|girer\s+misiniz|okur\s+musunuz|iletir\s+misiniz|"
-        r"söyleyin|verin|paylaşın|girin|okuyun|iletin|gönderin)\b"
+        r"söyleyin|verin|paylaşın|girin|okuyun|iletin|gönderin|"
+        r"(?:tuşlamanız|girmeniz|vermeniz|söylemeniz|paylaşmanız)\s+(?:gerekiyor|gerekecek|gerekir|lazım|şart))\b"
     )),
 ]
 
@@ -367,14 +368,100 @@ def _baskasi_surucu_mu(metin_orijinal):
     return False
 
 
+def _satir_ozet_cikar(s, iddia_cikarilmaz_fn=None):
+    """Her satır için tüm kural tetikleyicilerini ve zaman bilgisini tek geçişte (O(N)) çıkarır."""
+    m_orij = _TIRNAK.sub(" ", s["cumle"])
+    c = kucult(m_orij)
+    dis = iddia_cikarilmaz_fn(s["cumle"]) if iddia_cikarilmaz_fn else False
+
+    isteme_inkar = {alan for alan, r in _ISTEME_INKAR if (not dis and r.search(c))}
+    isteme_talep = {alan for alan, r in _ISTEME_TALEP if r.search(c)}
+
+    if dis:
+        if not isteme_talep:
+            return None
+        return {
+            "s": s, "orij": m_orij, "c": c, "dis": True,
+            "z": zaman_anahtari(zaman_bul(c)),
+            "isteme_inkar": isteme_inkar, "isteme_talep": isteme_talep,
+        }
+
+    erken = _ERKEN_CIKIS.search(c)
+    sonuna = _SONUNA_KADAR.search(c)
+    ben_surucu = bool(_BEN_SURUCU.search(c))
+    ben_surucu_inkar = bool(_BEN_SURUCU_INKAR.search(c))
+    baskasi_surucu = _baskasi_surucu_mu(m_orij)
+    kurum_ar = _KURUM_ARIYORUM.search(c)
+    kurum_il = _KURUM_ILGI_YOK.search(c)
+    kurum_kim = _kurum_kimligi_bul(c)
+    acil = bool(_ACIL_ISLEM.search(c))
+    acelesi_yok = bool(_ACELESI_YOK.search(c))
+    para_guv = bool(_PARA_GUVENDE.search(c))
+    baska_hesap = bool(_BASKA_HESABA_AKTAR.search(c))
+    mesaj_ink = bool(_MESAJ_INKAR.search(c))
+    mesaj_gon = bool(_MESAJ_GONDERDIM.search(c))
+    odeme_nakit = bool(_ODEME_NAKIT.search(c))
+    odeme_banka = bool(_ODEME_BANKA.search(c))
+    imza_ink = _IMZA_INKAR.search(c)
+    imza_var = _IMZA_VAR.search(c)
+    eski_zaman = bool(_ESKI_ZAMAN_KURUM.search(c))
+    uyelik_ink = None if eski_zaman else _UYELIK_INKAR.search(c)
+    uyelik_var = None if eski_zaman else _UYELIK_VAR.search(c)
+    fin_ink = _FINANSAL_CIKIS_INKAR.search(c)
+    fin_var = _FINANSAL_CIKIS_VAR.search(c)
+    dil_ink = _DIL_INKAR.search(c)
+    dil_kul = _DIL_KULLANIM.search(c)
+    enst_ink = _ENSTRUMAN_INKAR.search(c)
+    enst_kul = _ENSTRUMAN_KULLANIM.search(c)
+    ucretsiz = bool(_UCRETSIZ_BEYAN.search(c))
+    ucret_zor = bool(_UCRET_ZORUNLU.search(c))
+    yalniz = bool(_YALNIZ_BEYAN.search(c))
+    birlikte = bool(_BIRLIKTE_ORTAM.search(c))
+
+    herhangi = any((
+        erken, sonuna, ben_surucu, ben_surucu_inkar, baskasi_surucu,
+        kurum_ar, kurum_il, kurum_kim, acil, acelesi_yok,
+        para_guv, baska_hesap, mesaj_ink, mesaj_gon, odeme_nakit, odeme_banka,
+        imza_ink, imza_var, uyelik_ink, uyelik_var, fin_ink, fin_var,
+        dil_ink, dil_kul, enst_ink, enst_kul, ucretsiz, ucret_zor,
+        yalniz, birlikte, isteme_inkar, isteme_talep,
+    ))
+    if not herhangi:
+        return None
+
+    return {
+        "s": s, "orij": m_orij, "c": c, "dis": False,
+        "z": zaman_anahtari(zaman_bul(c)),
+        "erken": erken, "sonuna": sonuna,
+        "ben_surucu": ben_surucu, "ben_surucu_inkar": ben_surucu_inkar, "baskasi_surucu": baskasi_surucu,
+        "kurum_ar": kurum_ar, "kurum_il": kurum_il, "kurum_kim": kurum_kim,
+        "acil": acil, "acelesi_yok": acelesi_yok,
+        "para_guv": para_guv, "baska_hesap": baska_hesap,
+        "mesaj_ink": mesaj_ink, "mesaj_gon": mesaj_gon,
+        "odeme_nakit": odeme_nakit, "odeme_banka": odeme_banka,
+        "odeme_kalem": _odeme_kalemi(c) if (odeme_nakit or odeme_banka) else None,
+        "imza_ink": imza_ink, "imza_var": imza_var,
+        "eski_zaman": eski_zaman, "uyelik_ink": uyelik_ink, "uyelik_var": uyelik_var,
+        "fin_ink": fin_ink, "fin_var": fin_var,
+        "dil_ink": dil_ink, "dil_kul": dil_kul,
+        "enst_ink": enst_ink, "enst_kul": enst_kul,
+        "ucretsiz": ucretsiz, "ucret_zor": ucret_zor,
+        "yalniz": yalniz, "birlikte": birlikte,
+        "isteme_inkar": isteme_inkar, "isteme_talep": isteme_talep,
+    }
+
+
 def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
-    """Aynı konuşmacı içinde yüksek kesinlikli anlamsal çelişkileri döndürür."""
+    """Aynı konuşmacı içinde yüksek kesinlikli anlamsal çelişkileri döndürür (O(N) ön-çıkarımlı)."""
     gruplar = {}
     adlar = {}
     for s in konusma:
+        ozet = _satir_ozet_cikar(s, iddia_cikarilmaz_fn=iddia_cikarilmaz_fn)
+        if ozet is None:
+            continue
         k = _konusmaci_anahtari(s["konusmaci"])
         adlar.setdefault(k, konusmaci_temel_adi(s["konusmaci"]))
-        gruplar.setdefault(k, []).append(s)
+        gruplar.setdefault(k, []).append(ozet)
 
     sonuc = []
     gorulen = set()
@@ -394,23 +481,18 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
             "ifade_b": {"sira": b["sira"], "cumle": b["cumle"]},
         })
 
-    for k_anahtar, satirlar in gruplar.items():
-        for sa, sb in combinations(satirlar, 2):
-            ma_orij = _TIRNAK.sub(" ", sa["cumle"])
-            mb_orij = _TIRNAK.sub(" ", sb["cumle"])
-            ca = kucult(ma_orij)
-            cb = kucult(mb_orij)
-            if not _zaman_celismiyor(ca, cb):
+    for k_anahtar, ozetler in gruplar.items():
+        for oa, ob in combinations(ozetler, 2):
+            za, zb = oa["z"], ob["z"]
+            if za is not None and zb is not None and not zaman_esit(za, zb):
                 continue
 
-            # Soru dışı anlamsal kurallar (tahmin/soru/tırnak korumasına uyar)
-            a_dis = iddia_cikarilmaz_fn(sa["cumle"]) if iddia_cikarilmaz_fn else False
-            b_dis = iddia_cikarilmaz_fn(sb["cumle"]) if iddia_cikarilmaz_fn else False
+            sa, sb = oa["s"], ob["s"]
 
-            if not a_dis and not b_dis:
+            if not oa["dis"] and not ob["dis"]:
                 # 1. Erken çıkış <-> sonuna kadar kalma
-                me1, ms1 = _ERKEN_CIKIS.search(ca), _SONUNA_KADAR.search(cb)
-                me2, ms2 = _ERKEN_CIKIS.search(cb), _SONUNA_KADAR.search(ca)
+                me1, ms1 = oa["erken"], ob["sonuna"]
+                me2, ms2 = ob["erken"], oa["sonuna"]
                 if (me1 and ms1) or (me2 and ms2):
                     m_er, m_so = (me1, ms1) if (me1 and ms1) else (me2, ms2)
                     y_er = _ERKEN_YER_GRUP.get(m_er.group(1))
@@ -421,20 +503,18 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                         continue
 
                 # 2. Sürücü / direksiyon çakışması
-                if (_BEN_SURUCU.search(ca) and _baskasi_surucu_mu(mb_orij)) or (
-                        _BEN_SURUCU.search(cb) and _baskasi_surucu_mu(ma_orij)):
+                if (oa["ben_surucu"] and ob["baskasi_surucu"]) or (ob["ben_surucu"] and oa["baskasi_surucu"]):
                     ekle(k_anahtar, sa, sb, "durum", "yüksek",
                          "aracı kendisinin kullandığı beyanı ile direksiyonda başka birinin olduğu beyanı çelişiyor")
                     continue
-                if (_BEN_SURUCU.search(ca) and _BEN_SURUCU_INKAR.search(cb)) or (
-                        _BEN_SURUCU.search(cb) and _BEN_SURUCU_INKAR.search(ca)):
+                if (oa["ben_surucu"] and ob["ben_surucu_inkar"]) or (ob["ben_surucu"] and oa["ben_surucu_inkar"]):
                     ekle(k_anahtar, sa, sb, "durum", "yüksek",
                          "sürücü koltuğunda/direksiyonda olduğu beyanı ile aracı sürmediği beyanı çelişiyor")
                     continue
 
                 # 3. Kurum aidiyeti / kimlik çelişkisi
-                ma1, mb1 = _KURUM_ARIYORUM.search(ca), _KURUM_ILGI_YOK.search(cb)
-                ma2, mb2 = _KURUM_ARIYORUM.search(cb), _KURUM_ILGI_YOK.search(ca)
+                ma1, mb1 = oa["kurum_ar"], ob["kurum_il"]
+                ma2, mb2 = ob["kurum_ar"], oa["kurum_il"]
                 if (ma1 and mb1) or (ma2 and mb2):
                     m_ar, m_il = (ma1, mb1) if (ma1 and mb1) else (ma2, mb2)
                     k_ar = (m_ar.group(1) or m_ar.group(2) or "")[:5]
@@ -443,46 +523,41 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                         ekle(k_anahtar, sa, sb, "kimlik", "yüksek",
                              "kurum adına arama beyanı ile o kurumla ilgisi olmadığı/bilmediği beyanı çelişiyor")
                         continue
-                ka_kurum, kb_kurum = _kurum_kimligi_bul(ca), _kurum_kimligi_bul(cb)
+                ka_kurum, kb_kurum = oa["kurum_kim"], ob["kurum_kim"]
                 if ka_kurum and kb_kurum and ka_kurum != kb_kurum:
                     ekle(k_anahtar, sa, sb, "kimlik", "yüksek",
                          f'aynı konuşmacı iki farklı kurum adına kendini tanıtıyor: "{ka_kurum}" ve "{kb_kurum}"')
                     continue
 
                 # 4. Aciliyet zıtlığı
-                if (_ACIL_ISLEM.search(ca) and _ACELESI_YOK.search(cb)) or (
-                        _ACIL_ISLEM.search(cb) and _ACELESI_YOK.search(ca)):
+                if (oa["acil"] and ob["acelesi_yok"]) or (ob["acil"] and oa["acelesi_yok"]):
                     ekle(k_anahtar, sa, sb, "durum", "orta",
                          "acil işlem gerekliliği beyanı ile acelesi olmadığı beyanı çelişiyor")
                     continue
 
                 # 5. Güvenlik-aksiyon çelişkisi
-                if (_PARA_GUVENDE.search(ca) and _BASKA_HESABA_AKTAR.search(cb)) or (
-                        _PARA_GUVENDE.search(cb) and _BASKA_HESABA_AKTAR.search(ca)):
+                if (oa["para_guv"] and ob["baska_hesap"]) or (ob["para_guv"] and oa["baska_hesap"]):
                     ekle(k_anahtar, sa, sb, "durum", "orta",
                          "paranın tamamen güvende olduğu beyanı ile hemen başka hesaba aktarma yönlendirmesi çelişiyor")
                     continue
 
                 # 7. Mesaj atmadım <-> WhatsApp/SMS/DM üzerinden yazdım
-                if ((_MESAJ_INKAR.search(ca) and _MESAJ_GONDERDIM.search(cb)) or (
-                        _MESAJ_INKAR.search(cb) and _MESAJ_GONDERDIM.search(ca))) and _mesaj_alici_uyumlu(ca, cb, ma_orij, mb_orij):
+                if ((oa["mesaj_ink"] and ob["mesaj_gon"]) or (ob["mesaj_ink"] and oa["mesaj_gon"])) and _mesaj_alici_uyumlu(oa["c"], ob["c"], oa["orij"], ob["orij"]):
                     ekle(k_anahtar, sa, sb, "eylem", "yüksek",
                          "hiç mesaj atmadığı/yazışmadığı beyanı ile dijital mesaj gönderdiği beyanı çelişiyor")
                     continue
 
                 # 8. Elden nakit <-> banka havalesi / EFT / kart
-                if (_ODEME_NAKIT.search(ca) and _ODEME_BANKA.search(cb)) or (
-                        _ODEME_NAKIT.search(cb) and _ODEME_BANKA.search(ca)):
-                    kalem_a = _odeme_kalemi(ca)
-                    kalem_b = _odeme_kalemi(cb)
+                if (oa["odeme_nakit"] and ob["odeme_banka"]) or (ob["odeme_nakit"] and oa["odeme_banka"]):
+                    kalem_a, kalem_b = oa["odeme_kalem"], ob["odeme_kalem"]
                     if not (kalem_a and kalem_b and kalem_a != kalem_b):
                         ekle(k_anahtar, sa, sb, "durum", "yüksek",
                              "paranın elden/nakit verildiği beyanı ile banka havalesi/EFT veya kart ile ödendiği beyanı çelişiyor")
                         continue
 
                 # 9. Sözleşme/belge imza çelişkisi
-                mi1, mv1 = _IMZA_INKAR.search(ca), _IMZA_VAR.search(cb)
-                mi2, mv2 = _IMZA_INKAR.search(cb), _IMZA_VAR.search(ca)
+                mi1, mv1 = oa["imza_ink"], ob["imza_var"]
+                mi2, mv2 = ob["imza_ink"], oa["imza_var"]
                 if (mi1 and mv1) or (mi2 and mv2):
                     m_in, m_va = (mi1, mv1) if (mi1 and mv1) else (mi2, mv2)
                     b_in = _belge_turu_norm(m_in.group(1))
@@ -493,9 +568,9 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                         continue
 
                 # 10. Üyelik çelişkisi
-                if not (_ESKI_ZAMAN_KURUM.search(ca) or _ESKI_ZAMAN_KURUM.search(cb)):
-                    mu1, mv_u1 = _UYELIK_INKAR.search(ca), _UYELIK_VAR.search(cb)
-                    mu2, mv_u2 = _UYELIK_INKAR.search(cb), _UYELIK_VAR.search(ca)
+                if not (oa["eski_zaman"] or ob["eski_zaman"]):
+                    mu1, mv_u1 = oa["uyelik_ink"], ob["uyelik_var"]
+                    mu2, mv_u2 = ob["uyelik_ink"], oa["uyelik_var"]
                     if (mu1 and mv_u1) or (mu2 and mv_u2):
                         m_in, m_va = (mu1, mv_u1) if (mu1 and mv_u1) else (mu2, mv_u2)
                         inkar_k = {k[:4] for k in (m_in.group(1), m_in.group(2)) if k}
@@ -506,8 +581,8 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                             continue
 
                 # 11. Edilgen finansal çıkış çelişkisi
-                mf1, mfv1 = _FINANSAL_CIKIS_INKAR.search(ca), _FINANSAL_CIKIS_VAR.search(cb)
-                mf2, mfv2 = _FINANSAL_CIKIS_INKAR.search(cb), _FINANSAL_CIKIS_VAR.search(ca)
+                mf1, mfv1 = oa["fin_ink"], ob["fin_var"]
+                mf2, mfv2 = ob["fin_ink"], oa["fin_var"]
                 if (mf1 and mfv1 and _finansal_cikis_uyumlu(mf1, mfv1)) or (
                         mf2 and mfv2 and _finansal_cikis_uyumlu(mf2, mfv2)):
                     ekle(k_anahtar, sa, sb, "durum", "yüksek",
@@ -515,8 +590,8 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                     continue
 
                 # 12. Yabancı dil bilmeme <-> o dilde aktif kullanım
-                md1, mdk1 = _DIL_INKAR.search(ca), _DIL_KULLANIM.search(cb)
-                md2, mdk2 = _DIL_INKAR.search(cb), _DIL_KULLANIM.search(ca)
+                md1, mdk1 = oa["dil_ink"], ob["dil_kul"]
+                md2, mdk2 = ob["dil_ink"], oa["dil_kul"]
                 if (md1 and mdk1 and md1.group(1) == mdk1.group(1)) or (
                         md2 and mdk2 and md2.group(1) == mdk2.group(1)):
                     dil = (md1.group(1) if (md1 and mdk1 and md1.group(1) == mdk1.group(1)) else md2.group(1))
@@ -525,8 +600,8 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                     continue
 
                 # 13. Müzik aleti bilmeme <-> çalma
-                me_i1, me_k1 = _ENSTRUMAN_INKAR.search(ca), _ENSTRUMAN_KULLANIM.search(cb)
-                me_i2, me_k2 = _ENSTRUMAN_INKAR.search(cb), _ENSTRUMAN_KULLANIM.search(ca)
+                me_i1, me_k1 = oa["enst_ink"], ob["enst_kul"]
+                me_i2, me_k2 = ob["enst_ink"], oa["enst_kul"]
                 if (me_i1 and me_k1 and me_i1.group(1) == me_k1.group(1)) or (
                         me_i2 and me_k2 and me_i2.group(1) == me_k2.group(1)):
                     enst = (me_i1.group(1) if (me_i1 and me_k1 and me_i1.group(1) == me_k1.group(1)) else me_i2.group(1))
@@ -535,27 +610,22 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                     continue
 
                 # 14. Ücretsiz beyanı <-> ücret/bedel ödeme zorunluluğu
-                if (_UCRETSIZ_BEYAN.search(ca) and _UCRET_ZORUNLU.search(cb)) or (
-                        _UCRETSIZ_BEYAN.search(cb) and _UCRET_ZORUNLU.search(ca)):
+                if (oa["ucretsiz"] and ob["ucret_zor"]) or (ob["ucretsiz"] and oa["ucret_zor"]):
                     ekle(k_anahtar, sa, sb, "durum", "yüksek",
                          "işlemin ücretsiz olduğu beyanı ile ücret/bedel ödeme zorunluluğu beyanı çelişiyor")
                     continue
 
                 # 15. Tamamen yalnızlık <-> aynı ortamda başkalarıyla birlikte olma
-                if (_YALNIZ_BEYAN.search(ca) and _BIRLIKTE_ORTAM.search(cb)) or (
-                        _YALNIZ_BEYAN.search(cb) and _BIRLIKTE_ORTAM.search(ca)):
+                if (oa["yalniz"] and ob["birlikte"]) or (ob["yalniz"] and oa["birlikte"]):
                     ekle(k_anahtar, sa, sb, "refakat", "yüksek",
                          "tamamen yalnız olduğu beyanı ile aynı zamanda başkalarıyla birlikte bulunduğu beyanı çelişiyor")
                     continue
 
             # 6. Bilgi/şifre/kod istememe beyanı <-> soru/istek biçiminde doğrudan isteme
-            # Burada talep cümlesi soru biçiminde olabilir; inkâr cümlesi kesin beyan olmalıdır.
-            for alan, inkar_re in _ISTEME_INKAR:
-                talep_re = next(r for a, r in _ISTEME_TALEP if a == alan)
-                if (not a_dis and inkar_re.search(ca) and talep_re.search(cb)) or (
-                        not b_dis and inkar_re.search(cb) and talep_re.search(ca)):
-                    ekle(k_anahtar, sa, sb, "eylem", "yüksek",
-                         f'"{alan}" istenmeyeceği/söylenmemesi beyanı ile doğrudan {alan} talebi çelişiyor')
-                    break
+            ortak_isteme = (oa["isteme_inkar"] & ob["isteme_talep"]) | (ob["isteme_inkar"] & oa["isteme_talep"])
+            for alan in ortak_isteme:
+                ekle(k_anahtar, sa, sb, "eylem", "yüksek",
+                     f'"{alan}" istenmeyeceği/söylenmemesi beyanı ile doğrudan {alan} talebi çelişiyor')
+                break
 
     return sonuc
