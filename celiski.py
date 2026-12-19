@@ -139,6 +139,7 @@ BILINEN_MEKANLAR = {
     "poliklinik", "klinik", "atölye", "depo", "garaj", "iskele", "kuaför", "terzi", "kırtasiye", "nalbur", "sanayi",
     "kuyumcu", "büfe", "tekel", "döviz", "galeri", "fabrika", "şantiye", "antrepo", "pansiyon", "motel",
     "apartman", "site", "kasap", "manav", "bakkal", "tamirhane", "lokal", "kulüp", "bar", "durak", "metro", "havalimanı",
+    "muayenehane", "yazıhane", "büro", "plaza", "rezidans", "lojman",
     # Şehirler ve yaygın ilçe/semt adları
     "istanbul", "ankara", "izmir", "bursa", "antalya", "adana", "konya", "trabzon", "gaziantep",
     "kocaeli", "mersin", "eskişehir", "samsun", "kayseri", "diyarbakır", "sakarya", "denizli",
@@ -1121,10 +1122,14 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
             ekler.append({"tur": "eskal", "anahtar": f"aksesuar:{ak_kok}", "deger": f"{ak_kok} yok",
                           "olumlu": True, "kip": "genel", "kisi": "ortak", "baglam": set(), **ortak})
 
-    # 9) Soruşturma — Eşkal: Kişi sayısı ("iki kişiydiler" <-> "dört kişiydiler")
+    # 9) Soruşturma — Eşkal: Kişi sayısı ("iki kişiydiler", "2 maskeli kişi" <-> "dört kişiydiler")
     for j in range(len(sozler) - 1):
         sonraki = sozler[j + 1]
-        if sonraki.startswith(("kişi", "şahıs")):
+        ucuncu = sozler[j + 2] if j + 2 < len(sozler) else ""
+        kisi_sonra = sonraki.startswith(("kişi", "şahıs")) or (
+            ucuncu.startswith(("kişi", "şahıs")) and not sonraki.isdigit() and sonraki not in SAYI_SOZLER
+        )
+        if kisi_sonra:
             sayi = int(sozler[j]) if sozler[j].isdigit() else SAYI_SOZLER.get(sozler[j])
             if sayi and 1 <= sayi <= 20:
                 ekler.append({"tur": "eskal", "anahtar": "kisi_sayisi", "deger": str(sayi),

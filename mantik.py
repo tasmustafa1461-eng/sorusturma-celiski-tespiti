@@ -434,7 +434,7 @@ _ZINCIR_KISI_YOK_RE = re.compile(
 )
 
 _ZINCIR_BIRLIKTE_RE = re.compile(
-    r"\b(?:bütün\s+(?:gün|gece|akşam)|tüm\s+(?:gün|gece|akşam)|hep)\s+([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:['’]?(?:le|la|yle|yla|in|ın|un|ün))?\s+(?:ile\s+)?(?:birlikteydim|beraberdim|yanındaydım)\b"
+    r"\b(?:[Bb]ütün\s+(?:gün|gece|akşam)|[Tt]üm\s+(?:gün|gece|akşam)|[Hh]ep)\s+([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:['’]?(?:le|la|yle|yla|in|ın|un|ün))?\s+(?:ile\s+)?(?:birlikteydim|beraberdim|yanındaydım)\b"
     r"|\b([A-ZÇĞİÖŞÜ][a-zçğıöşü]{2,})(?:['’]?(?:ten|tan|den|dan))\s+hiç\s+ayrılmadım\b"
 )
 _ZINCIR_SEHIR_BULUNMA_RE = re.compile(

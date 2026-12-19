@@ -154,7 +154,7 @@
       "beklenen": true,
       "eylemler": ["televizyon", "fırın", "çamaşır makinesi", "bulaşık makinesi", "ütü", "elektrikli süpürge", "klima", "asansör", "mikrodalga"],
       "eylem_haric": {
-        "fırın": ["fırından ekmek", "fırından simit", "fırından pide", "fırından poğaça", "ekmek fırın", "taş fırın", "odun fırın", "fırına git", "fırına uğra", "fırından al"]
+        "fırın": ["fırından ekmek", "fırından simit", "fırından pide", "fırından poğaça", "fırından sıcak", "fırından taze", "fırından aldım", "ekmek fırın", "taş fırın", "odun fırın", "fırına git", "fırına uğra", "fırından al"]
       },
       "aciklama": "elektrik gerektiren cihaz/etkinlik"
     },

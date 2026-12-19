@@ -477,6 +477,40 @@ class TestCanliTestRegresyon(unittest.TestCase):
         self.assertTrue(any("tünel" in g for g in delil_g))
         self.assertTrue(any("çakı" in g for g in delil_g))
 
+    def test_tur2_mojibake_konusmaci_sifatli_kisi_sayisi_ve_gecisli_konum(self):
+        import boru_hatti
+        # 1) Mojibake konuşmacı adı onarımı + delil-alibi
+        s_moj = boru_hatti.analiz_et(
+            "ÅžÃ¼pheli: DÃ¼n akÅŸam saat 22.00'den itibaren evdeyd1m, hic disari cikmadim.\n"
+            "Kamera KaydÄ±: DÃ¼n saat 22.45'te ÅŸÃ¼pheli market Ã¶nÃ¼nde gÃ¶rÃ¼ldÃ¼.\n",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s_moj["delil_ifade"]), 1)
+
+        # 2) Araya sıfat giren kişi sayısı ("2 maskeli kişi" vs "4 kişi")
+        s_cap = boru_hatti.analiz_et(
+            "Görgü Tanığı 1: Dün akşam saat 21:00'de 2 maskeli kişi gördüm.\n"
+            "Görgü Tanığı 2: Dün akşam saat 21:00'de 4 kişi gördüm.\n",
+            maskele_acik=False,
+        )
+        self.assertTrue(any("kişi sayısı" in c["gerekce"] for c in s_cap["capraz"]))
+
+        # 3) Büyük harfle başlayan 3-hop geçişli konum + fırından sıcak ekmek FP yok
+        s_3h = boru_hatti.analiz_et(
+            "Şüpheli: Bütün gece Cem ile birlikteydim.\n"
+            "Şüpheli: Cem o gece Ankara'daydı.\n"
+            "Şüpheli: Ben o gece İzmir'deydim.\n",
+            maskele_acik=False,
+        )
+        self.assertTrue(any(c["tur"] == "mantik_zincir" for c in s_3h["kendi_ici"]))
+
+        s_firin = boru_hatti.analiz_et(
+            "Şüpheli: Mahallede bütün gün elektrikler kesikti.\n"
+            "Şüpheli: Fırından sıcak ekmek aldım.\n",
+            maskele_acik=False,
+        )
+        self.assertEqual(s_firin["kendi_ici"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

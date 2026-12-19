@@ -178,6 +178,8 @@ def _satir_ayir(satir):
     if not m:
         return None
     konusmaci = m.group(1).strip()
+    if any(k in konusmaci for k, _ in _MOJIBAKE_HARITA):
+        konusmaci = ocr_ve_ascii_norm(konusmaci)
     icerik = m.group(2)
     # İki nokta işareti boşluksuz HH:MM saat ifadesinin parçasıysa (ör. "Saat 21:30'da ...") konuşmacı değildir
     kolon_idx = temiz.find(":")
