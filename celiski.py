@@ -139,7 +139,7 @@ BILINEN_MEKANLAR = {
     "poliklinik", "klinik", "atölye", "depo", "garaj", "iskele", "kuaför", "terzi", "kırtasiye", "nalbur", "sanayi",
     "kuyumcu", "büfe", "tekel", "döviz", "galeri", "fabrika", "şantiye", "antrepo", "pansiyon", "motel",
     "apartman", "site", "kasap", "manav", "bakkal", "tamirhane", "lokal", "kulüp", "bar", "durak", "metro", "havalimanı",
-    "muayenehane", "yazıhane", "büro", "plaza", "rezidans", "lojman",
+    "muayenehane", "yazıhane", "büro", "plaza", "rezidans", "lojman", "postane", "şube", "sergi",
     # Şehirler ve yaygın ilçe/semt adları
     "istanbul", "ankara", "izmir", "bursa", "antalya", "adana", "konya", "trabzon", "gaziantep",
     "kocaeli", "mersin", "eskişehir", "samsun", "kayseri", "diyarbakır", "sakarya", "denizli",
@@ -351,7 +351,7 @@ _SILAH_NESNE = (
     "silah", "tabanca", "tüfek", "bıçak", "çakı", "sopa",
     "levye", "demirkesici", "tornavida", "balyoz", "çekiç", "satır", "pala",
     "balta", "keser", "pense", "kerpeten", "matkap", "testere", "maymuncuk",
-    "muşta", "cop", "bibergazı", "elektroşok", "kelepçe", "kesicialet",
+    "muşta", "cop", "bibergazı", "elektroşok", "kelepçe", "kesicialet", "camkesici", "sprey",
 )
 _SILAH_KOK_HARITA = (
     ("silah", "silah"), ("tabanca", "tabanca"), ("tüfek", "tüfek"), ("tüfeğ", "tüfek"),
@@ -363,6 +363,7 @@ _SILAH_KOK_HARITA = (
     ("maymuncuk", "maymuncuk"), ("maymuncuğ", "maymuncuk"), ("muşta", "muşta"),
     ("cop", "cop"), ("bibergaz", "biber gazı"), ("elektroşok", "elektroşok"),
     ("kelepçe", "kelepçe"), ("kesicialet", "kesici alet"),
+    ("camkesici", "cam kesici"), ("sprey", "sprey"),
 )
 _KESICI_ALET_ANAHTARLAR = {"silah:bıçak", "silah:çakı", "silah:satır", "silah:pala", "silah:balta", "silah:keser"}
 _PLAKA_HAM_RE = re.compile(r"\b(0[1-9]|[1-7]\d|8[01])\s+([a-zçğıöşü]{1,3})\s+(\d{2,4})\b")
@@ -385,6 +386,8 @@ _AKSESUAR_ESKAL = (
     ("eldiven", "eldivenli", "eldivensiz"),
     ("kask", "kasklı", "kasksız"),
     ("gözlük", "gözlüklü", "gözlüksüz"),
+    ("mont", "montlu", "montsuz"),
+    ("ceket", "ceketli", "ceketsiz"),
 )
 _SILAH_YOKLUK_FIIL = {"gör", "taşı", "taş", "bulun", "bulundur", "bul", "al", "getir", "ol", "sahip"}
 _SILAH_SAHIPLIK_IPUCU = {"ruhsatlı", "ruhsatım", "evde", "evimde", "evinde", "evimizde", "koleksiyon"}
@@ -700,6 +703,24 @@ _ABLATIF_EKI = re.compile(r"^(?:dan|den|tan|ten)$")
 _ABLATIF_KOK = re.compile(r"^(.+?)(?:dan|den|tan|ten)$")
 
 
+_MEKAN_KONUM_YON = ("önünde", "çıkışında", "girişinde", "karşısında", "içinde", "yanında", "arkasında")
+_MEKAN_IYELIK_GENITIF = re.compile(r"(?:nın|nin|nun|nün|ın|in|un|ün|sı|si|su|sü)$")
+
+
+def _mekan_koku(k):
+    """'galerisi', 'otoparkın', 'postanenin' -> BILINEN_MEKANLAR içindeki kök; yoksa None."""
+    if k in BILINEN_MEKANLAR:
+        return k
+    g = govde(k)
+    if g in BILINEN_MEKANLAR:
+        return g
+    for aday in (k, g):
+        kirpik = _MEKAN_IYELIK_GENITIF.sub("", aday)
+        if kirpik and kirpik in BILINEN_MEKANLAR:
+            return kirpik
+    return None
+
+
 def _yer_kelimesi_bul(kel, idx_haric=None, ablatif_dahil=False):
     """Cümledeki '-de/-da/-te/-ta' (ve ablatif_dahil=True ise '-dan/-den/-tan/-ten') konum bildiren mekân adını bulur."""
     for j, (k, ek) in enumerate(kel):
@@ -713,6 +734,13 @@ def _yer_kelimesi_bul(kel, idx_haric=None, ablatif_dahil=False):
             aday = None
         if aday and aday in BILINEN_MEKANLAR:
             return aday
+    # Genitif tamlama: "otoparkın çıkışında", "postanenin önünde", "galerinin hemen karşısında"
+    for j, (k, ek) in enumerate(kel):
+        if j == idx_haric:
+            continue
+        mk = _mekan_koku(k)
+        if mk and any(kel[t][0] in _MEKAN_KONUM_YON for t in range(j + 1, min(j + 3, len(kel)))):
+            return mk
     if ablatif_dahil:
         for j, (k, ek) in enumerate(kel):
             if j == idx_haric:
@@ -783,6 +811,9 @@ _YAZI_SAAT_ARALIK = re.compile(
     rf"\b(?:(sabah|öğlen|öğle|akşamüstü|akşam|gece)\s+)?({_YAZI_SAAT_PAT})(?:['’]?(?:da|de|ta|te|dan|den|tan|ten))"
     rf"[^.\n]{{0,45}}?\b(?:(sabah|öğlen|öğle|akşamüstü|akşam|gece)\s+)?({_YAZI_SAAT_PAT})(?:['’]?(?:a|e|ya|ye))\s+kadar\b"
 )
+_YAZI_SAAT_ARASI = re.compile(
+    rf"\b(?:saat\s+)?({_YAZI_SAAT_PAT})(?:le|la|\s+ile)\s+({_YAZI_SAAT_PAT})\s+(?:arası|arasında)\b"
+)
 
 
 def _saat_araligi_bul(metin_kucuk):
@@ -822,6 +853,15 @@ def _saat_araligi_bul(metin_kucuk):
         if d2 in ("öğlen", "öğle") and s2 < 12.0:
             s2 += 12.0
         if s2 <= s1 and s2 < 12.0 and not (s1 >= 18.0 and d2 == "sabah"):
+            s2 += 12.0
+        if _gecerli_saat_araligi(s1, s2):
+            return (s1, s2)
+    m_ya = _YAZI_SAAT_ARASI.search(metin_kucuk)
+    if m_ya:
+        s1 = float(_YAZI_SAAT_HARITA[m_ya.group(1)])
+        s2 = float(_YAZI_SAAT_HARITA[m_ya.group(2)])
+        if s1 <= 8.0 and s2 <= 11.0 and "sabah" not in metin_kucuk and "gece" not in metin_kucuk:
+            s1 += 12.0
             s2 += 12.0
         if _gecerli_saat_araligi(s1, s2):
             return (s1, s2)
@@ -1135,6 +1175,16 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
                 ekler.append({"tur": "eskal", "anahtar": "kisi_sayisi", "deger": str(sayi),
                               "olumlu": True, "kip": "genel", "kisi": "ortak", "baglam": set(), **ortak})
 
+    # "yanında bir kişi daha bekliyordu" -> 2 kişi
+    if any(
+        sozler[j] == "yanında" and j + 2 < len(sozler)
+        and sozler[j + 1] in ("bir", "1") and sozler[j + 2].startswith(("kişi", "şahıs", "biri"))
+        and any(sozler[t] == "daha" for t in range(j + 2, min(j + 5, len(sozler))))
+        for j in range(len(sozler))
+    ):
+        ekler.append({"tur": "eskal", "anahtar": "kisi_sayisi", "deger": "2",
+                      "olumlu": True, "kip": "genel", "kisi": "ortak", "baglam": set(), **ortak})
+
     # 10) Soruşturma — Silah / bıçak varlığı ("silah yoktu" <-> "elinde silah vardı / bıçağı vardı")
     # Yalnız varlık/taşıma/görme inkârı silahı "yok" yapar; "silahı çıkarmadım" silahın varlığını kabul eder.
     # Sahip (Ali'nin silahı vs benim silahım) ve kapsam (evde ruhsatlı sahiplik vs olay günü yanında taşıma) ayrılır.
@@ -1148,9 +1198,9 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
             if silah_idx + 1 < len(sozler) and sozler[silah_idx + 1].startswith(("ses", "patlama")):
                 continue
             olumsuz_silah = any(
-                x in ("yok", "yoktu", "yoktur", "yokmuş", "değil", "değildi", "değilmiş", "görmedim")
+                x in ("yok", "yoktu", "yoktur", "yokmuş", "değil", "değildi", "değildir", "değilmiş", "görmedim")
                 for x in sozler
-            )
+            ) or (sozler.count("ne") >= 2)
             tasima_fiili = False
             for x in sozler:
                 ex = eylem_ayrintili(x)
@@ -1231,6 +1281,7 @@ _DUYUM_KALIPLARI = (
     "duydum ki", "duyduğuma göre", "bana söylediler", "bana söyledi", "söylediğine göre",
     "anlattığına göre", "söylentilere göre", "rivayete göre", "başkasından duydum",
     "bildiğim kadarıyla", "aktardığına göre", "dediğine göre",
+    "bana anlatıldığı kadarıyla", "anlatıldığı kadarıyla", "söylenene göre",
 )
 
 _TUTANAK_DEGISIM = (
@@ -1252,7 +1303,14 @@ _TUTANAK_DEGISIM = (
     (re.compile(r"\bb[iı]cak\b", re.IGNORECASE), "bıçak"),
     (re.compile(r"\bdemir\s+kesici\w*\b", re.IGNORECASE), "demirkesici"),
     (re.compile(r"\bbiber\s+gaz[ıi]\w*\b", re.IGNORECASE), "bibergazı"),
+    (re.compile(r"\bcam\s+kes(?:me|ici)\s+(?:elmas\w*|alet\w*)\b", re.IGNORECASE), "camkesici"),
     (re.compile(r"\b(?:kesici|delici)\s+alet\w*\b", re.IGNORECASE), "kesicialet"),
+    (re.compile(r"\bfark\s+ettim\b", re.IGNORECASE), "gördüm"),
+    (re.compile(r"\bfark\s+etmedim\b", re.IGNORECASE), "görmedim"),
+    (re.compile(r"\bgörme\s+şansım\s+yoktu\b", re.IGNORECASE), "görmedim"),
+    (re.compile(r"\bgörmem\s+mümkün\s+değildi\b", re.IGNORECASE), "görmedim"),
+    (re.compile(r"\bdışarı(?:ya)?\s+adım\s+atmadım\b", re.IGNORECASE), "dışarı çıkmadım"),
+    (re.compile(r"\b(?:ayaküstü\s+)?sohbet\s+ettik\b", re.IGNORECASE), "konuştuk"),
     (re.compile(r"\bimza\s+attım\b", re.IGNORECASE), "imzaladım"),
     (re.compile(r"\bimza\s+atmadım\b", re.IGNORECASE), "imzalamadım"),
     (re.compile(r"\bimza\s+attı\b", re.IGNORECASE), "imzaladı"),
@@ -1768,7 +1826,7 @@ def karsilastir(a, b, ayni_cumle=False):
         guc = "yüksek" if zk == "eşit" else "orta"
         return guc, f'aynı yer ("{a["anahtar"]}") için hem olumlu hem olumsuz ifade' + zaman_notu
     # "dışarı çıkmadım" / "evden çıkmadım" <-> dışarıda bir yerde olma veya başka yere gitme
-    if a["olumlu"] != b["olumlu"] and a["kip"] == b["kip"]:
+    if not ayni_cumle and a["olumlu"] != b["olumlu"] and a["kip"] == b["kip"]:
         olumsuz, olumlu = (b, a) if a["olumlu"] else (a, b)
         if olumsuz.get("kaynak") == "cikmadi" and olumlu["anahtar"] not in IC_MEKANLAR:
             guc = "yüksek" if zk == "eşit" else "orta"
@@ -2343,9 +2401,12 @@ def tanik_supheli_celiskileri_bul(konusma):
 
 def _delil_yerleri_cikar(cumle):
     """Maddi delil/bulgu cümlesinden bilinen mekân veya şehir/yer adlarını çıkarır."""
-    sozler = [govde(k) for k, _ in kelimeler_ekli(_tutanak_norm(cumle))]
-    yerler = sorted({s for s in sozler if s in BILINEN_MEKANLAR})
-    return yerler
+    yerler = set()
+    for k, _ in kelimeler_ekli(_tutanak_norm(cumle)):
+        mk = _mekan_koku(k)
+        if mk:
+            yerler.add(mk)
+    return sorted(yerler)
 
 
 def delil_celiskileri_bul(konusma):

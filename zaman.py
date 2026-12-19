@@ -152,6 +152,10 @@ def gun_esit(g1, g2):
         return d1 == d2[1]
     if t2 == "ayin_gunu" and t1 == "tarih":
         return d2 == d1[1]
+    if t1 == "hafta günü" and t2 == "gün adı":
+        return d1[1] == d2
+    if t2 == "hafta günü" and t1 == "gün adı":
+        return d2[1] == d1
     return False
 
 

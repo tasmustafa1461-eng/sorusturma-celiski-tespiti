@@ -279,7 +279,7 @@
     {
       "kosul": "arac_kullanilabilir",
       "beklenen": true,
-      "eylemler": ["kendi aracımla", "kendi arabamla", "arabamla git", "aracımla git", "arabamla çık", "aracımla çık"],
+      "eylemler": ["kendi aracımla", "kendi arabamla", "arabamla git", "aracımla git", "arabamla çık", "aracımla çık", "selektör yap", "far yak", "kontak çevir", "direksiyona geç"],
       "aciklama": "aracın çalışır/kullanılabilir olmasını gerektiren seyahat"
     },
     {

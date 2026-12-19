@@ -511,6 +511,41 @@ class TestCanliTestRegresyon(unittest.TestCase):
         )
         self.assertEqual(s_firin["kendi_ici"], [])
 
+    def test_soru_cevap_zamir_deyimsel_gorme_selektor_ve_galeri(self):
+        import boru_hatti
+        # 1) Soru->cevap zamir, fark ettim / görme şansım yoktu, selektör <-> arabam servisteydi
+        s6 = boru_hatti.analiz_et(
+            "Tanık: Dün akşamüstü Selin'i otoparkın çıkışında fark ettim.\n"
+            "Tanık: Selin'i görünce farlarla selektör yaptım.\n"
+            "Memur: Peki Selin ile konuştunuz mu?\n"
+            "Tanık: Yüz yüze bir kelime bile etmedim, zaten o gün onu görme şansım yoktu.\n"
+            "Tanık: Aslında dün akşamüstü arabam servisteydi, otobüsle döndüm.\n"
+            "Tanık: Bugün ise Selin'le ne görüştüm ne de haberleştim.",
+            maskele_acik=False,
+        )
+        self.assertGreaterEqual(len(s6["zamir_cozumleri"]), 1)
+        self.assertGreaterEqual(len(s6["kendi_ici"]), 2)
+
+        # 2) Sanat galerisi, mont, yanında bir kişi daha, cam kesici, duyum sprey
+        s8 = boru_hatti.analiz_et(
+            "# Tarih: 2026-12-19\n"
+            "Kamera Kaydı: Evvelsi gün saat 18:10'da sanat galerisi önünde siyah montlu 1 kişi beyaz panelvan yanında görüntülendi.\n"
+            "Kriminal Rapor: Sergi salonunda parmak izi tespit edilen cam kesme elması vardı.\n"
+            "Görgü Tanığı: 17 Aralık akşamı şahsı galerinin hemen karşısında müşahade ettim.\n"
+            "Koyu renk kabanlıydı, yanında bir kişi daha bekliyordu ve gümüş renkli minibüse binip gittiler.\n"
+            "Bana anlatıldığı kadarıyla çantasında yangın söndürücü sprey taşıyormuş.\n"
+            "Şüpheli: İki gün önce 17:30 ile 19:00 arası spor salonundaydım, galeriye hiç uğramadım.\n"
+            "Yalnızdım, mont giymedim ve cam kesici alet taşımam söz konusu değildir.\n"
+            "Çantamda ne sprey ne de zararlı bir madde vardı.",
+            maskele_acik=True,
+        )
+        g8 = " ".join(c["gerekce"] for c in s8["delil_ifade"] + s8["tanik_supheli"])
+        self.assertIn("galeri", g8)
+        self.assertIn("mont", g8)
+        self.assertIn("cam kesici", g8)
+        self.assertIn("sprey", g8)
+        self.assertIn("duyum", g8)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -301,6 +301,9 @@ _OZEL_AD_ATLA = {
     "doktor", "hemşire", "avukat", "hakim", "savcı", "komiser", "memur", "müdür", "patron",
     "görevli", "çalışan", "personel", "müşteri", "komşu", "arkadaş", "kardeş", "anne", "baba",
     "ateş", "ateşim", "sabahleyin", "akşamleyin", "geceleyin", "evvelsi",
+    "peki", "yüz", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on",
+    "düşününce", "mesela", "örneğin", "koyu", "açık", "siyah", "beyaz", "kırmızı", "mavi",
+    "yeşil", "sarı", "gümüş", "gri", "bana", "sana", "yalnızdım", "sergi", "akşamüstü",
 }
 
 _BILINEN_KURUM_MARKA = {
@@ -607,6 +610,7 @@ def zamir_coz(konusma, pencere=2):
     son_ad_kisiye = {}
     # anahtar -> ([ad1, ad2, ...], kalan_adim)
     son_coklu_kisiye = {}
+    son_soru_adi = None
 
     for s in konusma:
         anahtar = " ".join(kucult(s["konusmaci"]).split())
@@ -614,6 +618,8 @@ def zamir_coz(konusma, pencere=2):
         yeni_cumle = cumle
         hafiza = son_ad_kisiye.get(anahtar)
         onceki_ad = hafiza[0] if (hafiza and hafiza[1] > 0) else None
+        if onceki_ad is None and son_soru_adi and "?" not in cumle:
+            onceki_ad = son_soru_adi
         coklu_hafiza = son_coklu_kisiye.get(anahtar)
         onceki_coklu = coklu_hafiza[0] if (coklu_hafiza and coklu_hafiza[1] > 0) else None
 
@@ -702,6 +708,11 @@ def zamir_coz(konusma, pencere=2):
                     son_coklu_kisiye[anahtar] = (coklu_hafiza[0], kalan_c)
                 else:
                     son_coklu_kisiye.pop(anahtar, None)
+
+        if "?" in cumle and len(bu_adlar) == 1:
+            son_soru_adi = bu_adlar[0]
+        elif "?" not in cumle:
+            son_soru_adi = None
 
         kopya = dict(s)
         kopya["cumle"] = yeni_cumle
