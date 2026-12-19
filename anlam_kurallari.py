@@ -240,6 +240,45 @@ def _finansal_cikis_uyumlu(m_inkar, m_var):
         return False
     return True
 
+# 12. Yabancı dil bilmeme <-> o dilde aktif konuşma/tartışma/çeviri
+_DIL_ADLARI = (
+    r"(ingilizce|almanca|fransızca|rusça|arapça|ispanyolca|italyanca|"
+    r"çince|japonca|yunanca|farsça|bulgarca|felemenkçe|portekizce)"
+)
+_DIL_INKAR = re.compile(
+    r"\b" + _DIL_ADLARI + r"\s+(?:(?:tek\s+kelime\s+bile|hiç|hiçbir\s+şey|asla)\s+)?"
+    r"(?:bilmem|bilmiyorum|anlamam|anlamıyorum|konuşamam|konuşmuyorum)\b"
+)
+_DIL_KULLANIM = re.compile(
+    r"\b" + _DIL_ADLARI + r"\s+(?:.{0,35})?"
+    r"(?:konuştum|tartıştım|pazarlık\s+yaptım|okudum|yazdım|çevirdim|tercüme\s+ettim|anlaştım|sunum\s+yaptım)\b"
+)
+
+# 13. Müzik aleti çalmayı bilmeme <-> o aleti çalma
+_ENSTRUMAN_ADLARI = r"(gitar|piyano|keman|bağlama|saz|davul|bateri|flüt|ney|ud|klarnet|saksafon|çello|viyola)"
+_ENSTRUMAN_INKAR = re.compile(
+    r"\b" + _ENSTRUMAN_ADLARI + r"\s+çalmayı\s+(?:hiç\s+)?(?:bilmem|bilmiyorum)\b"
+)
+_ENSTRUMAN_KULLANIM = re.compile(
+    r"\b" + _ENSTRUMAN_ADLARI + r"\s+çaldım\b"
+)
+
+# 14. Ücretsiz beyanı <-> ücret/bedel ödeme zorunluluğu
+_UCRETSIZ_BEYAN = re.compile(
+    r"\b(?:(?:tamamen|kesinlikle|tamamıyla)\s+)?ücretsiz(?:dir)?\b"
+    r"|\b(?:hiçbir|herhangi\s+bir)\s+(?:ücret|bedel|masraf)\s+(?:yansımayacak|alınmayacak|ödemeyeceksiniz|yok(?:tur)?)\b"
+)
+_UCRET_ZORUNLU = re.compile(
+    r"\b(?:ücret\w*|bedel\w*|masraf\w*)\s+(?:ödemeniz|yatırmanız|göndermeniz|aktarmanız)\s+(?:gerekiyor|gerekecek|gerekir|lazım|şart)\b"
+)
+
+# 15. Tamamen yalnızlık <-> aynı ortamda başkalarıyla birlikte olma/çalışma/kalma
+_YALNIZ_BEYAN = re.compile(r"\b(?:tamamen\s+yalnızdım|yapayalnızdım|tek\s+başımaydım)\b")
+_BIRLIKTE_ORTAM = re.compile(
+    r"\bbenimle\s+(?:.{0,25})?(?:çalıştı|kaldı|oturdu|geldi|bekledi|sohbet\s+etti|yemek\s+yedi)\b"
+    r"|\bbizde\s+kal(?:ıp|dı)\s+(?:.{0,25})?(?:ettik|oturduk|kaldık|çalıştık)\b"
+)
+
 # 9. Sözleşme/belge imza çelişkisi: imzalamadım <-> benim imzam var
 _BELGE_DESEN = (
     r"(sözleşme|belge|senet|sened|evrak|tutanak|tutanağ|form|fatura|makbuz|dilekçe|"
@@ -473,6 +512,40 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                         mf2 and mfv2 and _finansal_cikis_uyumlu(mf2, mfv2)):
                     ekle(k_anahtar, sa, sb, "durum", "yüksek",
                          "hesaptan/karttan para çıkışı veya harcama olmadığı beyanı ile edilgen çıkış/aktarım beyanı çelişiyor")
+                    continue
+
+                # 12. Yabancı dil bilmeme <-> o dilde aktif kullanım
+                md1, mdk1 = _DIL_INKAR.search(ca), _DIL_KULLANIM.search(cb)
+                md2, mdk2 = _DIL_INKAR.search(cb), _DIL_KULLANIM.search(ca)
+                if (md1 and mdk1 and md1.group(1) == mdk1.group(1)) or (
+                        md2 and mdk2 and md2.group(1) == mdk2.group(1)):
+                    dil = (md1.group(1) if (md1 and mdk1 and md1.group(1) == mdk1.group(1)) else md2.group(1))
+                    ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                         f'"{dil}" dilini hiç bilmediği/anlamadığı beyanı ile o dilde iletişim/işlem yaptığı beyanı çelişiyor')
+                    continue
+
+                # 13. Müzik aleti bilmeme <-> çalma
+                me_i1, me_k1 = _ENSTRUMAN_INKAR.search(ca), _ENSTRUMAN_KULLANIM.search(cb)
+                me_i2, me_k2 = _ENSTRUMAN_INKAR.search(cb), _ENSTRUMAN_KULLANIM.search(ca)
+                if (me_i1 and me_k1 and me_i1.group(1) == me_k1.group(1)) or (
+                        me_i2 and me_k2 and me_i2.group(1) == me_k2.group(1)):
+                    enst = (me_i1.group(1) if (me_i1 and me_k1 and me_i1.group(1) == me_k1.group(1)) else me_i2.group(1))
+                    ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                         f'"{enst}" çalmayı bilmediği beyanı ile çaldığı beyanı çelişiyor')
+                    continue
+
+                # 14. Ücretsiz beyanı <-> ücret/bedel ödeme zorunluluğu
+                if (_UCRETSIZ_BEYAN.search(ca) and _UCRET_ZORUNLU.search(cb)) or (
+                        _UCRETSIZ_BEYAN.search(cb) and _UCRET_ZORUNLU.search(ca)):
+                    ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                         "işlemin ücretsiz olduğu beyanı ile ücret/bedel ödeme zorunluluğu beyanı çelişiyor")
+                    continue
+
+                # 15. Tamamen yalnızlık <-> aynı ortamda başkalarıyla birlikte olma
+                if (_YALNIZ_BEYAN.search(ca) and _BIRLIKTE_ORTAM.search(cb)) or (
+                        _YALNIZ_BEYAN.search(cb) and _BIRLIKTE_ORTAM.search(ca)):
+                    ekle(k_anahtar, sa, sb, "refakat", "yüksek",
+                         "tamamen yalnız olduğu beyanı ile aynı zamanda başkalarıyla birlikte bulunduğu beyanı çelişiyor")
                     continue
 
             # 6. Bilgi/şifre/kod istememe beyanı <-> soru/istek biçiminde doğrudan isteme

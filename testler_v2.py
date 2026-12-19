@@ -138,7 +138,7 @@ class TestV20Yenilikler(unittest.TestCase):
             self.assertTrue(os.path.isfile(json_out))
             with open(json_out, "r", encoding="utf-8") as f:
                 veri = json.load(f)
-            self.assertEqual(veri["surum"], "2.0")
+            self.assertEqual(veri["surum"], boru_hatti.SURUM)
             self.assertEqual(veri["maske_sayac"].get("KİŞİ"), 1)
             self.assertGreaterEqual(len(veri["kendi_ici"]), 1)
             with open(html_out, "r", encoding="utf-8") as f:

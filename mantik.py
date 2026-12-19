@@ -387,7 +387,7 @@ _ZINCIR_ARAC_YOK_RE = re.compile(
     r"|\b(?:arabayı|aracı)\s+(?:tamire|servise|sanayiye)\s+(?:verdim|bıraktım)\b"
 )
 _ZINCIR_ALT_ULASIM_YOK_RE = re.compile(
-    r"\b(?:taksiye|taksi|otobüse|otobüs|dolmuşa|metroya|trene|uçağa|toplu\s+taşıma\w*)\s+(?:binmedim|kullanmadım|gitmedim)\b"
+    r"\b(?:taksiye|taksi|otobüse|otobüs|dolmuşa|metroya|trene|uçağa|toplu\s+taşıma\w*)\s+(?:(?:de|da)\s+)?(?:binmedim|kullanmadım|gitmedim)\b"
     r"|\b(?:kimse\w*\s+(?:beni\s+)?bırakmadı|kimsenin\s+aracına\s+binmedim|yürüyerek\s+gitmedim)\b"
 )
 _ZINCIR_KENDI_ARACI_RE = re.compile(

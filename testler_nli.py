@@ -150,10 +150,10 @@ class NliKatmaniTest(unittest.TestCase):
         self.assertEqual(sonuc["tutarsizliklar"][0]["guc"], "yüksek")
 
     def test_degerlendir_hibrit_nli_akisi(self):
-        # Kural motorunun yakalayamadığı anlamsal çifti NLI yakalar
+        # Kural motorunun yakalayamadığı açık dünya anlamsal çifti NLI yakalar
         var, kaynak, hata = degerlendir._tahmin_ayrintili(
-            "Zarfı hiç açmadan çöpe attım.",
-            "Zarfın içinden çıkan faturayı muhasebeye verdim.",
+            "Hayatımda hiç kırmızı et yemedim.",
+            "Dün akşam lokantada iki porsiyon kuzu pirzola yedim.",
             ai_nli=True,
             ai_cagirici=lambda a, b: {"contradiction": 0.89, "entailment": 0.05, "neutral": 0.06},
         )
@@ -182,12 +182,12 @@ class NliKatmaniTest(unittest.TestCase):
         metin = (
             "Şüpheli: Dün evdeydim.\n"
             "Şüpheli: Dün evde değildim.\n"
-            "Şüpheli: Zarfı hiç açmadan çöpe attım.\n"
-            "Şüpheli: Zarfın içinden çıkan faturayı muhasebeye verdim.\n"
+            "Şüpheli: Hayatımda hiç kırmızı et yemedim.\n"
+            "Şüpheli: Dün akşam lokantada iki porsiyon kuzu pirzola yedim.\n"
         )
 
         def sahte_nli(a, b):
-            if ("evde" in a and "evde" in b) or ("Zarf" in a and "Zarf" in b):
+            if ("evde" in a and "evde" in b) or ("pirzola" in a + b and "kırmızı et" in a + b):
                 return {"contradiction": 0.91, "entailment": 0.04, "neutral": 0.05}
             return {"contradiction": 0.05, "entailment": 0.15, "neutral": 0.80}
 
@@ -208,16 +208,16 @@ class NliKatmaniTest(unittest.TestCase):
             json_out = os.path.join(tmp, "sonuc.json")
             with open(girdi, "w", encoding="utf-8") as f:
                 f.write(
-                    "Şüpheli: Zarfı hiç açmadan çöpe attım.\n"
-                    "Şüpheli: Zarfın içinden çıkan faturayı inceledim.\n"
+                    "Şüpheli: Hayatımda hiç kırmızı et yemedim.\n"
+                    "Şüpheli: Dün akşam lokantada iki porsiyon kuzu pirzola yedim.\n"
                 )
 
             sahte_sonuc = {
                 "tutarsizliklar": [
                     {
                         "konusmaci": "Şüpheli",
-                        "ifade_a": {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Zarfı hiç açmadan çöpe attım."},
-                        "ifade_b": {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Zarfın içinden çıkan faturayı inceledim."},
+                        "ifade_a": {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Hayatımda hiç kırmızı et yemedim."},
+                        "ifade_b": {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün akşam lokantada iki porsiyon kuzu pirzola yedim."},
                         "etiket": "olası tutarsızlık",
                         "guc": "yüksek",
                         "gerekce": "NLI cross-encoder yüksek çelişki skoru (ort=0.92).",

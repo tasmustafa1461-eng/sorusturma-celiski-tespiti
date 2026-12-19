@@ -373,6 +373,40 @@ def zarf_fiil_cozumle(token):
     return None
 
 
+_ETTIRGEN_EKLER = ("dır", "dir", "dur", "dür", "tır", "tir", "tur", "tür", "at", "et", "ıt", "it", "ut", "üt", "t")
+_ETTIRGEN_ISTISNA = {
+    "git", "bit", "sat", "yat", "tut", "at", "et", "ot", "üt", "kat", "çat", "bat", "tat", "yet", "it", "öt",
+    "getir", "götür", "bitir", "otur", "yatır", "batır", "kaldır", "saldır", "bildir", "öldür", "doldur",
+}
+
+
+def ettirgen_mi(kok_anahtar):
+    """Fiil anahtarının ettirgen (-t / -dır / -tır) biçimi olup olmadığını ve taban kökünü döndürür.
+    Örn: 'yıkat' -> (True, 'yık'), 'yaptır' -> (True, 'yap'), 'yık' -> (False, 'yık')."""
+    if not kok_anahtar or len(kok_anahtar) < 4 or kok_anahtar in _ETTIRGEN_ISTISNA:
+        return False, kok_anahtar
+    for ek in _ETTIRGEN_EKLER:
+        if kok_anahtar.endswith(ek):
+            taban = kok_anahtar[:-len(ek)]
+            if len(taban) >= 2 and any(h in UNLU for h in taban):
+                return True, taban
+    return False, kok_anahtar
+
+
+def ettirgen_etken_farkli_mi(k1, k2):
+    """İki fiil anahtarından biri diğerinin ettirgen biçimi mi ('yık' vs 'yıkat', 'yap' vs 'yaptır')?
+    Ettirgen eylem ('arabayı yıkattım') bizzat etken eylemle ('arabayı yıkamadım') doğrudan çelişmez."""
+    if not k1 or not k2 or k1 == k2:
+        return False
+    e1, t1 = ettirgen_mi(k1)
+    e2, t2 = ettirgen_mi(k2)
+    if e1 and not e2 and (t1 == k2 or anahtar(t1) == k2):
+        return True
+    if e2 and not e1 and (t2 == k1 or anahtar(t2) == k1):
+        return True
+    return False
+
+
 def edilgen_etken_eslesir(k1, k2):
     """İki fiil anahtarı biri diğerinin edilgen biçimi mi? ('imzalan' <-> 'imzal', 'öden' <-> 'öd', 'veril' <-> 'ver')."""
     if not k1 or not k2 or k1 == k2:

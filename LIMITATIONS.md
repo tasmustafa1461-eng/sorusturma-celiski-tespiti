@@ -1,4 +1,4 @@
-# Sınırlar (LIMITATIONS — v2.0.10 + Çevrimdışı Yerel LLM & NLI)
+# Sınırlar (LIMITATIONS — v2.1 + Çevrimdışı Yerel LLM & NLI)
 
 Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bilmek, ne yaptığını bilmek kadar önemlidir.
 
@@ -14,7 +14,7 @@ Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bil
 - **"Eşleşme gücü" bir olasılık değildir.** YÜKSEK, ORTA ve DÜŞÜK yalnız kuralın kaç koşulunun
   tuttuğunu gösterir. Kalibre edilmemiştir; yüzde olarak okunmamalıdır.
 
-## Teknik sınırlar (v2.0.10 + Çevrimdışı Yerel LLM & NLI)
+## Teknik sınırlar (v2.1 + Çevrimdışı Yerel LLM & NLI)
 
 - **Serbest anlamı (açık dünya bilgisi) kural motoru sınırlı görür.** Kural motoru eş anlamlı
   fiil/durum listeleri, `anlam_kurallari.py` ve `bilgi_tabani.json` sembolik ön koşul tablosuyla
@@ -37,21 +37,30 @@ Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bil
   * Simetrik puanlama ve deterministik kalkanlara rağmen açık dünya bilgisi veya çok adımlı çıkarım
     gerektiren bazı örtük çelişkileri (ör. *"İngilizce bilmem"* ↔ *"İngilizce pazarlık yaptım"*,
     *"Dosyayı görmedim"* ↔ *"Dosyanın son sayfasını inceledim"*) kaçırabilir.
-  * `boru_hatti.py` ve `calistir.py --ai-nli` varsayılan olarak aynı konuşmacı içi çiftleri tarar
-    (`capraz_dahil=False`). Çok uzun tek-konuşmacılı tutanaklarda cümle çifti sayısı $O(N^2)$ arttığı
-    için CPU'da çalışma süresi uzayabilir.
-- **Morfolojik çözümleyici sözlüksüzdür.** Geniş zaman olumsuz, tek başına `-mış`, geçmiş,
-  şimdiki, gelecek, `-malı/-meli` gereklilik ve yeterlilik ekleri desteklenir; ancak ulaçlar
-  ("okuyup") ve ettirgen/edilgen dönüşümler ("yıkadım" / "yıkattım") hâlâ sınırlıdır.
-- **Özne / zamir çözümleme tekil ve 2 cümlelik pencereyle sınırlıdır (v2.0).** Aynı konuşmacının
-  son iki cümlesinde tek bir özel kişi adı geçiyorsa ve araya başka özel ad girmediyse sonraki
-  cümledeki `O / Onu / Ona / Onun / Kendisi` zamiri o kişiye bağlanır; ancak birden fazla kişi
-  adının geçtiği karmaşık paragraflarda yanlış eşlemeyi önlemek için zamir çözümlenmez.
-- **Zaman devri ve göreli tarihler:** `# Tarih: YYYY-AA-GG` başlığı verilmezse `"dün"` ile
-  `"pazartesi"` gibi göreli ve mutlak tarihler eşleştirilemez. Tarih başlığı verildiğinde göreli
-  günler mutlak tarihe sabitlenir.
-- **Belge biçimleri:** `.txt`, `.docx` (Word) ve UYAP `.udf` doğrudan saf Python ile okunur.
-  Taranmış görüntü (OCR gerektiren) PDF dosyaları desteklenmez; önce metne çevrilmeleri gerekir.
+  * `boru_hatti.py`, `calistir.py --ai-nli` ve web arayüzü varsayılan olarak aynı konuşmacı içi
+    çiftleri tarar (`capraz_dahil=False`); `--ai-nli-capraz` (veya web arayüzündeki *Çapraz NLI*
+    seçeneği) ile kontrollü çapraz konuşmacı taraması açılabilir. 500+ satırlık tutanaklarda
+    ters-indeks aday seçici ve mini-batch çıkarım ile $O(N^2)$ patlama önlenir; ancak aday tavanı
+    dışında kalan çok uzak ve ortak terimi olmayan cümle çiftleri NLI'ye girmeyebilir.
+- **Morfolojik çözümleyici sözlüksüzdür.** Geniş zaman, tek başına `-mış`, geçmiş, şimdiki,
+  gelecek, `-malı/-meli` gereklilik, yeterlilik, `-madan/-meden` ve `-(y)ıp/-(y)ip` ulaçları,
+  edilgen-etken eşleşmesi ve ettirgen farkındalığı (`ettirgen_mi`) desteklenir; ancak düzensiz
+  birleşik deyimler ve çok nadir çekim istisnaları hâlâ sınırlıdır.
+- **Özne / zamir çözümleme 2 cümlelik pencereyle sınırlıdır (v2.1).** Aynı konuşmacının son iki
+  cümlesinde tekil kişi adı (`O / Onu / Ona / Onun / Kendisi`), iki kişi adı sonrası çoğul
+  (`İkisini de / Onları`), sıralı (`İlki / İkincisi / Diğeri`) ve kısmi eleme zamirleri çözümlenir.
+  Gerçekten belirsiz tekil zamirler yanlış eşlemeyi önlemek için otomatik bağlanmaz; web arayüzünde
+  ve HTML raporda **Belirsiz Zamir Uyarıları** olarak şeffaf biçimde raporlanır.
+- **Zaman devri, satırlar arası miras ve göreli tarihler:** `# Tarih: YYYY-AA-GG` başlığı
+  verilmezse `"dün"` ile `"pazartesi"` gibi göreli ve mutlak tarihler eşleştirilemez. Aynı
+  konuşmacının ardışık satırlarında `"ertesi sabah"`, `"aynı gece"`, `"bir önceki gün"` gibi
+  göreli bağlantılar önceki satırdan zaman mirası alır; ancak çok kopuk/tarihsiz metinlerde
+  zaman bağı kurulamaz.
+- **Belge biçimleri:** `.txt`, `.docx` (Word), UYAP `.udf` ve **metin katmanlı `.pdf`** doğrudan
+  saf Python ile okunur (varsa opsiyonel `pypdf` kullanılır). **Taranmış görüntü (OCR gerektiren)
+  PDF dosyaları** doğrudan okunmaz; açık uyarı verir ve önce metne/OCR'a çevrilmeleri gerekir.
+  Metin içindeki temel OCR rakam/mojibake/ASCII Türkçe bozulmaları (`ocr_ve_ascii_norm`) analiz
+  sırasında otomatik onarılır ve raporda şeffaf biçimde listelenir.
 - **Kişisel veri maskeleme sınırları:** IBAN, kart no (Luhn), TCKN (kontrol haneli), telefon,
   e-posta, plaka, açık adres ve kullanıcı tarafından verilen kişi adları (`[KİŞİ]`) maskelenir.
   Yazıyla söylenen numaralar ("sıfır beş yüz elli beş…") ve serbest biçimli lakaplar otomatik
@@ -62,21 +71,19 @@ Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bil
 
 ## Ölçümün sınırları
 
-- Kural tabanlı çelişki motoru v1–v7 kurgusal veri setlerinde **%100,0 kesinlik (0 yanlış alarm)**
-  korumaktadır (`v1` F1 %100,0, `v2` F1 %71,9, `v3` F1 %83,7, `v4` F1 %81,8, `v5` F1 %82,8,
-  `v6` F1 %88,9, `v7` F1 %83,7).
+- Kural tabanlı çelişki motoru v1–v8 kurgusal veri setlerinin tamamında **%100,0 kesinlik
+  (0 yanlış alarm)** korumaktadır (`v1` F1 %100,0, `v2` F1 %77,4, `v3` F1 %84,8, `v4` F1 %81,8,
+  `v5` F1 %84,1, `v6` F1 %91,3, `v7` F1 %91,3, `v8` F1 %95,8).
 - Hibrit kural + çevrimdışı NLI cross-encoder (`--ai-nli`, deterministik kalkanlar açık):
-  `v5` F1 **%94,8** (%100,0 kesinlik / 0 y.alarm), `v6` F1 **%94,7** (%100,0 kesinlik / 0 y.alarm),
-  `v7` F1 **%92,5** (%100,0 kesinlik / 0 y.alarm).
-- Risk modülü (`risk.py`, eşik puan ≥ 2): `v1` F1 **%95,8**, `v2` F1 **%98,0**, `v3` F1 **%98,0**,
-  `v4` F1 **%100,0** (tümünde %100,0 kesinlik / 0 y.alarm).
+  `v5`–`v8` setlerinde **%100,0 kesinlik (0 yanlış alarm)** ile F1 **%92,5 – %95,8+** bandındadır.
+- Risk modülü (`risk.py`, eşik puan ≥ 2): `v1` F1 **%95,8**, `v2` F1 **%98,0**, `v3`–`v6` F1
+  **%100,0** (tümünde %100,0 kesinlik / 0 y.alarm).
 - Çevrimdışı yerel LLM (`--ai-yerel`) katmanının farklı boyutlardaki Türkçe modellerle geniş kapsamlı
   canlı karşılaştırması henüz tamamlanmamıştır; küçük 4B modellerde deterministik kalkanlar olmadan
   yanlış alarm riski yüksektir.
-- Bütün ölçüm verileri kurgusaldır ve `v1`–`v7` çelişki ile `v1`–`v4` risk setlerinin tamamı
-  geliştirme sürecinde **görülmüş** setlerdir. **Gerçek soruşturma dosyalarındaki başarı, yeni
-  bağımsız görülmemiş veri seti (`v8`) ve ikinci insan etiketleyici uyumu (`kappa.py`) henüz
-  ölçülmemiştir.**
+- Bütün ölçüm verileri kurgusaldır ve `v1`–`v8` çelişki ile `v1`–`v6` risk setlerinin tamamı
+  geliştirme sürecinde **görülmüş** setlerdir. **Gerçek soruşturma dosyalarındaki başarı ve ikinci
+  insan etiketleyici uyumu (`kappa.py`) henüz bağımsız sahada ölçülmemiştir.**
 
 ## Gizlilik
 

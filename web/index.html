@@ -59,6 +59,12 @@
   .rozet { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: #1e293b; color: #fff; }
   .yeni-rozet { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #16a34a; color: #fff; }
   .ai-teyit-rozet { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #0d9488; color: #fff; }
+  .zincir-rozet { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #4338ca; color: #fff; }
+  .zincir-kutu { margin: 6px 0; padding: 8px 10px; background: rgba(255,255,255,0.85); border: 1px solid #c7d2fe; border-radius: 6px; font-size: 13.5px; }
+  .zincir-kutu ol { margin: 4px 0 0 20px; padding: 0; }
+  .zincir-kutu li { margin: 3px 0; }
+  .bilgi-uyari { padding: 8px 12px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; font-size: 13px; color: #92400e; }
+  .bilgi-uyari ul { margin: 6px 0 0 18px; padding: 0; }
   .guc { margin-left: auto; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
   .guc-yuksek { background: #fee2e2; color: #991b1b; }
   .guc-orta { background: #fef3c7; color: #92400e; }
@@ -93,7 +99,7 @@
 <body>
 <header>
   <h1>Soruşturma Çelişki ve Delil Analizi — v2.0 Çalışma Tezgâhı</h1>
-  <p>%100 çevrimdışı yerel analiz (127.0.0.1) • UYAP .udf / Word .docx / .txt • Vaka kaydetme • Delil ↔ İfade • Tanık ↔ Şüpheli • Takip Soruları</p>
+  <p>%100 çevrimdışı yerel analiz (127.0.0.1) • UYAP .udf / Word .docx / PDF / .txt • Çoklu dosya çapraz karşılaştırma • Vaka kaydetme • Takip Soruları</p>
 </header>
 <main>
   <div class="panel no-print">
@@ -107,11 +113,11 @@
         <input id="kisiAdlari" class="vaka-input" type="text" placeholder="Örn: Ahmet Yılmaz, Mehmet Demir">
       </div>
     </div>
-    <textarea id="metin" placeholder="Delil kayıtlarını, görgü tanığı ve şüpheli ifadelerini buraya yapıştırın veya .txt / .docx / UYAP .udf yükleyin..."></textarea>
+    <textarea id="metin" placeholder="Delil kayıtlarını, görgü tanığı ve şüpheli ifadelerini buraya yapıştırın veya bir/birden fazla .txt / .docx / UYAP .udf / .pdf dosyası yükleyin..."></textarea>
     <div class="araclar">
       <button class="btn-ana" id="btnAnaliz">Analiz Et</button>
       <button id="btnOrnek">Örnek Senaryo Yükle</button>
-      <label class="dosya-btn">Dosya Yükle (.txt/.docx/.udf)<input type="file" id="dosyaSec" accept=".txt,.docx,.udf" multiple class="gizli"></label>
+      <label class="dosya-btn">Dosya Yükle (.txt/.docx/.udf/.pdf)<input type="file" id="dosyaSec" accept=".txt,.docx,.udf,.pdf" multiple class="gizli"></label>
       <button id="btnVakaKaydet">Vakayı Kaydet (.json)</button>
       <label class="dosya-btn">Vaka Yükle (.json)<input type="file" id="vakaYukle" accept=".json" class="gizli"></label>
       <button class="btn-rapor gizli" id="btnRapor">HTML Rapor İndir</button>
@@ -130,6 +136,7 @@
       <input id="inpAiModel" class="gizli" type="text" placeholder="Model (ör. gemma3:4b)" style="width:170px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" title="Boş bırakılırsa varsayılan model otomatik seçilir">
       <input id="inpNliEsik" class="gizli" type="number" min="0" max="1" step="0.05" placeholder="NLI eşik (0.70)" style="width:125px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" title="NLI orta çelişki olasılık eşiği (0.0–1.0, varsayılan: 0.70)">
       <input id="inpNliMinYon" class="gizli" type="number" min="0" max="1" step="0.05" placeholder="Min yön (0.40)" style="width:125px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;" title="NLI zayıf yön minimum çelişki eşiği (0.0–1.0, varsayılan: 0.40)">
+      <label id="lblNliCapraz" class="secenek gizli" title="Delil/Tanık ile Şüpheli ifadeleri arasında kontrollü çapraz NLI taraması açar"><input type="checkbox" id="chkNliCapraz"> Çapraz NLI (Delil/Tanık ↔ Şüpheli)</label>
       <select id="selAiMinGuc" class="gizli" title="AI minimum güç eşiği">
         <option value="orta" selected>AI Eşik: Orta+</option>
         <option value="yüksek">AI Eşik: Yalnız Yüksek</option>
@@ -220,7 +227,7 @@ document.getElementById('dosyaSec').onchange = async (e) => {
     let icerik = '';
     const alt = d.name.toLowerCase();
     try {
-      if (alt.endsWith('.docx') || alt.endsWith('.udf')) {
+      if (alt.endsWith('.docx') || alt.endsWith('.udf') || alt.endsWith('.pdf')) {
         const b64 = await dosyaBase64(d);
         const r = await fetch('/api/dosya_oku', {
           method: 'POST',
@@ -233,7 +240,12 @@ document.getElementById('dosyaSec').onchange = async (e) => {
       } else {
         icerik = await d.text();
       }
-      parcalar.push('# Dosya: ' + d.name + '\n' + icerik.trim());
+      const temiz = icerik.trim();
+      const ilkAnlamli = temiz.split(/\r?\n/).map(x => x.trim()).find(x => x && !x.startsWith('#')) || '';
+      const konusmaciVar = /^[^:\n]{1,40}:\s+\S/.test(ilkAnlamli) && !/^\s*(?:saat\s+)?\d{1,2}:\d{2}/i.test(ilkAnlamli);
+      const dosyaKok = d.name.replace(/\.[^.]+$/, '');
+      const govde = (!konusmaciVar && temiz) ? (dosyaKok + ': ' + temiz) : temiz;
+      parcalar.push('# Dosya: ' + d.name + '\n' + govde);
     } catch (err) {
       hataGoster(d.name + ': ' + err.message);
     }
@@ -262,6 +274,7 @@ document.getElementById('btnVakaKaydet').onclick = () => {
     ai_min_guc: document.getElementById('selAiMinGuc').value,
     nli_esik: document.getElementById('inpNliEsik').value.trim(),
     nli_min_yon: document.getElementById('inpNliMinYon').value.trim(),
+    nli_capraz: document.getElementById('chkNliCapraz').checked,
     notlar: vakaNotlar,
     onceki_bulgu_idleri: sonSonuc ? tumBulguIdleri(sonSonuc) : oncekiBulguIdleri,
   };
@@ -292,6 +305,7 @@ document.getElementById('vakaYukle').onchange = async (e) => {
     if (paket.ai_min_guc) document.getElementById('selAiMinGuc').value = paket.ai_min_guc;
     if (paket.nli_esik !== undefined && paket.nli_esik !== null) document.getElementById('inpNliEsik').value = paket.nli_esik;
     if (paket.nli_min_yon !== undefined && paket.nli_min_yon !== null) document.getElementById('inpNliMinYon').value = paket.nli_min_yon;
+    if (typeof paket.nli_capraz === 'boolean') document.getElementById('chkNliCapraz').checked = paket.nli_capraz;
     aiAyarlariGuncelle();
     vakaNotlar = paket.notlar || {};
     oncekiBulguIdleri = Array.isArray(paket.onceki_bulgu_idleri) ? paket.onceki_bulgu_idleri : [];
@@ -304,16 +318,20 @@ document.getElementById('vakaYukle').onchange = async (e) => {
   }
 };
 
-function metindeVurgula(siraA, siraB) {
+function metindeVurgula(...siralar) {
   const panel = document.getElementById('kaynakMetinPanel');
   if (!panel) return;
   panel.classList.remove('gizli');
   panel.querySelectorAll('.kaynak-satir').forEach(el => el.classList.remove('vurgulu'));
-  const elA = document.getElementById('ks-' + siraA);
-  const elB = document.getElementById('ks-' + siraB);
-  if (elA) elA.classList.add('vurgulu');
-  if (elB) elB.classList.add('vurgulu');
-  if (elA) elA.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  let ilkEl = null;
+  for (const sira of siralar) {
+    const el = document.getElementById('ks-' + sira);
+    if (el) {
+      el.classList.add('vurgulu');
+      if (!ilkEl) ilkEl = el;
+    }
+  }
+  if (ilkEl) ilkEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function durumSec(kartId, durum) {
@@ -371,6 +389,12 @@ function kartHtml(baslik, c, sinif) {
   const kRozetHtml = sinifRozetHtml(kSinif, nk.durum === 'degil');
   const yeniHtml = c.yeni_mi ? '<span class="yeni-rozet">YENİ</span>' : '';
   const teyitHtml = c.ai_teyitli ? '<span class="ai-teyit-rozet">AI TEYİTLİ</span>' : '';
+  const zincir = Array.isArray(c.zincir_ifadeler) && c.zincir_ifadeler.length >= 3 ? c.zincir_ifadeler : null;
+  const zincirRozet = zincir ? `<span class="zincir-rozet">ZİNCİR (${zincir.length} İFADE)</span>` : '';
+  const satirlarHtml = zincir
+    ? `<div class="zincir-kutu"><b>Zincirleme Çıkarım Adımları:</b><ol>${zincir.map(z => `<li><b>#${z.sira}${z.konusmaci ? ' (' + esc(z.konusmaci) + ')' : ''}:</b> "${esc(z.cumle)}"</li>`).join('')}</ol></div>`
+    : `<div class="satir"><b>${esc(aEt)}:</b> "${esc(a.cumle)}"</div><div class="satir"><b>${esc(bEt)}:</b> "${esc(b.cumle)}"</div>`;
+  const vurguSiralar = zincir ? zincir.map(z => z.sira).join(', ') : `${a.sira}, ${b.sira}`;
 
   let soruHtml = '';
   if (c.takip_sorulari && c.takip_sorulari.length) {
@@ -378,7 +402,7 @@ function kartHtml(baslik, c, sinif) {
   }
 
   const kontroller = kid ? `<div class="kart-alt">
-    <button class="btn-kucuk" onclick="metindeVurgula(${a.sira}, ${b.sira})">Metinde Göster</button>
+    <button class="btn-kucuk" onclick="metindeVurgula(${vurguSiralar})">Metinde Göster</button>
     <button class="btn-kucuk ${nk.durum==='onemli'?'aktif-onemli':''}" onclick="durumSec('${kid}','onemli')">Önemli</button>
     <button class="btn-kucuk ${nk.durum==='incelendi'?'aktif-incelendi':''}" onclick="durumSec('${kid}','incelendi')">İncelendi</button>
     <button class="btn-kucuk ${nk.durum==='degil'?'aktif-degil':''}" onclick="durumSec('${kid}','degil')">Çelişki Değil</button>
@@ -386,9 +410,8 @@ function kartHtml(baslik, c, sinif) {
   </div>` : '';
 
   return `<div class="kart ${sinif}${soluk}">
-    <div class="kart-ust"><span class="rozet">${esc(baslik)}</span>${kRozetHtml}<b>${esc(c.konusmaci)}</b>${teyitHtml}${yeniHtml}<span class="guc ${gSinif}">${esc(guc.toUpperCase())}</span></div>
-    <div class="satir"><b>${esc(aEt)}:</b> "${esc(a.cumle)}"</div>
-    <div class="satir"><b>${esc(bEt)}:</b> "${esc(b.cumle)}"</div>
+    <div class="kart-ust"><span class="rozet">${esc(baslik)}</span>${kRozetHtml}<b>${esc(c.konusmaci)}</b>${zincirRozet}${teyitHtml}${yeniHtml}<span class="guc ${gSinif}">${esc(guc.toUpperCase())}</span></div>
+    ${satirlarHtml}
     <div class="gerekce"><b>Gerekçe:</b> ${esc(c.gerekce)}</div>
     ${soruHtml}${kontroller}
   </div>`;
@@ -534,6 +557,18 @@ function renderSonuc(s) {
       `</ul></div>`;
   }
 
+  if (s.belirsiz_zamirler && s.belirsiz_zamirler.length) {
+    out += `<h2>Belirsiz Zamir Uyarıları (${s.belirsiz_zamirler.length})</h2><div class="bilgi-uyari">Birden fazla kişi adından sonra gelen tekil zamirler yanlış eşlemeyi önlemek için otomatik bağlanmadı; insan kontrolü önerilir:<ul>` +
+      s.belirsiz_zamirler.map(b => `<li><b>#${b.sira} [${esc(b.konusmaci)}]</b> (adaylar: ${esc((b.adaylar || []).join(', '))}): "${esc(b.cumle)}"</li>`).join('') +
+      `</ul></div>`;
+  }
+
+  if (s.ocr_duzeltmeleri && s.ocr_duzeltmeleri.length) {
+    out += `<h2>OCR / ASCII Türkçe Normalizasyon Bilgisi (${s.ocr_duzeltmeleri.length} satır)</h2><table><thead><tr><th>Satır</th><th>Konuşmacı</th><th>Ham Metin</th><th>Analiz İçin Normalize Edilen</th></tr></thead><tbody>` +
+      s.ocr_duzeltmeleri.map(o => `<tr><td>#${o.sira}</td><td>${esc(o.konusmaci)}</td><td>${esc(o.orijinal)}</td><td>${esc(o.normalize)}</td></tr>`).join('') +
+      `</tbody></table>`;
+  }
+
   if (s.riskler.length) {
     out += `<h2>Riskli Kalıplar (${s.riskler.length})</h2><table><thead><tr><th>Satır</th><th>Seviye</th><th>Konuşmacı</th><th>Cümle</th></tr></thead><tbody>`;
     for (const r of s.riskler) out += `<tr><td>#${r.sira}</td><td><b>${esc(r.seviye)}</b></td><td>${esc(r.konusmaci)}</td><td>${esc(r.cumle)}</td></tr>`;
@@ -598,6 +633,7 @@ document.getElementById('btnAnaliz').onclick = async () => {
         ai_min_guc: document.getElementById('selAiMinGuc').value,
         nli_esik: aiNli ? document.getElementById('inpNliEsik').value.trim() : null,
         nli_min_yon: aiNli ? document.getElementById('inpNliMinYon').value.trim() : null,
+        nli_capraz: aiNli ? document.getElementById('chkNliCapraz').checked : false,
         kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
         onceki_bulgu_idleri: oncekiBulguIdleri,
       }),
@@ -638,6 +674,7 @@ document.getElementById('btnRapor').onclick = async () => {
         ai_min_guc: document.getElementById('selAiMinGuc').value,
         nli_esik: aiNli ? document.getElementById('inpNliEsik').value.trim() : null,
         nli_min_yon: aiNli ? document.getElementById('inpNliMinYon').value.trim() : null,
+        nli_capraz: aiNli ? document.getElementById('chkNliCapraz').checked : false,
         kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
         notlar: vakaNotlar,
       }),
@@ -695,6 +732,7 @@ function aiAyarlariGuncelle() {
   const inp = document.getElementById('inpAiModel');
   const inpNliEsik = document.getElementById('inpNliEsik');
   const inpNliMinYon = document.getElementById('inpNliMinYon');
+  const lblNliCapraz = document.getElementById('lblNliCapraz');
   const selGuc = document.getElementById('selAiMinGuc');
   const durum = document.getElementById('yerelLlmDurum');
   sag.classList.toggle('gizli', !acik);
@@ -702,6 +740,7 @@ function aiAyarlariGuncelle() {
   inp.classList.toggle('gizli', !acik);
   inpNliEsik.classList.toggle('gizli', !nliSecili);
   inpNliMinYon.classList.toggle('gizli', !nliSecili);
+  lblNliCapraz.classList.toggle('gizli', !nliSecili);
   selGuc.classList.toggle('gizli', !acik);
   durum.classList.toggle('gizli', !acik);
   if (nliSecili) {

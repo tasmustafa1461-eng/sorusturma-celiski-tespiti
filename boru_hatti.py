@@ -11,7 +11,7 @@ from anlamsal import anlamsal_analiz
 from celiski import tum_celiskileri_bul, zaman_cizelgesi_olustur
 from duzeltme import etiketle
 from maskeleme import maskele
-from on_isleme import coklu_dosya_oku, dosya_oku, tutanak_oku_ayrintili
+from on_isleme import coklu_dosya_oku, dosya_oku, ocr_ve_ascii_norm, tutanak_oku_ayrintili
 from risk import konusmayi_tara
 from sorusturma_ek import (
     ai_bulgulari_zenginlestir,
@@ -23,7 +23,7 @@ from sorusturma_ek import (
     zaman_bosluklari_bul,
 )
 
-SURUM = "2.0"
+SURUM = "2.1"
 
 UYARI_NOTU = (
     "Not: Bu çıktı delil değildir. Olası tutarsızlık, yalan anlamına gelmez; dürüst insanlar da "
@@ -40,6 +40,10 @@ def _orijinal_cumleleri_geri_koy(tum_bulgular, orijinal_harita):
                 sira = c.get(alan, {}).get("sira")
                 if sira in orijinal_harita:
                     c[alan]["cumle"] = orijinal_harita[sira]
+            for z in c.get("zincir_ifadeler") or []:
+                zsira = z.get("sira")
+                if zsira in orijinal_harita:
+                    z["cumle"] = orijinal_harita[zsira]
 
 
 def kisi_adlari_coz(deger):
@@ -129,6 +133,26 @@ def konusma_analiz_et(
         ai_saglayici = "nli"
     orijinal_harita = {s["sira"]: s["cumle"] for s in konusma}
     konusma_analiz, zamir_cozumleri = zamir_coz(konusma)
+    belirsiz_zamirler = [
+        {
+            "sira": s["sira"],
+            "konusmaci": s["konusmaci"],
+            "adaylar": list(s["belirsiz_zamir"]),
+            "cumle": s.get("orijinal_cumle", s["cumle"]),
+        }
+        for s in konusma_analiz
+        if s.get("belirsiz_zamir")
+    ]
+    ocr_duzeltmeleri = []
+    for s in konusma:
+        norm = ocr_ve_ascii_norm(s["cumle"])
+        if norm != s["cumle"]:
+            ocr_duzeltmeleri.append({
+                "sira": s["sira"],
+                "konusmaci": s["konusmaci"],
+                "orijinal": s["cumle"],
+                "normalize": norm,
+            })
 
     tum = tum_celiskileri_bul(konusma_analiz)
     tum["kendi_ici"] = etiketle(tum["kendi_ici"])
@@ -196,6 +220,8 @@ def konusma_analiz_et(
         "ifade_farklari": ifade_farklari,
         "varlik_ozeti": varlik_ozeti,
         "zamir_cozumleri": zamir_cozumleri,
+        "belirsiz_zamirler": belirsiz_zamirler,
+        "ocr_duzeltmeleri": ocr_duzeltmeleri,
         "notlar": notlar or {},
         "ai": ai_sonuc,
         "ai_hata": ai_hata,

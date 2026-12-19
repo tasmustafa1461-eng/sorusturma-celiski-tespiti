@@ -228,5 +228,114 @@ class TestDunyaBilgisiVeNli(unittest.TestCase):
         self.assertEqual(sonuc["tutarsizliklar"][0]["etiket"], "delil-ifade çelişkisi")
 
 
+class TestArayuzRaporPdfVeMorfoloji(unittest.TestCase):
+    def _minimal_pdf(self, satirlar, sikistir=True):
+        import zlib
+        icerik_satir = [b"BT /F1 12 Tf 72 720 Td"]
+        for s in satirlar:
+            hex_veri = (b"\xfe\xff" + s.encode("utf-16-be")).hex().encode("ascii")
+            icerik_satir.append(b"<" + hex_veri + b"> Tj 0 -18 Td")
+        icerik_satir.append(b"ET")
+        akis = b"\n".join(icerik_satir)
+        if sikistir:
+            akis = zlib.compress(akis)
+            filtre = b"/Filter /FlateDecode "
+        else:
+            filtre = b""
+        return (
+            b"%PDF-1.4\n"
+            b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n"
+            b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
+            b"3 0 obj << /Type /Page /Parent 2 0 R /Contents 4 0 R >> endobj\n"
+            b"4 0 obj << " + filtre + f"/Length {len(akis)} >>\nstream\n".encode("ascii")
+            + akis
+            + b"\nendstream\nendobj\n%%EOF"
+        )
+
+    def test_pdf_metin_oku_flatedecode_ve_turkce(self):
+        pdf_bytes = self._minimal_pdf([
+            "Kamera Kaydı: Dün saat 22:15'te şüpheli banka önünde görüldü.",
+            "Şüpheli: Dün saat 22:15'te evdeydim.",
+        ], sikistir=True)
+        metin = on_isleme.pdf_metin_oku(pdf_bytes)
+        self.assertIn("Kamera Kaydı", metin)
+        self.assertIn("banka önünde görüldü", metin)
+        self.assertIn("Şüpheli", metin)
+
+    def test_pdf_taranmis_bos_uyari(self):
+        bos_pdf = b"%PDF-1.4\n1 0 obj << /Length 0 >>\nstream\n\nendstream\nendobj\n%%EOF"
+        with self.assertRaises(ValueError) as ctx:
+            on_isleme.pdf_metin_oku(bos_pdf)
+        self.assertIn("taranmış görüntü", str(ctx.exception))
+
+    def test_coklu_dosya_pdf_ve_txt_capraz_karsilastirma(self):
+        import tempfile, os
+        import boru_hatti
+        pdf_bytes = self._minimal_pdf([
+            "Dün saat 22:15'te şüpheli bankada görüldü."
+        ], sikistir=True)
+        with tempfile.TemporaryDirectory() as td:
+            p_pdf = os.path.join(td, "Kamera.pdf")
+            p_txt = os.path.join(td, "Şüpheli.txt")
+            with open(p_pdf, "wb") as f:
+                f.write(pdf_bytes)
+            with open(p_txt, "w", encoding="utf-8") as f:
+                f.write("Dün saat 22:15'te evdeydim, hiç çıkmadım.")
+            sonuc = boru_hatti.dosyalari_analiz_et([p_pdf, p_txt], maskele_acik=False)
+            self.assertGreaterEqual(len(sonuc["delil_ifade"]), 1)
+            kaynaklar = {c.get("kaynak_dosya") for c in sonuc["cumleler"]}
+            self.assertEqual(kaynaklar, {"Kamera.pdf", "Şüpheli.txt"})
+
+    def test_boru_hatti_ve_html_rapor_zincir_belirsiz_zamir_ocr(self):
+        import boru_hatti, rapor_html
+        metin = (
+            "Şüpheli: Dün arabam tamirdeydi.\n"
+            "Şüpheli: Dün taksiye de otobüse de binmedim.\n"
+            "Şüpheli: Dün havalimanına gittim.\n"
+            "Tanık: Ahmet ve Mehmet geldi.\n"
+            "Tanık: Onu tanımıyorum.\n"
+            "Tanık: Dun aksam cikmadim.\n"
+        )
+        sonuc = boru_hatti.analiz_et(metin, maskele_acik=False)
+        self.assertTrue(any(c.get("tur") == "mantik_zincir" for c in sonuc["kendi_ici"]))
+        self.assertEqual(len(sonuc["belirsiz_zamirler"]), 1)
+        self.assertEqual(sonuc["belirsiz_zamirler"][0]["adaylar"], ["Ahmet", "Mehmet"])
+        self.assertGreaterEqual(len(sonuc["ocr_duzeltmeleri"]), 1)
+
+        html_out = rapor_html.html_rapor_olustur(sonuc)
+        self.assertIn("ZİNCİR (3 İFADE)", html_out)
+        self.assertIn("Belirsiz Zamir Uyarıları", html_out)
+        self.assertIn("OCR / ASCII Türkçe Normalizasyon Bilgisi", html_out)
+
+    def test_morfoloji_ettirgen_farki(self):
+        import morfoloji
+        ett, kok = morfoloji.ettirgen_mi("yıkat")
+        self.assertTrue(ett)
+        self.assertEqual(kok, "yık")
+        self.assertTrue(morfoloji.ettirgen_etken_farkli_mi("yık", "yıkat"))
+        self.assertTrue(morfoloji.ettirgen_etken_farkli_mi("yap", "yaptır"))
+        self.assertFalse(morfoloji.ettirgen_etken_farkli_mi("git", "git"))
+
+    def test_yeni_genel_kurallar_dil_ucretsiz_yalnizlik_cihaz(self):
+        import celiski
+        vaka1 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Almanca tek kelime bile bilmem."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Müşteriyle bir saat Almanca sözleşme konuştum."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(vaka1)), 1)
+
+        vaka2 = [
+            {"sira": 1, "konusmaci": "Arayan", "cumle": "Bu işlem tamamen ücretsizdir."},
+            {"sira": 2, "konusmaci": "Arayan", "cumle": "İşlem için sigorta ücreti yatırmanız gerekiyor."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(vaka2)), 1)
+
+        vaka3 = [
+            {"sira": 1, "konusmaci": "Şüpheli", "cumle": "Hiçbir banka hesabım yok."},
+            {"sira": 2, "konusmaci": "Şüpheli", "cumle": "Dün maaş hesabımdan arkadaşıma havale yaptım."},
+        ]
+        self.assertGreaterEqual(len(celiski.celiskileri_bul(vaka3)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

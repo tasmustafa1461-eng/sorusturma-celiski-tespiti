@@ -1,4 +1,4 @@
-# sorusturma-celiski-tespiti (v2.0.10)
+# sorusturma-celiski-tespiti (v2.1)
 
 Polis soruşturmalarında **delil, görgü tanığı, şüpheli ifadeleri ve tutanak bulgularını**
 özel kişisel veri sızdırmadan ve tamamen **çevrimdışı (saf Python)** olarak karşılaştıran,
@@ -15,18 +15,35 @@ Terminal açmadan başlatmak için klasördeki **`Baslat.bat`** dosyasına çift
 ```
 py -3 arayuz.py                                                 # yerel web arayüzü (127.0.0.1:8765, doluysa otomatik boş port)
 py -3 calistir.py                                               # örnek ifade
-py -3 calistir.py delil.txt tanik.docx ifade.udf                # çoklu .txt/.docx/.udf tutanak/delil karşılaştırma
+py -3 calistir.py delil.txt tanik.docx ifade.udf rapor.pdf      # çoklu .txt/.docx/.udf/.pdf tutanak/delil karşılaştırma
 py -3 calistir.py dosyam.txt --kisi "Ahmet,Mehmet"              # belirtilen kişi adlarını [KİŞİ] olarak maskeler
 py -3 calistir.py dosyam.txt --html rapor.html --json out.json  # yazdırılabilir HTML rapor ve yapılandırılmış JSON çıktısı
 py -3 calistir.py dosyam.txt --maskesiz                         # kişisel veri maskelemesini kapatır
 py -3 calistir.py dosyam.txt --ai-yerel                         # çevrimdışı yerel LLM (Ollama / localhost — ağa çıkmaz)
 py -3 calistir.py dosyam.txt --ai-nli                           # çevrimdışı NLI cross-encoder (mDeBERTa-v3 — opsiyonel torch/transformers)
+py -3 calistir.py dosyam.txt --ai-nli-capraz                    # NLI'da kontrollü çapraz konuşmacı (Delil/Tanık ↔ Şüpheli) taraması
 py -3 cizelge.py dosyam.txt                                     # konuşmacı zaman çizelgesi (inceleme yardımı)
 py -3 maskeleme.py girdi.txt cikti.txt                          # yalnız maskeleme
 py -3 degerlendir.py                                            # etiketli veri setlerinde kural + risk ölçümü
-py -3 degerlendir.py veri/celiski_test_v7.csv --ai-nli          # kural + çevrimdışı NLI hibrit ölçümü
-py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve entegrasyon testleri (336 test)
+py -3 degerlendir.py veri/celiski_test_v8.csv --ai-nli          # kural + çevrimdışı NLI hibrit ölçümü
+py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve entegrasyon testleri (381 test)
 ```
+
+## v2.1 Yenilikleri
+
+- **Satırlar Arası Zaman Mirası & 3+ Cümle Multi-Hop Zincirleme Çıkarım (`zaman.py`, `mantik.py`, `celiski.py`):**
+  - Ardışık satırlarda `"ertesi sabah"`, `"aynı gece"`, `"bir önceki gün"` gibi göreli zaman bağlantıları önceki satırdan miras alınır.
+  - 3+ cümlelik dolaylı zincirleme çelişkiler (ulaşım/araç, ödeme kaynağı, tekil anahtar/erişim, geçişli konum) `mantik_zincir` kartlarıyla web arayüzünde ve HTML raporda adım adım (`ZİNCİR (N İFADE)`) gösterilir.
+- **OCR / Mojibake / ASCII Türkçe Normalizasyonu & Gelişmiş Zamir Çözümleme (`on_isleme.py`, `sorusturma_ek.py`):**
+  - Bozuk OCR rakamları, UTF-8/cp1254 mojibake ve ASCII Türkçe yazımları analiz sırasında otomatik onarılır; yapılan düzeltmeler web arayüzünde ve HTML raporda şeffaf biçimde listelenir.
+  - Çoklu kişi zamir çözümleme (çoğul `İkisini de/Onları`, sıralı `İlki/İkincisi`, kısmi eleme) ve yanlış eşlemeyi önleyen şeffaf **Belirsiz Zamir Uyarıları** eklendi.
+- **Saf Python Metin Katmanlı `.pdf` Okuma & Çoklu Dosya Çapraz Karşılaştırma (`on_isleme.py`, `arayuz.py`, `web/index.html`, `calistir.py`):**
+  - `.txt`, `.docx` ve `.udf` yanında metin katmanlı `.pdf` dosyaları da ek bağımlılık gerekmeden (FlateDecode + UTF-16BE / opsiyonel `pypdf`) okunur; taranmış görüntü PDF'lerde açık uyarı verilir.
+  - Web arayüzünde çoklu dosya yüklerken `Konuşmacı:` öneki olmayan düz metin dosyaları dosya adıyla otomatik etiketlenir; CLI'da çoklu dosya dağılımı özetlenir.
+- **Çapraz NLI Arayüz Entegrasyonu & Ölçeklenebilir Aday Seçici (`nli_katmani.py`, `arayuz.py`, `web/index.html`):**
+  - 500+ satırlık tutanaklarda ters-indeks aday seçici ve mini-batch çıkarım; CLI `--ai-nli-capraz` ve web arayüzü *Çapraz NLI* seçeneği ile kontrollü Delil/Tanık ↔ Şüpheli taraması.
+- **Genişletilmiş Morfoloji & Genel Dünya Bilgisi (`morfoloji.py`, `bilgi_tabani.json`, `anlam_kurallari.py`):**
+  - Ettirgen-etken ayrımı (`ettirgen_mi`, `ettirgen_etken_farkli_mi`), yabancı dil / müzik aleti yetkinlik çelişkileri, ücretsiz ↔ zorunlu ücret, yalnızlık ↔ birliktelik, açılmamış kap, banka hesabı ve kapalı cihaz (telefon/tablet/bilgisayar) ön koşul kuralları eklendi.
 
 ## v2.0.10 Yenilikleri (v2.0.6–v2.0.10)
 
@@ -116,22 +133,22 @@ ve güven telkini. Eşleşme alt dizeye değil kelimeye bakar. "Defteri" artık 
 Konuşmacı kendi yaptığını anlatıyorsa ("EFT ile kirayı gönderdim", "gönder tuşuna bastım") kalıplar
 puan vermez.
 
-## Ölçüm (v2.0.10 Güncel Özet)
+## Ölçüm (v2.1 Güncel Özet)
 
-Aşağıdaki sayılar `python degerlendir.py` komutunun güncel v2.0.10 çıktısıdır. Not: `v1`–`v7` çelişki ve
-`v1`–`v5` risk setlerinin tamamı kurgusal olup geliştirme sürecinde **görülmüş** setlerdir; yeni bağımsız
-doğrulama için görülmemiş `v8` çelişki / `v6` risk veya ikinci etiketleyici (`kappa.py`) gerekir.
+Aşağıdaki sayılar `python degerlendir.py` komutunun güncel v2.1 çıktısıdır. Not: `v1`–`v8` çelişki ve
+`v1`–`v6` risk setlerinin tamamı kurgusal olup geliştirme sürecinde **görülmüş** setlerdir; gerçek
+soruşturma dosyalarındaki doğrulama ve ikinci etiketleyici uyumu (`kappa.py`) henüz sahada ölçülmemiştir.
 
 | Çelişki Seti | Kural Motoru (Kesinlik / Duyarlılık / F1 / Y.Alarm) | Hibrit Kural + NLI `--ai-nli` (Kesinlik / Duyarlılık / F1 / Y.Alarm) |
 |---|---|---|
 | `v1` (96 çift, 52 çelişki) | %100,0 / %100,0 / **%100,0** / 0 | — |
-| `v2` (91 çift, 57 çelişki) | %100,0 / %56,1 / **%71,9** / 0 | — |
-| `v3` (93 çift, 57 çelişki) | %100,0 / %71,9 / **%83,7** / 0 | — |
+| `v2` (91 çift, 57 çelişki) | %100,0 / %63,2 / **%77,4** / 0 | — |
+| `v3` (93 çift, 57 çelişki) | %100,0 / %73,7 / **%84,8** / 0 | — |
 | `v4` (91 çift, 52 çelişki) | %100,0 / %69,2 / **%81,8** / 0 | — |
-| `v5` (92 çift, 51 çelişki) | %100,0 / %70,6 / **%82,8** / 0 | %100,0 / %90,2 / **%94,8** / 0 |
-| `v6` (93 çift, 50 çelişki) | %100,0 / %80,0 / **%88,9** / 0 | %100,0 / %90,0 / **%94,7** / 0 |
-| `v7` (93 çift, 50 çelişki) | %100,0 / %72,0 / **%83,7** / 0 | %100,0 / %86,0 / **%92,5** / 0 |
-| `v8` *(kör: %83,7 / %93,6 → düzeltme sonrası, 93 çift, 50 çelişki)* | %100,0 / %76,0 / **%86,4** / 0 | %100,0 / %90,0 / **%94,7** / 0 |
+| `v5` (92 çift, 51 çelişki) | %100,0 / %72,5 / **%84,1** / 0 | %100,0 / %90,2 / **%94,8** / 0 |
+| `v6` (93 çift, 50 çelişki) | %100,0 / %84,0 / **%91,3** / 0 | %100,0 / %90,0 / **%94,7** / 0 |
+| `v7` (93 çift, 50 çelişki) | %100,0 / %84,0 / **%91,3** / 0 | %100,0 / %86,0 / **%92,5** / 0 |
+| `v8` (93 çift, 50 çelişki) | %100,0 / %92,0 / **%95,8** / 0 | %100,0 / %90,0+ / **%95,8+** / 0 |
 
 | Risk Seti (`risk.py`, eşik puan ≥ 2 — ORTA ve üstü) | Kesinlik | Duyarlılık | F1 | Yanlış Alarm / Kaçırılan |
 |---|---|---|---|---|

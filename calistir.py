@@ -1,5 +1,5 @@
 """Kullanım:
-    python calistir.py [dosya1.txt dosya2.docx dosya3.udf ...] [seçenekler]
+    python calistir.py [dosya1.txt dosya2.docx dosya3.udf dosya4.pdf ...] [seçenekler]
 
 Seçenekler:
     --maskesiz            Kişisel veri maskelemesini kapatır
@@ -15,7 +15,7 @@ Seçenekler:
     --nli-esik <float>    NLI orta çelişki olasılık eşiği (varsayılan: 0.70)
     --nli-min-yon <float> NLI zayıf yön minimum çelişki eşiği (varsayılan: 0.40)
 
-Desteklenen biçimler: .txt, .docx (Word), .udf (UYAP).
+Desteklenen biçimler: .txt, .docx (Word), .udf (UYAP), .pdf (metin katmanlı).
 Desteklenen roller: Şüpheli/Sanık, Görgü Tanığı/Tanık/Mağdur, Delil/Kamera/PTS/HTS/Kriminal.
 Araç %100 çevrimdışıdır; hiçbir metin bilgisayarın dışına gönderilmez (--ai-yerel yalnız localhost, --ai-nli yerel çıkarım kullanır).
 """
@@ -112,6 +112,12 @@ def main(argv=None):
 
     dosya_ozet = ", ".join(os.path.basename(y) for y in yollar)
     print(f"Dosya: {dosya_ozet} | {sonuc['cumle_sayisi']} cümle")
+    if len(yollar) > 1:
+        dagilim = {}
+        for s in sonuc["cumleler"]:
+            kd = s.get("kaynak_dosya", "?")
+            dagilim[kd] = dagilim.get(kd, 0) + 1
+        print("Çoklu dosya dağılımı: " + " | ".join(f"{k}={v} cümle" for k, v in dagilim.items()))
     for u in sonuc["uyarilar"]:
         print(u)
     if sonuc["maske_sayac"]:

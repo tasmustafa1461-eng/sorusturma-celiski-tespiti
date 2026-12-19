@@ -4,6 +4,7 @@ import os
 import re
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 
 
 def kucult(s):
@@ -393,8 +394,161 @@ def udf_metin_oku(ham_bytes):
     return "\n".join(parcalar).strip()
 
 
+_PDF_STREAM_RE = re.compile(rb"stream\r?\n(.*?)\r?\nendstream", re.DOTALL)
+_PDF_BT_ET_RE = re.compile(rb"BT(.*?)ET", re.DOTALL)
+_PDF_HEX_RE = re.compile(rb"<([0-9A-Fa-f\s]+)>")
+
+
+def _pdf_str_coz(ham_parca):
+    """PDF parantez içi string literal kaçışlarını (\\n, \\(, \\ddd) çözer."""
+    out = bytearray()
+    i = 0
+    n = len(ham_parca)
+    while i < n:
+        b = ham_parca[i]
+        if b == 92 and i + 1 < n:  # backslash
+            nxt = ham_parca[i + 1]
+            if nxt in (ord("n"), ord("r")):
+                out.append(10)
+                i += 2
+            elif nxt == ord("t"):
+                out.append(9)
+                i += 2
+            elif nxt in (ord("("), ord(")"), 92):
+                out.append(nxt)
+                i += 2
+            elif 48 <= nxt <= 55:  # oktal \ddd
+                j = i + 1
+                while j < min(n, i + 4) and 48 <= ham_parca[j] <= 55:
+                    j += 1
+                out.append(int(ham_parca[i + 1:j], 8) & 0xFF)
+                i = j
+            elif nxt in (10, 13):  # satır devamı
+                i += 2
+                if nxt == 13 and i < n and ham_parca[i] == 10:
+                    i += 1
+            else:
+                out.append(nxt)
+                i += 2
+        else:
+            out.append(b)
+            i += 1
+    raw = bytes(out)
+    if raw.startswith(b"\xfe\xff"):
+        return raw[2:].decode("utf-16-be", errors="ignore")
+    for enc in ("utf-8", "cp1254", "latin-1"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("latin-1", errors="ignore")
+
+
+def _pdf_hex_coz(hex_bytes):
+    temiz = re.sub(rb"\s+", b"", hex_bytes)
+    if len(temiz) % 2 == 1:
+        temiz += b"0"
+    try:
+        raw = bytes.fromhex(temiz.decode("ascii"))
+    except ValueError:
+        return ""
+    if raw.startswith(b"\xfe\xff"):
+        return raw[2:].decode("utf-16-be", errors="ignore")
+    if len(raw) >= 2 and raw[0] == 0:
+        return raw.decode("utf-16-be", errors="ignore")
+    for enc in ("utf-8", "cp1254", "latin-1"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return ""
+
+
+def _pdf_icerik_metin_cikar(icerik_bytes):
+    """PDF içerik akışındaki BT..ET metin bloklarından Tj/TJ metin parçalarını çıkarır."""
+    satirlar = []
+    for blok in _PDF_BT_ET_RE.findall(icerik_bytes):
+        parcalar = []
+        i = 0
+        n = len(blok)
+        while i < n:
+            ch = blok[i]
+            if ch == ord("("):
+                derin = 1
+                j = i + 1
+                while j < n and derin > 0:
+                    if blok[j] == 92:
+                        j += 2
+                        continue
+                    if blok[j] == ord("("):
+                        derin += 1
+                    elif blok[j] == ord(")"):
+                        derin -= 1
+                    j += 1
+                parcalar.append(_pdf_str_coz(blok[i + 1:j - 1]))
+                i = j
+            elif ch == ord("<") and i + 1 < n and blok[i + 1] != ord("<"):
+                kapan = blok.find(b">", i + 1)
+                if kapan != -1:
+                    parcalar.append(_pdf_hex_coz(blok[i + 1:kapan]))
+                    i = kapan + 1
+                else:
+                    i += 1
+            else:
+                i += 1
+        satir = "".join(parcalar).strip()
+        if satir:
+            satirlar.append(satir)
+    return "\n".join(satirlar)
+
+
+def pdf_metin_oku(ham_bytes):
+    """Metin katmanlı .pdf belgesinden düz metin çıkarır.
+    Varsa opsiyonel pypdf/fitz kullanır; yoksa saf Python (zlib FlateDecode + BT/ET) ile okur.
+    Taranmış görüntü (OCR gerektiren) PDF'lerde açıklayıcı ValueError fırlatır."""
+    if not ham_bytes or b"%PDF-" not in ham_bytes[:1024]:
+        raise ValueError("Geçerli bir .pdf belgesi değil (%PDF- başlığı bulunamadı).")
+
+    # 1) Opsiyonel pypdf varsa (en doğru font/ToUnicode desteği)
+    try:
+        import pypdf  # type: ignore
+        okuyucu = pypdf.PdfReader(io.BytesIO(ham_bytes))
+        sayfalar = [(s.extract_text() or "").strip() for s in okuyucu.pages]
+        metin = "\n".join(p for p in sayfalar if p).strip()
+        if metin:
+            return metin
+    except ImportError:
+        pass
+    except Exception:
+        pass
+
+    # 2) Saf Python yedek (harici bağımlılık gerekmez)
+    parcalar = []
+    for ham_akis in _PDF_STREAM_RE.findall(ham_bytes):
+        cozulmus = None
+        for wbits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
+            try:
+                cozulmus = zlib.decompress(ham_akis, wbits)
+                break
+            except zlib.error:
+                continue
+        veri = cozulmus if cozulmus is not None else ham_akis
+        if b"BT" in veri and b"ET" in veri:
+            cikan = _pdf_icerik_metin_cikar(veri)
+            if cikan:
+                parcalar.append(cikan)
+
+    sonuc = "\n".join(p for p in parcalar if p.strip()).strip()
+    if not sonuc:
+        raise ValueError(
+            "PDF dosyasından metin çıkarılamadı (taranmış görüntü / OCR gerektiren PDF olabilir). "
+            "Önce metin katmanlı PDF veya .txt / .docx / .udf biçimine dönüştürün."
+        )
+    return sonuc
+
+
 def dosya_oku(yol):
-    """Dosyayı (.txt, .docx veya UYAP .udf) okur. Dönüş: (metin, uyarı ya da None).
+    """Dosyayı (.txt, .docx, UYAP .udf veya metin katmanlı .pdf) okur. Dönüş: (metin, uyarı ya da None).
     UTF-8 değilse Türkçe Windows kodlamasıyla (cp1254) okur ve bunu açıkça söyler."""
     with open(yol, "rb") as f:
         ham = f.read()
@@ -407,6 +561,11 @@ def dosya_oku(yol):
     if yol_kucuk.endswith(".udf"):
         try:
             return udf_metin_oku(ham), None
+        except ValueError as e:
+            raise ValueError(f"'{yol}' okunamadı ({e}).") from e
+    if yol_kucuk.endswith(".pdf"):
+        try:
+            return pdf_metin_oku(ham), None
         except ValueError as e:
             raise ValueError(f"'{yol}' okunamadı ({e}).") from e
     try:

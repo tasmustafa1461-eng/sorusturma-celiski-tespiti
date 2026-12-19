@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from anlamsal import yerel_modelleri_listele
 from boru_hatti import SURUM, UYARI_NOTU, analiz_et
-from on_isleme import docx_metin_oku, udf_metin_oku
+from on_isleme import docx_metin_oku, pdf_metin_oku, udf_metin_oku
 from rapor_html import html_rapor_olustur
 
 ORNEK_METIN = """# Tarih: 2026-12-13
@@ -88,6 +88,8 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
                 ad = str(istek.get("ad", "")).lower()
                 if ad.endswith(".udf"):
                     metin = udf_metin_oku(ham)
+                elif ad.endswith(".pdf"):
+                    metin = pdf_metin_oku(ham)
                 else:
                     metin = docx_metin_oku(ham)
                 self._gonder(200, "application/json; charset=utf-8", json.dumps({"metin": metin}, ensure_ascii=False).encode("utf-8"))
@@ -130,6 +132,7 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
                 ai_nli=ai_nli,
                 nli_esik=nli_esik,
                 nli_min_yon=nli_min_yon,
+                nli_capraz=bool(istek.get("nli_capraz", False)) if ai_nli else False,
             )
         except Exception as e:
             self._gonder(400, "application/json; charset=utf-8", json.dumps({"hata": str(e)}, ensure_ascii=False).encode("utf-8"))

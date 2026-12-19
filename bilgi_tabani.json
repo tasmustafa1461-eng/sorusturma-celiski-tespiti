@@ -42,7 +42,7 @@
       "gerekce": "su kesintisi beyanı"
     },
     {
-      "ifade": ["telefonum kapalı", "telefon kapalı", "telefonum tamamen kapalı", "telefon tamamen kapalı", "uçak modunda", "uçak modundaydı", "telefonum uçak modunda", "telefonum uçak modundaydı", "telefon uçak modunda", "şarjım bitti", "şarjı bitti", "telefonum yok", "telefon kullanmadım", "telefonu kullanmadım", "telefonuma dokunmadım", "telefonu elime almadım", "telefonumu elime almadım", "telefonumu hiç elime almadım", "telefonu hiç elime almadım"],
+      "ifade": ["telefonum kapalı", "telefon kapalı", "telefonum tamamen kapalı", "telefon tamamen kapalı", "uçak modunda", "uçak modundaydı", "telefonum uçak modunda", "telefonum uçak modundaydı", "telefon uçak modunda", "şarjım bitti", "şarjı bitti", "şarjı bitik", "şarjım bitik", "telefonum yok", "telefon kullanmadım", "telefonu kullanmadım", "telefonuma dokunmadım", "telefonu elime almadım", "telefonumu elime almadım", "telefonumu hiç elime almadım", "telefonu hiç elime almadım"],
       "etki": {"telefon_acik": false},
       "gerekce": "telefonun kapalı/kullanılmadığı beyanı"
     },
@@ -67,7 +67,7 @@
       "gerekce": "kapının kilitli/kapalı olması beyanı"
     },
     {
-      "ifade": ["ehliyetim yok", "araba kullanmayı bilmiyorum", "araba kullanmayı hiç bilmiyorum", "araç kullanmayı bilmiyorum", "araç kullanmayı hiç bilmiyorum", "araba sürmeyi bilmiyorum", "araba sürmeyi hiç bilmiyorum"],
+      "ifade": ["ehliyetim yok", "araba kullanmayı bilmiyorum", "araba kullanmayı hiç bilmiyorum", "araç kullanmayı bilmiyorum", "araç kullanmayı hiç bilmiyorum", "araba sürmeyi bilmiyorum", "araba sürmeyi hiç bilmiyorum", "hiç araba kullanmadım", "hiç araç kullanmadım", "direksiyon başına geçip araba kullanmadım", "direksiyon başına hiç geçmedim"],
       "etki": {"arac_surebilir": false},
       "gerekce": "araç kullanamama/ehliyetsizlik beyanı"
     },
@@ -112,7 +112,7 @@
       "gerekce": "hiç alkol/içki tüketmediği beyanı"
     },
     {
-      "ifade": ["kutuyu açmadım", "kutu hiç açılmadı", "kutuyu hiç açmadım", "zarfı açmadım", "zarf hiç açılmadı", "kasayı açmadım", "kasa hiç açılmadı", "çantayı açmadım", "çanta hiç açılmadı", "paketi açmadım", "paket hiç açılmadı"],
+      "ifade": ["kutuyu açmadım", "kutu hiç açılmadı", "kutuyu hiç açmadım", "kutuyu açmadan", "kutuyu hiç açmadan", "zarfı açmadım", "zarf hiç açılmadı", "zarfı açmadan", "zarfı hiç açmadan", "kasayı açmadım", "kasa hiç açılmadı", "çantayı açmadım", "çanta hiç açılmadı", "paketi açmadım", "paket hiç açılmadı", "paketi açmadan", "paketi hiç açmadan"],
       "etki": {"kap_acik": false},
       "gerekce": "kutunun/zarfın/kasanın açılmadığı beyanı"
     },
@@ -125,6 +125,21 @@
       "ifade": ["arabam tamirde", "aracım tamirde", "arabam serviste", "aracım serviste", "arabam arızalı", "aracım arızalı", "arabam bozuk", "aracım bozuk"],
       "etki": {"arac_kullanilabilir": false},
       "gerekce": "aracın tamirde/arızalı olması beyanı"
+    },
+    {
+      "ifade": ["hiçbir banka hesabım yok", "banka hesabım yok", "banka hesabım bulunmuyor"],
+      "etki": {"banka_hesabi": false},
+      "gerekce": "hiç banka hesabı olmadığı beyanı"
+    },
+    {
+      "ifade": ["tabletimi hiç açmadım", "tabletimi açmadım", "tablet kapalı", "tabletim kapalı"],
+      "etki": {"tablet_acik": false},
+      "gerekce": "tabletin kapalı olduğu/hiç açılmadığı beyanı"
+    },
+    {
+      "ifade": ["bilgisayarımı hiç açmadım", "bilgisayarımı açmadım", "bilgisayar kapalı", "bilgisayarım kapalı", "laptopumu hiç açmadım", "laptopumu açmadım"],
+      "etki": {"bilgisayar_acik": false},
+      "gerekce": "bilgisayarın kapalı olduğu/hiç açılmadığı beyanı"
     }
   ],
   "gereksinimler": [
@@ -160,6 +175,7 @@
       "beklenen": true,
       "eylemler": [
         "telefonumdan ara", "telefondan ara", "telefonla ara", "telefonla konuş", "telefonda konuş",
+        "telefonla görüş", "telefonda görüş",
         "telefon aç", "arama yap", "sesli arama", "arama kaydı", "giden arama", "gelen arama",
         "mesaj attım", "mesaj gönderdim", "mesaj at", "mesaj gönder", "mesaj yaz",
         "konum attım", "konum gönderdim", "whatsapp", "sms", "telegram",
@@ -197,13 +213,13 @@
     {
       "kosul": "arac_surebilir",
       "beklenen": true,
-      "eylemler": ["araba sürdüm", "arabayı sürdüm", "arabayı ben sürdüm", "aracı ben sürdüm", "direksiyondaydım", "araç kullandım", "arabayı ben kullan"],
+      "eylemler": ["araba sürdüm", "arabayı sürdüm", "arabayı ben sürdüm", "aracı ben sürdüm", "direksiyondaydım", "araç kullandım", "arabayı ben kullan", "kendi arabamla", "kendi aracımla"],
       "aciklama": "araç kullanma bilgisi/yetisi gerektiren eylem"
     },
     {
       "kosul": "uyanik",
       "beklenen": true,
-      "eylemler": ["telefonla konuş", "telefonda konuş", "film izle", "dizi izle", "televizyon izle", "kitap oku", "dışarıdaydım", "yürüyüş yap", "alışveriş yap", "araba sürdüm", "markete git", "dışarı çık", "dışarıya çık", "evden çık", "kafeye git", "bankaya git", "okula git", "işe git", "hastaneye git", "restorana git", "parka git", "çarşıya git", "alışverişe git", "alışverişe çık", "yakıt al", "benzin al", "açıkça gör", "açıkça seç", "net gör", "net olarak gör"],
+      "eylemler": ["telefonla konuş", "telefonda konuş", "film izle", "dizi izle", "televizyon izle", "kitap oku", "dışarıdaydım", "yürüyüş yap", "alışveriş yap", "araba sürdüm", "markete git", "dışarı çık", "dışarıya çık", "evden çık", "kafeye git", "bankaya git", "okula git", "işe git", "hastaneye git", "restorana git", "parka git", "çarşıya git", "alışverişe git", "alışverişe çık", "yakıt al", "benzin al", "açıkça gör", "açıkça seç", "net gör", "net olarak gör", "plakasını net", "plakasını oku", "plakasını gör"],
       "aciklama": "uyanık olmayı gerektiren eylem"
     },
     {
@@ -245,7 +261,7 @@
     {
       "kosul": "kap_acik",
       "beklenen": true,
-      "eylemler": ["içindeki", "içinden al", "içinden çıkar", "içini say", "içini aç", "içindekileri say", "içindekileri al"],
+      "eylemler": ["içindeki", "içinden al", "içinden çıkar", "içinden çıkan", "içini say", "içini aç", "içindekileri say", "içindekileri al"],
       "aciklama": "kabın/zarfın/kasanın açılmasını gerektiren eylem"
     },
     {
@@ -265,6 +281,24 @@
       "beklenen": true,
       "eylemler": ["kendi aracımla", "kendi arabamla", "arabamla git", "aracımla git", "arabamla çık", "aracımla çık"],
       "aciklama": "aracın çalışır/kullanılabilir olmasını gerektiren seyahat"
+    },
+    {
+      "kosul": "banka_hesabi",
+      "beklenen": true,
+      "eylemler": ["maaş hesabımdan", "banka hesabımdan", "hesabımdan havale", "hesabımdan eft", "hesabımdan para", "hesabımdan ödeme"],
+      "aciklama": "aktif banka hesabı gerektiren finansal işlem"
+    },
+    {
+      "kosul": "tablet_acik",
+      "beklenen": true,
+      "eylemler": ["tabletimden", "tabletten film", "tabletten video", "tabletten not", "tabletten oyun", "tabletten ders"],
+      "aciklama": "açık tablet gerektiren etkinlik"
+    },
+    {
+      "kosul": "bilgisayar_acik",
+      "beklenen": true,
+      "eylemler": ["bilgisayarımdan", "laptopumdan", "bilgisayardan film", "bilgisayardan oyun", "bilgisayardan çalış"],
+      "aciklama": "açık bilgisayar gerektiren etkinlik"
     }
   ]
 }

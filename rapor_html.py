@@ -19,7 +19,7 @@ def _esc(deger):
     return html.escape(str(deger or ""), quote=True)
 
 
-def _kart_html(baslik, guc, konusmaci, a, b, gerekce, renk_sinif, sorular=None, not_kayit=None, ai_teyitli=False, karar_sinifi=None):
+def _kart_html(baslik, guc, konusmaci, a, b, gerekce, renk_sinif, sorular=None, not_kayit=None, ai_teyitli=False, karar_sinifi=None, zincir_ifadeler=None):
     a_etiket = f"#{a['sira']}" + (f" ({a['konusmaci']})" if a.get("konusmaci") else "")
     b_etiket = f"#{b['sira']}" + (f" ({b['konusmaci']})" if b.get("konusmaci") else "")
     guc_sinif = "guc-dusuk" if guc == "düşük" else ("guc-orta" if guc == "orta" else "guc-yuksek")
@@ -42,6 +42,25 @@ def _kart_html(baslik, guc, konusmaci, a, b, gerekce, renk_sinif, sorular=None, 
     sinif_html = f'<span class="sinif-rozet {s_sinif}">{_esc(s_ad)}</span>'
 
     teyit_html = '<span class="ai-teyit-rozet">AI TEYİTLİ</span>' if ai_teyitli else ""
+    zincir_rozet = (
+        f'<span class="zincir-rozet">ZİNCİR ({len(zincir_ifadeler)} İFADE)</span>'
+        if zincir_ifadeler and len(zincir_ifadeler) >= 3
+        else ""
+    )
+
+    if zincir_ifadeler and len(zincir_ifadeler) >= 3:
+        adimlar = "".join(
+            f'<li><b>#{z["sira"]}'
+            + (f' ({_esc(z["konusmaci"])})' if z.get("konusmaci") else "")
+            + f':</b> "{_esc(z["cumle"])}"</li>'
+            for z in zincir_ifadeler
+        )
+        satirlar_html = f'<div class="zincir-kutu"><b>Zincirleme Çıkarım Adımları:</b><ol>{adimlar}</ol></div>'
+    else:
+        satirlar_html = (
+            f'<div class="satir"><b>{_esc(a_etiket)}:</b> "{_esc(a["cumle"])}"</div>'
+            f'<div class="satir"><b>{_esc(b_etiket)}:</b> "{_esc(b["cumle"])}"</div>'
+        )
 
     soru_html = ""
     if sorular:
@@ -53,10 +72,9 @@ def _kart_html(baslik, guc, konusmaci, a, b, gerekce, renk_sinif, sorular=None, 
         f'<div class="kart-ust"><span class="rozet">{_esc(baslik)}</span>'
         f'{sinif_html}'
         f'<span class="konusmaci">{_esc(konusmaci)}</span>'
-        f'{teyit_html}{durum_html}'
+        f'{zincir_rozet}{teyit_html}{durum_html}'
         f'<span class="guc {guc_sinif}">{_esc(guc.upper())}</span></div>'
-        f'<div class="satir"><b>{_esc(a_etiket)}:</b> "{_esc(a["cumle"])}"</div>'
-        f'<div class="satir"><b>{_esc(b_etiket)}:</b> "{_esc(b["cumle"])}"</div>'
+        f'{satirlar_html}'
         f'<div class="gerekce"><b>Gerekçe:</b> {_esc(gerekce)}</div>'
         f'{soru_html}{not_html}'
         f"</div>"
@@ -88,6 +106,7 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
                     not_kayit=n_kayit,
                     ai_teyitli=bool(c.get("ai_teyitli")),
                     karar_sinifi=c.get("karar_sinifi"),
+                    zincir_ifadeler=c.get("zincir_ifadeler"),
                 )
             )
         bolumler.append(f"<h2>{_esc(ad)} ({len(liste)})</h2>" + "".join(kartlar))
@@ -162,6 +181,38 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
             "<h2>Kişi / Plaka / Mekân İlişki Özeti</h2>"
             f"<table><thead><tr><th>Kaynak</th><th>Mekânlar</th><th>Plakalar</th><th>Kişiler</th><th>Saatler</th></tr></thead>"
             f"<tbody>{v_satir}</tbody></table>{ortak_html}"
+        )
+
+    if sonuc.get("zamir_cozumleri"):
+        z_maddeler = "".join(
+            f'<li><b>#{z["sira"]} [{_esc(z["konusmaci"])}]</b> ("{_esc(z["onceki_ad"])}" adına bağlandı): "{_esc(z["orijinal"])}"</li>'
+            for z in sonuc["zamir_cozumleri"]
+        )
+        bolumler.append(
+            f'<h2>Çözümlenen Zamir Bağlantıları ({len(sonuc["zamir_cozumleri"])})</h2>'
+            f'<div class="soru-kutu"><ul>{z_maddeler}</ul></div>'
+        )
+
+    if sonuc.get("belirsiz_zamirler"):
+        bz_maddeler = "".join(
+            f'<li><b>#{b["sira"]} [{_esc(b["konusmaci"])}]</b> (adaylar: {_esc(", ".join(b["adaylar"]))}): "{_esc(b["cumle"])}"</li>'
+            for b in sonuc["belirsiz_zamirler"]
+        )
+        bolumler.append(
+            f'<h2>Belirsiz Zamir Uyarıları ({len(sonuc["belirsiz_zamirler"])})</h2>'
+            f'<div class="bilgi-uyari">Birden fazla kişi adından sonra gelen tekil zamirler yanlış eşlemeyi önlemek için otomatik bağlanmadı; insan kontrolü önerilir:<ul>{bz_maddeler}</ul></div>'
+        )
+
+    if sonuc.get("ocr_duzeltmeleri"):
+        o_satir = "".join(
+            f'<tr><td>#{o["sira"]}</td><td>{_esc(o["konusmaci"])}</td>'
+            f'<td>{_esc(o["orijinal"])}</td><td>{_esc(o["normalize"])}</td></tr>'
+            for o in sonuc["ocr_duzeltmeleri"]
+        )
+        bolumler.append(
+            f'<h2>OCR / ASCII Türkçe Normalizasyon Bilgisi ({len(sonuc["ocr_duzeltmeleri"])} satır)</h2>'
+            f'<table><thead><tr><th>Satır</th><th>Konuşmacı</th><th>Ham Metin</th><th>Analiz İçin Normalize Edilen</th></tr></thead>'
+            f'<tbody>{o_satir}</tbody></table>'
         )
 
     if sonuc["riskler"]:
@@ -269,6 +320,12 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
   .durum-incelendi {{ background: #16a34a; color: #fff; }}
   .durum-degil {{ background: #64748b; color: #fff; }}
   .ai-teyit-rozet {{ font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: #0d9488; color: #fff; }}
+  .zincir-rozet {{ font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: #4338ca; color: #fff; }}
+  .zincir-kutu {{ margin: 6px 0; padding: 8px 10px; background: rgba(255,255,255,0.85); border: 1px solid #c7d2fe; border-radius: 6px; font-size: 13.5px; }}
+  .zincir-kutu ol {{ margin: 4px 0 0 20px; padding: 0; }}
+  .zincir-kutu li {{ margin: 3px 0; }}
+  .bilgi-uyari {{ padding: 8px 12px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; font-size: 13px; color: #92400e; }}
+  .bilgi-uyari ul {{ margin: 6px 0 0 18px; padding: 0; }}
   .ai-hata {{ padding: 10px 12px; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; color: #991b1b; font-size: 13px; white-space: pre-wrap; }}
   .satir {{ margin: 4px 0; }}
   .gerekce {{ margin-top: 6px; font-size: 13px; color: #334155; }}
