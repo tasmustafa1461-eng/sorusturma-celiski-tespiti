@@ -440,6 +440,43 @@ class TestCanliTestRegresyon(unittest.TestCase):
             puan, _ = risk.cumleyi_tara(cumle)
             self.assertEqual(puan, 0, f"Yanlış risk alarmı: {cumle}")
 
+    def test_aksesuar_suc_aleti_plaka_sedan_ve_gece_yarisi_sonrasi(self):
+        import boru_hatti
+        # 1) Kuyumcu + kapüşon + levye + demir kesici (duyum)
+        s1 = boru_hatti.analiz_et(
+            "# Tarih: 2026-12-19\n"
+            "Kamera Kaydı: Dün saat 03:40'ta kuyumcu önünde kapüşonlu 2 kişi beyaz kamyonet ile görüntülendi.\n"
+            "Kriminal Rapor: Olay yerinde levye vardı.\n"
+            "Görgü Tanığı: Duyduğuma göre elinde demir kesici vardı.\n"
+            "Şüpheli: Dün 01:00 ile 05:00 arası ikametimdeydim, ikametimden çıkmadım.\n"
+            "Tek başımaydım, kapüşon takmadım ve yanımda levye yoktu.\n"
+            "Herhangi bir suretle demir kesici yoktu.",
+            maskele_acik=True,
+        )
+        gerekceler_1 = " ".join(c["gerekce"] for c in s1["delil_ifade"] + s1["tanik_supheli"])
+        self.assertIn("kuyumcu", gerekceler_1)
+        self.assertIn("kapüşon", gerekceler_1)
+        self.assertIn("levye", gerekceler_1)
+        self.assertIn("demir kesici", gerekceler_1)
+
+        # 2) Sedan==araba FP yok, 23:57 vs 21:00-23:45 FP yok, plaka + gece yarısından sonra + çakı/kesici alet TP
+        s2 = boru_hatti.analiz_et(
+            "Tarih: 2026-12-19\n"
+            "Kamera Kaydı: Dün saat 23:57'de döviz bürosu önünde bere takan 2 kişi koyu lacivert sedan ile görüntülendi.\n"
+            "PTS Kaydı: Bugün saat 00:02'de 34 MNP 812 plakalı koyu lacivert sedan tünel çıkışından geçti.\n"
+            "Kriminal Rapor: Olay yerinde kırık kelepçe ve bir adet çakı vardı.\n"
+            "Görgü Tanığı: Yüzü örtülüydü, en az 3 kişiydiler ve 34 MNP 821 plakalı siyah otomobille uzaklaştılar.\n"
+            "Şüpheli: Dün 21:00 ile 23:45 arası ikametimdeydim, gece yarısından sonra ise kesinlikle dışarı çıkmadım.\n"
+            "Eşim hariç kimseyle değildim, başımda şapka yoktu ve üzerimde herhangi bir kesici alet bulunmuyordu.",
+            maskele_acik=True,
+        )
+        delil_g = [c["gerekce"] for c in s2["delil_ifade"]]
+        self.assertFalse(any("araç türü" in g for g in delil_g))
+        self.assertFalse(any("döviz" in g for g in delil_g))
+        self.assertTrue(any("araç plakası" in g for g in delil_g))
+        self.assertTrue(any("tünel" in g for g in delil_g))
+        self.assertTrue(any("çakı" in g for g in delil_g))
+
 
 if __name__ == "__main__":
     unittest.main()

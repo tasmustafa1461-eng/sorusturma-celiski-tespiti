@@ -258,7 +258,7 @@ def konusma_oku(metin):
     return konusma_oku_ayrintili(metin)[0]
 
 
-_TARIH_YORUM = re.compile(r"^#\s*tarih\s*:\s*(.+?)\s*$", re.IGNORECASE)
+_TARIH_YORUM = re.compile(r"^#?\s*tarih\s*:\s*(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./]\d{1,2}[./]\d{4})\s*$", re.IGNORECASE)
 
 
 def tutanak_oku_ayrintili(metin, varsayilan_konusmaci=None, kaynak_dosya=None, baslangic_sira=1):
@@ -274,7 +274,7 @@ def tutanak_oku_ayrintili(metin, varsayilan_konusmaci=None, kaynak_dosya=None, b
         s = satir.strip()
         if not s:
             continue
-        if s.startswith("#"):
+        if s.startswith("#") or _TARIH_YORUM.match(s):
             m_t = _TARIH_YORUM.match(s)
             if m_t:
                 aktif_tarih = m_t.group(1).strip()
