@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from anlamsal import yerel_modelleri_listele
 from boru_hatti import SURUM, UYARI_NOTU, analiz_et
-from on_isleme import docx_metin_oku, metin_baytlarini_coz, pdf_metin_oku, udf_metin_oku
+from on_isleme import docx_metin_oku, kaynak_klasoru, metin_baytlarini_coz, pdf_metin_oku, udf_metin_oku
 from rapor_html import html_rapor_olustur
 
 ORNEK_METIN = """# Tarih: 2026-12-13
@@ -33,7 +33,7 @@ Duyduğuma göre elinde silah vardı.
 Tek başımaydım, maske takmadım ve yanımda bıçak yoktu.
 Herhangi bir suretle silah yoktu."""
 
-_WEB_SABLON_YOLU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
+_WEB_SABLON_YOLU = os.path.join(kaynak_klasoru(), "web", "index.html")
 _AZAMI_ISTEK_BAYT = 60 * 1024 * 1024  # base64 ile ~45 MB dosya
 
 

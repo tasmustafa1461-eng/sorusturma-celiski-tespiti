@@ -2,9 +2,18 @@
 import io
 import os
 import re
+import sys
 import xml.etree.ElementTree as ET
 import zipfile
 import zlib
+
+
+def kaynak_klasoru():
+    """Paketli (.exe / PyInstaller _MEIPASS) veya kaynak çalışma klasörünü döndürür."""
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        return meipass
+    return os.path.dirname(os.path.abspath(__file__))
 
 
 def kucult(s):
@@ -260,7 +269,63 @@ def konusma_oku(metin):
     return konusma_oku_ayrintili(metin)[0]
 
 
-_TARIH_YORUM = re.compile(r"^#?\s*tarih\s*:\s*(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./]\d{1,2}[./]\d{4})\s*$", re.IGNORECASE)
+_TARIH_YORUM = re.compile(
+    r"^#?\s*(?:(?:ifade|tutanak|düzenleme|duzenleme)\s+)?tarih(?:i)?\s*:\s*"
+    r"(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./]\d{1,2}[./]\d{4})\s*$",
+    re.IGNORECASE,
+)
+
+# UYAP / resmî tutanak üst başlıkları (tek başına satır olarak gelirse belge rolünü belirler)
+_UYAP_BASLIK_ROL = (
+    (re.compile(r"^\s*(?:şüpheli|supheli|sanık|sanik|zanlı|zanli)\s+(?:ifade|sorgu|savunma)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Şüpheli"),
+    (re.compile(r"^\s*(?:görgü\s+tanı[ğg][ıi]|gorgu\s+tanigi)\s+(?:ifade|bilgi\s+alma)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Görgü Tanığı"),
+    (re.compile(r"^\s*(?:tanık|tanik)\s+(?:ifade|bilgi\s+alma)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Tanık"),
+    (re.compile(r"^\s*(?:müşteki|musteki|şikayetçi|sikayetci)\s+(?:ifade|beyan)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Müşteki"),
+    (re.compile(r"^\s*(?:mağdur|magdur)\s+(?:ifade|beyan)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Mağdur"),
+    (re.compile(r"^\s*(?:bilgi\s+alma|ifade)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "İfade Sahibi"),
+)
+
+# UYAP üst bilgi anahtarları (konuşmacı cümlesi sayılmaz)
+_UYAP_META_ANAHTAR = frozenset({
+    "soruşturma no", "sorusturma no", "dosya no", "esas no", "hazırlık no", "hazirlik no",
+    "tc kimlik no", "t.c. kimlik no", "tckn", "kimlik no",
+    "baba adı", "baba adi", "anne adı", "anne adi", "ana adı", "ana adi",
+    "doğum yeri", "dogum yeri", "doğum tarihi", "dogum tarihi", "doğum yeri ve tarihi",
+    "nüfusa kayıtlı olduğu yer", "ikamet adresi", "adresi", "telefonu", "mesleği", "meslegi",
+    "ifade yeri", "ifade başlama saati", "ifade bitiş saati", "ifade saati",
+    "ifade alan", "zabıt katibi", "zabit katibi", "müdafi", "mudafi", "vekili", "avukatı", "avukati",
+    "olay yeri", "olay tarihi", "suç", "suc", "suç türü", "suc turu",
+})
+_UYAP_AD_ANAHTAR = frozenset({
+    "adı soyadı", "adi soyadi", "ad soyad", "ifade veren", "ifade verenin adı soyadı",
+    "şüpheli adı", "supheli adi", "tanık adı", "tanik adi", "müşteki adı", "musteki adi",
+})
+_UYAP_SIFAT_ANAHTAR = frozenset({"sıfatı", "sifati", "ifade verenin sıfatı", "rolü", "rolu"})
+_UYAP_SORU_ETIKET = frozenset({"soruldu", "soru", "sorgu", "soruşturmacı", "sorusturmaci"})
+_UYAP_CEVAP_ETIKET = frozenset({"cevaben", "cevap", "beyanında", "beyaninda", "beyanı", "beyani", "ifadesi", "ifadesinde"})
+
+
+def _uyap_konusmaci_adi(belge_rolu, belge_kisi_adi, varsayilan_konusmaci):
+    """UYAP başlık/kimlik bilgisinden standart konuşmacı etiketi üretir (ör. 'Şüpheli (Ahmet Yılmaz)')."""
+    rol = belge_rolu or varsayilan_konusmaci or "İfade Sahibi"
+    if belge_kisi_adi and belge_kisi_adi.lower() not in rol.lower():
+        return f"{rol} ({belge_kisi_adi})"
+    return rol
+
+
+def _uyap_sifat_norm(deger):
+    d = kucult(deger).strip()
+    if any(k in d for k in ("şüpheli", "supheli", "sanık", "sanik", "zanlı", "zanli")):
+        return "Şüpheli"
+    if "görgü" in d or "gorgu" in d:
+        return "Görgü Tanığı"
+    if "tanık" in d or "tanik" in d:
+        return "Tanık"
+    if "müşteki" in d or "musteki" in d or "şikayetçi" in d or "sikayetci" in d:
+        return "Müşteki"
+    if "mağdur" in d or "magdur" in d:
+        return "Mağdur"
+    return None
 
 
 def tutanak_oku_ayrintili(metin, varsayilan_konusmaci=None, kaynak_dosya=None, baslangic_sira=1):
@@ -268,10 +333,14 @@ def tutanak_oku_ayrintili(metin, varsayilan_konusmaci=None, kaynak_dosya=None, b
     biçimsiz satırları `atlanan` listesinde döndürür.
     Dönüş: (konusma, atlanan)
     'Konuşmacı:' satırından sonraki başsız devam satırları aktif konuşmacıya bağlanır.
-    '# Tarih: YYYY-AA-GG' yorumu varsa sonraki satırlara ifade_tarihi olarak işlenir."""
+    UYAP 'ŞÜPHELİ/TANIK İFADE TUTANAĞI', 'Adı Soyadı:', 'Sıfatı:', 'SORULDU:' / 'CEVABEN:'
+    yapılarını otomatik tanır ve cevapları ilgili ifade sahibine bağlar.
+    '# Tarih: YYYY-AA-GG' veya 'İfade Tarihi: GG.AA.YYYY' satırı sonraki satırlara ifade_tarihi işler."""
     sonuc, atlanan = [], []
     aktif_konusmaci = varsayilan_konusmaci
     aktif_tarih = None
+    belge_rolu = None
+    belge_kisi_adi = None
     for no, satir in enumerate(metin.splitlines(), 1):
         s = satir.strip()
         if not s:
@@ -281,9 +350,53 @@ def tutanak_oku_ayrintili(metin, varsayilan_konusmaci=None, kaynak_dosya=None, b
             if m_t:
                 aktif_tarih = m_t.group(1).strip()
             continue
+
+        # UYAP belge başlığı kontrolü (yeni tutanak başladığında rolü günceller, kişiyi sıfırlar)
+        baslik_eslesti = False
+        for des, rol in _UYAP_BASLIK_ROL:
+            if des.match(s):
+                belge_rolu = rol
+                belge_kisi_adi = None
+                aktif_konusmaci = _uyap_konusmaci_adi(belge_rolu, belge_kisi_adi, varsayilan_konusmaci)
+                baslik_eslesti = True
+                break
+        if baslik_eslesti:
+            continue
+
+        # Tek başına "SORULDU:" veya "CEVABEN:" satırı (metin alt satırda devam ediyorsa)
+        if s.endswith(":"):
+            yaln_etiket = kucult(s[:-1]).strip()
+            if yaln_etiket in _UYAP_SORU_ETIKET:
+                aktif_konusmaci = "Soru"
+                continue
+            if yaln_etiket in _UYAP_CEVAP_ETIKET:
+                aktif_konusmaci = _uyap_konusmaci_adi(belge_rolu, belge_kisi_adi, varsayilan_konusmaci)
+                continue
+
         ayrilan = _satir_ayir(satir)
         if ayrilan:
-            aktif_konusmaci, icerik = ayrilan
+            etiket, icerik = ayrilan
+            etiket_k = kucult(etiket).strip()
+            if etiket_k in _UYAP_AD_ANAHTAR:
+                temiz_ad = icerik.strip().strip(".,;:")
+                if temiz_ad and len(temiz_ad) <= 60:
+                    belge_kisi_adi = temiz_ad
+                    aktif_konusmaci = _uyap_konusmaci_adi(belge_rolu, belge_kisi_adi, varsayilan_konusmaci)
+                continue
+            if etiket_k in _UYAP_SIFAT_ANAHTAR:
+                yeni_rol = _uyap_sifat_norm(icerik)
+                if yeni_rol:
+                    belge_rolu = yeni_rol
+                    aktif_konusmaci = _uyap_konusmaci_adi(belge_rolu, belge_kisi_adi, varsayilan_konusmaci)
+                continue
+            if etiket_k in _UYAP_META_ANAHTAR:
+                continue
+            if etiket_k in _UYAP_SORU_ETIKET:
+                aktif_konusmaci = "Soru"
+            elif etiket_k in _UYAP_CEVAP_ETIKET:
+                aktif_konusmaci = _uyap_konusmaci_adi(belge_rolu, belge_kisi_adi, varsayilan_konusmaci)
+            else:
+                aktif_konusmaci = etiket
         else:
             if not aktif_konusmaci:
                 atlanan.append((no, s))

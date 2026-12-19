@@ -92,7 +92,8 @@ def main(argv=None):
     if bilinmeyen:
         sys.exit(f"Hata: Bilinmeyen seçenek: '{bilinmeyen[0]}'. Kullanım için '--help' yazın.")
 
-    klasor = os.path.dirname(os.path.abspath(__file__))
+    from on_isleme import kaynak_klasoru
+    klasor = kaynak_klasoru()
     yollar = argv if argv else [os.path.join(klasor, "ornek_ifade.txt")]
     for yol in yollar:
         if not os.path.isfile(yol):

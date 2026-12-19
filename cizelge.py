@@ -51,7 +51,8 @@ def main():
     if any(a in ("-h", "--help", "/?") for a in sys.argv[1:]):
         print(__doc__)
         return
-    klasor = os.path.dirname(os.path.abspath(__file__))
+    from on_isleme import kaynak_klasoru
+    klasor = kaynak_klasoru()
     yol = sys.argv[1] if len(sys.argv) > 1 else os.path.join(klasor, "ornek_ifade.txt")
     if not os.path.isfile(yol):
         sys.exit(f"Hata: '{yol}' bulunamadı.")

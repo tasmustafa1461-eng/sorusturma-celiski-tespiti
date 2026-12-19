@@ -76,13 +76,14 @@ Depo yerel git'tir (`core.autocrlf false`). Etiketler: `v0.1.1`, `v0.1.2`, `v0.1
 
 | Dosya | Görevi |
 |---|---|
-| `celiski.py`, `anlam_kurallari.py`, `mantik.py`, `bilgi_tabani.json` | İddia çıkarma, çapraz/delil/tanık-şüpheli çelişkileri ve sembolik kurallar |
+| `celiski.py`, `capraz_analiz.py`, `anlam_kurallari.py`, `mantik.py`, `bilgi_tabani.json` | İddia çıkarma, çapraz/delil/tanık-şüpheli çelişkileri ve sembolik kurallar |
 | `morfoloji.py` | Sözlüksüz fiil çözümleyici ve kök anahtarı |
 | `zaman.py` | Zaman ifadeleri, göreli tarih sabitleme ve karşılaştırma anahtarı |
 | `risk.py` | Riskli kalıplar, koruyucu uyarı, kendi eylemi kuralı |
 | `anlamsal.py` | %100 çevrimdışı yerel LLM istemcisi (Ollama / OpenAI-uyumlu localhost, `num_ctx`, örtüşmeli parçalama) |
 | `boru_hatti.py`, `sorusturma_ek.py` | Ortak analiz boru hattı, kural↔AI tekilleştirme, zamir çözümleme, takip sorusu, ifade farkı, zaman boşluğu, varlık özeti |
-| `on_isleme.py` | Dosya okuma (`.txt` UTF-8/cp1254, `.docx`, UYAP `.udf`), cümle bölme |
+| `on_isleme.py` | Dosya okuma (`.txt` UTF-16/UTF-8/cp1254, `.docx`, UYAP `.udf`, `.pdf`), UYAP `SORULDU/CEVABEN`, cümle bölme |
+| `sorusturma_celiski.spec`, `paketle_exe.bat` | Taşınabilir tek dosya Windows `.exe` paketleyici (PyInstaller) |
 | `calistir.py`, `arayuz.py`, `web/index.html`, `rapor_html.py` | CLI, yerel `127.0.0.1` web arayüzü ve yazdırılabilir HTML rapor |
 | `cizelge.py`, `duzeltme.py`, `maskeleme.py` | Zaman çizelgesi, düzeltme etiketi, kişisel veri maskeleme |
 | `degerlendir.py`, `kappa.py`, `etiketleme_kiti.py` | Kural + `--ai-yerel` hibrit ölçüm, etiketleyiciler arası uyum |

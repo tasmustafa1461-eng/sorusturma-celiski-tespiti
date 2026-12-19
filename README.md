@@ -26,11 +26,16 @@ py -3 cizelge.py dosyam.txt                                     # konuşmacı za
 py -3 maskeleme.py girdi.txt cikti.txt                          # yalnız maskeleme
 py -3 degerlendir.py                                            # etiketli veri setlerinde kural + risk ölçümü
 py -3 degerlendir.py veri/celiski_test_v8.csv --ai-nli          # kural + çevrimdışı NLI hibrit ölçümü
-py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve entegrasyon testleri (381 test)
+py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve entegrasyon testleri (401 test)
+paketle_exe.bat                                                  # tek dosya taşınabilir Windows .exe üretimi (PyInstaller)
 ```
 
 ## v2.1 Yenilikleri
 
+- **UYAP `SORULDU / CEVABEN` Format Desteği, Modüler Çekirdek & Taşınabilir `.exe` (`on_isleme.py`, `capraz_analiz.py`, `sorusturma_celiski.spec`, `paketle_exe.bat`):**
+  - Resmî UYAP ifade tutanaklarındaki `ŞÜPHELİ/TANIK İFADE TUTANAĞI`, `İfade Tarihi:`, `Adı Soyadı:`, `Sıfatı:`, `SORULDU:` ve `CEVABEN:` blokları otomatik ayrıştırılır; cevaplar doğrudan ilgili ifade sahibine bağlanır.
+  - Çapraz ifade, Tanık↔Şüpheli, Delil↔İfade ve zaman çizelgesi katmanı `capraz_analiz.py` modülüne ayrıştırıldı (`celiski.py` geriye dönük uyumlu dışa aktarır).
+  - Tüm kaynak yolları (`web/index.html`, `bilgi_tabani.json`) PyInstaller `_MEIPASS` uyumlu hâle getirildi; `paketle_exe.bat` ile Python kurulu olmayan Windows bilgisayarlarda çalışan tek dosya `SorusturmaCeliskiTespiti.exe` üretilebilir.
 - **Satırlar Arası Zaman Mirası & 3+ Cümle Multi-Hop Zincirleme Çıkarım (`zaman.py`, `mantik.py`, `celiski.py`):**
   - Ardışık satırlarda `"ertesi sabah"`, `"aynı gece"`, `"bir önceki gün"` gibi göreli zaman bağlantıları önceki satırdan miras alınır.
   - 3+ cümlelik dolaylı zincirleme çelişkiler (ulaşım/araç, ödeme kaynağı, tekil anahtar/erişim, geçişli konum) `mantik_zincir` kartlarıyla web arayüzünde ve HTML raporda adım adım (`ZİNCİR (N İFADE)`) gösterilir.
@@ -312,8 +317,9 @@ bir kısmı v0.1.2'de düzeltildi; ölçümü yukarıdaki v3'tedir.
 | `arayuz.py` | Çok iş parçacıklı yerel web çalışma tezgâhı (`127.0.0.1`, `web/index.html`) |
 | `boru_hatti.py` | Web ve CLI tarafından ortak kullanılan merkezî analiz boru hattı |
 | `rapor_html.py` | Tek başına açılabilir yazdırılabilir HTML çalışma raporu üreticisi |
-| `on_isleme.py` | Dosya okuma (`.txt`, `.docx`, `.udf`), cümle bölme, kelimeler |
-| `celiski.py` | Olası tutarsızlık, delil↔ifade, tanık↔şüpheli ve çapraz kurallar |
+| `on_isleme.py` | Dosya okuma (`.txt` UTF-16/UTF-8/cp1254, `.docx`, UYAP `.udf`, `.pdf`), UYAP `SORULDU/CEVABEN` ayrıştırma, cümle bölme |
+| `celiski.py` | Kendi-içi iddia çıkarma, zamansal/eylem/eşkal kuralları ve çekirdek karşılaştırma |
+| `capraz_analiz.py` | Delil↔İfade, Tanık↔Şüpheli, suç ortağı/tanıklar arası çapraz analiz ve zaman çizelgesi |
 | `anlam_kurallari.py` | Örtük anlam, finansal çıkış, imza, direksiyon, kurum aidiyeti kuralları |
 | `mantik.py`, `bilgi_tabani.json` | Sembolik ön koşul ve fiziksel/mantıksal tutarsızlık kuralları |
 | `sorusturma_ek.py` | Zamir çözümleme, kart kimliği, takip soruları, zaman boşlukları, ifade farkı |
@@ -329,7 +335,8 @@ bir kısmı v0.1.2'de düzeltildi; ölçümü yukarıdaki v3'tedir.
 | `etiketleme_kiti.py` | İkinci etiketleyici için boş sayfa üretir ve kappa ile karşılaştırır |
 | `kabul_denemesi.py` | Belgenin 7. bölümündeki deneme tablosunu bugünkü kodla yeniden üretir |
 | `degerlendir.py` | Etiketli veride kural, hibrit (`--ai-yerel`, `--ai-nli`) ve `--risk` ölçümü |
-| `testler*.py` | 332 birim ve entegrasyon testi (`testler_risk.py`, `testler_nli.py`, `testler_v2.py` vb.) |
+| `testler*.py` | 401 birim ve entegrasyon testi (`testler_fizibilite.py`, `testler_risk.py`, `testler_nli.py`, `testler_v2.py` vb.) |
+| `sorusturma_celiski.spec`, `paketle_exe.bat` | Tek dosya taşınabilir Windows `.exe` paketleyici (PyInstaller) |
 | `rapor_olustur.py` | Sürüm raporunu komut çıktılarından üretir (HTML, isterse PDF) |
 | `veri/` | Kurgusal veri setleri ve etiketleme kılavuzu |
 | `olcumler/` | Ölçüm çıktıları |

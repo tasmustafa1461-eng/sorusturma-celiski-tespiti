@@ -11,10 +11,10 @@ import json
 import os
 import re
 
-from on_isleme import konusmaci_anahtari, konusmaci_temel_adi, kucult
+from on_isleme import kaynak_klasoru, konusmaci_anahtari, konusmaci_temel_adi, kucult
 from zaman import aralik_gun_uyumlu, gun_esit, gun_kapsar, saat_aralikta_mi, saat_dilimle_uyumlu, zaman_anahtari, zaman_bul, zaman_esit
 
-_TABAN_YOLU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bilgi_tabani.json")
+_TABAN_YOLU = os.path.join(kaynak_klasoru(), "bilgi_tabani.json")
 _ONBELLEK = None
 
 _YAN_BAGLAC = re.compile(r"\b(?:ama|fakat|ancak|lakin|oysa|oysaki)\b|[,;]|(?<!\d):|:(?!\d)")
