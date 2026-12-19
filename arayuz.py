@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from anlamsal import yerel_modelleri_listele
 from boru_hatti import SURUM, UYARI_NOTU, analiz_et
-from on_isleme import docx_metin_oku, pdf_metin_oku, udf_metin_oku
+from on_isleme import docx_metin_oku, metin_baytlarini_coz, pdf_metin_oku, udf_metin_oku
 from rapor_html import html_rapor_olustur
 
 ORNEK_METIN = """# Tarih: 2026-12-13
@@ -34,12 +34,14 @@ Tek başımaydım, maske takmadım ve yanımda bıçak yoktu.
 Herhangi bir suretle silah yoktu."""
 
 _WEB_SABLON_YOLU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
+_AZAMI_ISTEK_BAYT = 60 * 1024 * 1024  # base64 ile ~45 MB dosya
 
 
 def _ana_sayfa_yukle():
     with open(_WEB_SABLON_YOLU, "r", encoding="utf-8") as f:
         sablon = f.read()
-    return sablon.replace("__ORNEK_JSON__", json.dumps(ORNEK_METIN, ensure_ascii=False))
+    return (sablon.replace("__ORNEK_JSON__", json.dumps(ORNEK_METIN, ensure_ascii=False))
+            .replace("__SURUM__", SURUM))
 
 
 ANA_SAYFA_HTML = _ana_sayfa_yukle()
@@ -51,8 +53,18 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
 
     def _json_oku(self):
         uzunluk = int(self.headers.get("Content-Length", "0"))
+        if uzunluk > _AZAMI_ISTEK_BAYT:
+            raise ValueError(
+                f"İstek çok büyük ({uzunluk // (1024 * 1024)} MB). En fazla {_AZAMI_ISTEK_BAYT // (1024 * 1024)} MB yüklenebilir."
+            )
         ham = self.rfile.read(uzunluk).decode("utf-8") if uzunluk else "{}"
-        return json.loads(ham)
+        try:
+            veri = json.loads(ham)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"İstek gövdesi geçerli JSON değil ({e.msg}).") from e
+        if not isinstance(veri, dict):
+            raise ValueError("İstek gövdesi bir JSON nesnesi ({...}) olmalıdır.")
+        return veri
 
     def _gonder(self, kod, icerik_turu, veri_bytes, ek_basliklar=None):
         self.send_response(kod)
@@ -77,6 +89,8 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
             bilgi = yerel_modelleri_listele(yerel_url=hedef_url or None)
             veri = json.dumps(bilgi, ensure_ascii=False).encode("utf-8")
             self._gonder(200, "application/json; charset=utf-8", veri)
+        elif yol == "/favicon.ico":
+            self._gonder(204, "image/x-icon", b"")
         else:
             self._gonder(404, "text/plain; charset=utf-8", b"Bulunamadi")
 
@@ -86,13 +100,25 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
                 istek = self._json_oku()
                 ham = base64.b64decode(istek.get("b64", ""))
                 ad = str(istek.get("ad", "")).lower()
+                uyari = None
+                if not ham:
+                    raise ValueError("Dosya boş (0 bayt).")
                 if ad.endswith(".udf"):
                     metin = udf_metin_oku(ham)
                 elif ad.endswith(".pdf"):
                     metin = pdf_metin_oku(ham)
-                else:
+                elif ad.endswith(".docx"):
                     metin = docx_metin_oku(ham)
-                self._gonder(200, "application/json; charset=utf-8", json.dumps({"metin": metin}, ensure_ascii=False).encode("utf-8"))
+                elif ad.endswith(".txt"):
+                    metin, uyari = metin_baytlarini_coz(ham)
+                elif ad.endswith(".doc"):
+                    raise ValueError("Eski Word (.doc) biçimi desteklenmiyor; Word'de 'Farklı Kaydet' > .docx seçip yeniden yükleyin.")
+                else:
+                    raise ValueError("Desteklenmeyen dosya türü. Desteklenenler: .txt, .docx, .udf, .pdf")
+                yanit = {"metin": metin}
+                if uyari:
+                    yanit["uyari"] = uyari
+                self._gonder(200, "application/json; charset=utf-8", json.dumps(yanit, ensure_ascii=False).encode("utf-8"))
             except Exception as e:
                 self._gonder(400, "application/json; charset=utf-8", json.dumps({"hata": str(e)}, ensure_ascii=False).encode("utf-8"))
             return

@@ -168,6 +168,115 @@ class TestYerelArayuz(unittest.TestCase):
         self.assertIn("GÜÇLÜ ÇELİŞKİ", rapor)
         self.assertIn("İNCELEME GEREKLİ", rapor)
 
+    def test_duz_metin_fallback_ve_uyari(self):
+        metin = (
+            "Bugün saat 14:00 civarında çarşıdaydım. Yanımda kimse yoktu, yalnızdım.\n"
+            "Saat iki gibi kardeşimle birlikte kuyumcuya girdik."
+        )
+        sonuc = arayuz.analiz_et(metin, maskele_acik=False, ai_acik=False)
+        self.assertEqual(sonuc["cumle_sayisi"], 3)
+        self.assertEqual(sonuc["cumleler"][0]["konusmaci"], "İfade Sahibi")
+        self.assertTrue(sonuc["uyarilar"])
+        self.assertIn("İfade Sahibi", sonuc["uyarilar"][0])
+        self.assertGreaterEqual(len(sonuc["kendi_ici"]), 1)
+
+        rapor = arayuz.html_rapor_olustur(sonuc)
+        self.assertIn("İfade Sahibi", rapor)
+        self.assertIn('class="bilgi-uyari"', rapor)
+
+    def test_bosluklu_konusmaci_adlari_ve_o_aksam_oradaydi(self):
+        metin = (
+            "Şüpheli Ahmet: 15 Mart akşamı saat 21:00 ile 23:30 arasında evdeydim.\n"
+            "Tanık Ayşe: 15 Mart saat 22:00 sularında Ahmet'i markette gördüm.\n"
+            "Tanık Mehmet: Ahmet o akşam bizimle kahvehanedeydi, saat 22'de oradaydı."
+        )
+        sonuc = arayuz.analiz_et(metin, maskele_acik=False, ai_acik=False)
+        gerekceler = [c["gerekce"] for c in sonuc["tanik_supheli"]]
+        self.assertTrue(any('"market"' in g for g in gerekceler), gerekceler)
+        self.assertTrue(any('"kahvehane"' in g for g in gerekceler), gerekceler)
+
+    def test_http_dosya_oku_txt_cp1254_utf16_ve_hata_sinirlari(self):
+        sunucu = HTTPServer(("127.0.0.1", 0), arayuz.ArayuzIsleyici)
+        port = sunucu.server_address[1]
+        t = threading.Thread(target=sunucu.serve_forever, daemon=True)
+        t.start()
+        try:
+            # Dinamik sürüm ve favicon 204
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r:
+                sayfa = r.read().decode("utf-8")
+                self.assertIn(f"v{arayuz.SURUM}", sayfa)
+                self.assertNotIn("__SURUM__", sayfa)
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/favicon.ico", timeout=5) as r:
+                self.assertEqual(r.status, 204)
+
+            # cp1254 .txt okuma + kodlama uyarısı
+            cp_bytes = "Şüpheli: Dün akşam evdeydim.".encode("cp1254")
+            req_cp = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/dosya_oku",
+                data=json.dumps({"ad": "ifade.txt", "b64": base64.b64encode(cp_bytes).decode("ascii")}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_cp, timeout=5) as r:
+                j = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(j["metin"], "Şüpheli: Dün akşam evdeydim.")
+                self.assertIn("cp1254", j.get("uyari", ""))
+
+            # UTF-16 BOM .txt okuma
+            u16_bytes = "Tanık: Saat 22:00'de gördüm.".encode("utf-16")
+            req_u16 = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/dosya_oku",
+                data=json.dumps({"ad": "not.txt", "b64": base64.b64encode(u16_bytes).decode("ascii")}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_u16, timeout=5) as r:
+                j = json.loads(r.read().decode("utf-8"))
+                self.assertEqual(j["metin"], "Tanık: Saat 22:00'de gördüm.")
+
+            # Boş dosya ve eski .doc -> HTTP 400
+            for payload in ({"ad": "bos.txt", "b64": ""}, {"ad": "eski.doc", "b64": base64.b64encode(b"abc").decode("ascii")}):
+                req_err = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/dosya_oku",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(req_err, timeout=5)
+                self.assertEqual(ctx.exception.code, 400)
+
+            # Bozuk JSON / liste JSON / string olmayan metin -> HTTP 400
+            for raw in (b"{bozuk", b"[1, 2]", json.dumps({"metin": 123}).encode("utf-8")):
+                req_bad = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/analiz",
+                    data=raw,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(req_bad, timeout=5)
+                self.assertEqual(ctx.exception.code, 400)
+        finally:
+            sunucu.shutdown()
+            sunucu.server_close()
+
+    def test_cli_ve_cizelge_kullanici_sinirlari(self):
+        import calistir
+        import cizelge
+
+        with self.assertRaises(SystemExit) as ctx:
+            calistir.main(["--bilinmeyen-bayrak"])
+        self.assertIn("Bilinmeyen seçenek", str(ctx.exception))
+
+        with self.assertRaises(SystemExit) as ctx2:
+            calistir.main(["--ai-min-guc", "gecersiz"])
+        self.assertIn("--ai-min-guc", str(ctx2.exception))
+
+        ozet = cizelge.anlasilan("Dün saat 22:15'te maskeli 3 kişi mavi araba ile görüntülendi.")
+        self.assertIn("renk:arac=mavi", ozet)
+        self.assertIn("kisi_sayisi=3", ozet)
+
 
 if __name__ == "__main__":
     unittest.main()

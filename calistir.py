@@ -67,7 +67,13 @@ def main(argv=None):
     ai_min_guc, argv = _bayrak_degeri(argv, "--ai-min-guc")
     nli_esik_ham, argv = _bayrak_degeri(argv, "--nli-esik")
     nli_min_yon_ham, argv = _bayrak_degeri(argv, "--nli-min-yon")
+    if any(a in ("-h", "--help", "/?") for a in argv):
+        print(__doc__)
+        return
+
     ai_min_guc = (ai_min_guc or "orta").strip().lower()
+    if ai_min_guc not in ("yüksek", "orta", "düşük"):
+        sys.exit(f"Hata: --ai-min-guc 'yüksek', 'orta' veya 'düşük' olmalıdır (verilen: '{ai_min_guc}').")
     try:
         nli_esik = float(nli_esik_ham) if nli_esik_ham is not None else None
         nli_min_yon = float(nli_min_yon_ham) if nli_min_yon_ham is not None else None
@@ -82,9 +88,9 @@ def main(argv=None):
             file=sys.stderr,
         )
 
-    if argv and argv[0] in ("-h", "--help", "/?"):
-        print(__doc__)
-        return
+    bilinmeyen = [a for a in argv if a.startswith("-")]
+    if bilinmeyen:
+        sys.exit(f"Hata: Bilinmeyen seçenek: '{bilinmeyen[0]}'. Kullanım için '--help' yazın.")
 
     klasor = os.path.dirname(os.path.abspath(__file__))
     yollar = argv if argv else [os.path.join(klasor, "ornek_ifade.txt")]

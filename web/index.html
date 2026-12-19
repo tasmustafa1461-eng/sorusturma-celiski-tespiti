@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Soruşturma Çelişki Tespiti — v2.0 Çalışma Tezgâhı</title>
+<title>Soruşturma Çelişki Tespiti — v__SURUM__ Çalışma Tezgâhı</title>
 <style>
   :root { --bg: #f1f5f9; --kart: #ffffff; --metin: #0f172a; --soluk: #475569; --sinir: #cbd5e1; --vurgu: #1d4ed8; }
   * { box-sizing: border-box; }
@@ -26,7 +26,7 @@
   .btn-rapor { background: #0f766e; color: #fff; border-color: #0f766e; }
   .btn-rapor:hover { background: #115e59; }
   .secenek { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--soluk); }
-  .hata-banner { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; font-size: 13px; }
+  .hata-banner { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; font-size: 13px; white-space: pre-line; }
   .bilgi-banner { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; font-size: 13px; }
   .ozet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
   .ozet-kutu { background: #f8fafc; border: 1px solid var(--sinir); border-radius: 8px; padding: 10px 12px; }
@@ -98,7 +98,7 @@
 </head>
 <body>
 <header>
-  <h1>Soruşturma Çelişki ve Delil Analizi — v2.0 Çalışma Tezgâhı</h1>
+  <h1>Soruşturma Çelişki ve Delil Analizi — v__SURUM__ Çalışma Tezgâhı</h1>
   <p>%100 çevrimdışı yerel analiz (127.0.0.1) • UYAP .udf / Word .docx / PDF / .txt • Çoklu dosya çapraz karşılaştırma • Vaka kaydetme • Takip Soruları</p>
 </header>
 <main>
@@ -113,7 +113,12 @@
         <input id="kisiAdlari" class="vaka-input" type="text" placeholder="Örn: Ahmet Yılmaz, Mehmet Demir">
       </div>
     </div>
-    <textarea id="metin" placeholder="Delil kayıtlarını, görgü tanığı ve şüpheli ifadelerini buraya yapıştırın veya bir/birden fazla .txt / .docx / UYAP .udf / .pdf dosyası yükleyin..."></textarea>
+    <textarea id="metin" placeholder="Her satırı 'Konuşmacı: ifade' biçiminde yazın, ör.:
+Şüpheli Ahmet: Dün akşam evdeydim.
+Tanık Ayşe: Dün saat 22:00'de Ahmet'i markette gördüm.
+Kamera Kaydı: 22:05'te market önünde bir kişi görüntülendi.
+
+Etiketsiz düz metin tek kişinin ifadesi sayılır. Bir/birden fazla .txt / .docx / UYAP .udf / .pdf dosyası da yükleyebilirsiniz. (Ctrl+Enter: Analiz Et)"></textarea>
     <div class="araclar">
       <button class="btn-ana" id="btnAnaliz">Analiz Et</button>
       <button id="btnOrnek">Örnek Senaryo Yükle</button>
@@ -223,11 +228,13 @@ document.getElementById('dosyaSec').onchange = async (e) => {
   if (!dosyalar.length) return;
   hataGoster('');
   const parcalar = [];
+  const hatalar = [];
+  const notlarDosya = [];
   for (const d of dosyalar) {
     let icerik = '';
     const alt = d.name.toLowerCase();
     try {
-      if (alt.endsWith('.docx') || alt.endsWith('.udf') || alt.endsWith('.pdf')) {
+      if (/\.(docx|udf|pdf|txt)$/.test(alt)) {
         const b64 = await dosyaBase64(d);
         const r = await fetch('/api/dosya_oku', {
           method: 'POST',
@@ -235,11 +242,14 @@ document.getElementById('dosyaSec').onchange = async (e) => {
           body: JSON.stringify({ad: d.name, b64}),
         });
         const j = await r.json();
-        if (!r.ok || j.hata) { hataGoster(d.name + ': ' + (j.hata || 'Okuma hatası')); continue; }
+        if (!r.ok || j.hata) { hatalar.push(d.name + ': ' + (j.hata || 'Okuma hatası')); continue; }
         icerik = j.metin || '';
+        if (j.uyari) notlarDosya.push(d.name + ': ' + j.uyari);
       } else {
-        icerik = await d.text();
+        hatalar.push(d.name + ': Desteklenmeyen dosya türü (.txt, .docx, .udf, .pdf).');
+        continue;
       }
+      if (!icerik.trim()) { hatalar.push(d.name + ': Dosyadan metin çıkarılamadı (boş veya taranmış görüntü olabilir).'); continue; }
       const temiz = icerik.trim();
       const ilkAnlamli = temiz.split(/\r?\n/).map(x => x.trim()).find(x => x && !x.startsWith('#')) || '';
       const konusmaciVar = /^[^:\n]{1,40}:\s+\S/.test(ilkAnlamli) && !/^\s*(?:saat\s+)?\d{1,2}:\d{2}/i.test(ilkAnlamli);
@@ -247,9 +257,10 @@ document.getElementById('dosyaSec').onchange = async (e) => {
       const govde = (!konusmaciVar && temiz) ? (dosyaKok + ': ' + temiz) : temiz;
       parcalar.push('# Dosya: ' + d.name + '\n' + govde);
     } catch (err) {
-      hataGoster(d.name + ': ' + err.message);
+      hatalar.push(d.name + ': ' + err.message);
     }
   }
+  if (hatalar.length || notlarDosya.length) hataGoster([...hatalar, ...notlarDosya].join('\n'));
   if (parcalar.length) {
     const alan = document.getElementById('metin');
     alan.value = (alan.value.trim() ? alan.value.trim() + '\n\n' : '') + parcalar.join('\n\n');
@@ -458,6 +469,17 @@ function renderSonuc(s) {
   </div>
   <div style="font-size:13px;color:#475569;margin-bottom:10px;">Sürüm: v${esc(s.surum || '2.0')} • İncelenen cümle: <b>${s.cumle_sayisi}</b> • Maskelenen kişisel veri: <b>${esc(maske)}</b></div>`;
 
+  if ((s.uyarilar && s.uyarilar.length) || (s.atlanan && s.atlanan.length)) {
+    let uy = '<div class="bilgi-uyari" style="margin-bottom:12px;">';
+    if (s.uyarilar && s.uyarilar.length) uy += s.uyarilar.map(u => `<div>${esc(u)}</div>`).join('');
+    if (s.atlanan && s.atlanan.length) {
+      uy += `<div><b>${s.atlanan.length} satır analize alınmadı</b> (ilk 'Konuşmacı:' etiketinden önce geliyor). İfade içeriyorsa başına konuşmacı adı ekleyin:</div><ul>` +
+        s.atlanan.slice(0, 10).map(a => `<li>Satır ${esc(a[0])}: ${esc(String(a[1]).slice(0, 160))}</li>`).join('') +
+        (s.atlanan.length > 10 ? `<li>... ve ${s.atlanan.length - 10} satır daha</li>` : '') + '</ul>';
+    }
+    out += uy + '</div>';
+  }
+
   out += `<div class="filtre-bar">
     <b>Filtreler:</b>
     <select id="fltSinif">
@@ -654,17 +676,21 @@ document.getElementById('btnAnaliz').onclick = async () => {
 
 document.getElementById('btnRapor').onclick = async () => {
   const metin = document.getElementById('metin').value;
+  if (!metin.trim()) { hataGoster('Rapor oluşturmak için önce metin girin.'); return; }
   hataGoster('');
+  const btn = document.getElementById('btnRapor');
+  btn.disabled = true; btn.textContent = 'Rapor hazırlanıyor...';
   try {
     const aiAcik = document.getElementById('chkAi').checked;
     const aiSag = document.getElementById('selAiSaglayici').value;
     const aiNli = aiAcik && aiSag === 'nli';
+    const vakaAdi = document.getElementById('vakaAdi').value.trim();
     const r = await fetch('/api/rapor', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
         metin,
-        vaka_adi: document.getElementById('vakaAdi').value.trim(),
+        vaka_adi: vakaAdi,
         maskele: document.getElementById('chkMaskele').checked,
         ai: aiAcik,
         ai_nli: aiNli,
@@ -676,6 +702,7 @@ document.getElementById('btnRapor').onclick = async () => {
         nli_min_yon: aiNli ? document.getElementById('inpNliMinYon').value.trim() : null,
         nli_capraz: aiNli ? document.getElementById('chkNliCapraz').checked : false,
         kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
+        onceki_bulgu_idleri: oncekiBulguIdleri,
         notlar: vakaNotlar,
       }),
     });
@@ -687,11 +714,15 @@ document.getElementById('btnRapor').onclick = async () => {
     const blob = await r.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'sorusturma_raporu.html';
+    const guvenliAd = vakaAdi ? vakaAdi.replace(/[^a-zA-Z0-9çğıöşüÇĞİÖŞÜ_-]/g, '_') + '_rapor.html' : 'sorusturma_raporu.html';
+    a.href = url; a.download = guvenliAd;
     a.click();
     URL.revokeObjectURL(url);
+    bilgiGoster('HTML rapor indirildi: ' + guvenliAd);
   } catch (err) {
     hataGoster('Rapor indirme hatası: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'HTML Rapor İndir';
   }
 };
 
@@ -781,6 +812,18 @@ document.getElementById('btnKopyala').onclick = async () => {
     hataGoster('Panoya kopyalanamadı: ' + err.message);
   }
 };
+
+document.getElementById('metin').addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('btnAnaliz').click();
+  }
+});
+
+window.addEventListener('beforeunload', (e) => {
+  const notVar = Object.values(vakaNotlar || {}).some(n => n && (n.durum || (n.not || '').trim()));
+  if (notVar) { e.preventDefault(); e.returnValue = ''; }
+});
 </script>
 </body>
 </html>

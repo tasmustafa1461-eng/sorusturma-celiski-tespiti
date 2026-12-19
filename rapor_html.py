@@ -266,6 +266,18 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
             )
 
     maske_ozet = ", ".join(f"{k}={v}" for k, v in sonuc["maske_sayac"].items()) or "Yok"
+    uyari_blok = ""
+    if sonuc.get("uyarilar") or sonuc.get("atlanan"):
+        parcalar = [f"<div>{_esc(u)}</div>" for u in (sonuc.get("uyarilar") or [])]
+        if sonuc.get("atlanan"):
+            atl = sonuc["atlanan"]
+            maddeler = "".join(f"<li>Satır {_esc(no)}: {_esc(str(st)[:160])}</li>" for no, st in atl[:10])
+            if len(atl) > 10:
+                maddeler += f"<li>... ve {len(atl) - 10} satır daha</li>"
+            parcalar.append(
+                f"<div><b>{len(atl)} satır analize alınmadı</b> (ilk 'Konuşmacı:' etiketinden önce geliyor):</div><ul>{maddeler}</ul>"
+            )
+        uyari_blok = f'<div class="bilgi-uyari" style="margin-bottom:14px;">{"".join(parcalar)}</div>'
     govde = "".join(bolumler) or "<p>Desteklenen kalıplarda olası çelişki bulunamadı.</p>"
     toplam = (
         len(sonuc["delil_ifade"])
@@ -358,6 +370,7 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
   <div class="kutu"><b>{len(sonuc['kendi_ici'])}</b>Kendi-İçi</div>
   <div class="kutu"><b>{len(sonuc['zaman_cizelgesi'])}</b>Zaman Kaydı</div>
 </div>
+{uyari_blok}
 {govde}
 <div class="uyari">{_esc(sonuc['uyari'])}</div>
 </body>

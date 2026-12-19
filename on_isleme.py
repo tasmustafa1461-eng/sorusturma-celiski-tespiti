@@ -572,6 +572,20 @@ def dosya_oku(yol):
         except ValueError as e:
             raise ValueError(f"'{yol}' okunamadı ({e}).") from e
     try:
+        return metin_baytlarini_coz(ham)
+    except ValueError as e:
+        raise ValueError(f"'{yol}' okunamadı. {e}") from e
+
+
+def metin_baytlarini_coz(ham):
+    """Düz metin (.txt) baytlarını çözer. Dönüş: (metin, uyarı ya da None).
+    Sıra: UTF-16 BOM (Not Defteri 'Unicode') -> UTF-8 (BOM'lu/BOM'suz) -> Türkçe Windows (cp1254)."""
+    if ham[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        try:
+            return ham.decode("utf-16"), None
+        except UnicodeDecodeError:
+            pass
+    try:
         return ham.decode("utf-8-sig"), None
     except UnicodeDecodeError:
         pass
@@ -580,7 +594,7 @@ def dosya_oku(yol):
                                       "okundu. Harfler bozuk görünüyorsa dosyayı UTF-8 olarak kaydedin.")
     except UnicodeDecodeError as e:
         raise ValueError(
-            f"'{yol}' okunamadı. Dosya UTF-8 ya da Windows-1254 kodlamasında değil. "
+            "Dosya UTF-8, UTF-16 ya da Windows-1254 kodlamasında değil. "
             "Not Defteri'nde 'Farklı Kaydet' > Kodlama: UTF-8 seçip yeniden deneyin."
         ) from e
 

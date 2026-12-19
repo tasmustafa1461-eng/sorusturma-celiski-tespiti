@@ -10,10 +10,11 @@ Kullanım: python cizelge.py [konusma_dosyasi.txt]
 import os
 import sys
 
+from boru_hatti import metni_ayristir_uyarili
 from celiski import iddialari_cikar
 from duzeltme import duzeltme_isareti
 from maskeleme import maskele
-from on_isleme import dosya_oku, konusma_oku
+from on_isleme import dosya_oku
 from zaman import siralama_anahtari, zaman_bul
 
 
@@ -23,6 +24,8 @@ def anlasilan(cumle):
     for i in iddialari_cikar(cumle):
         if i["tur"] == "yer":
             parca.append(("yer: " if i["olumlu"] else "yer değil: ") + i["anahtar"])
+        elif i["tur"] == "eskal" and "deger" in i:
+            parca.append(f'{i["anahtar"]}={i["deger"]}')
         else:
             isaret = "+" if i["olumlu"] else "−"
             baglam = f' [{", ".join(sorted(i["baglam"]))}]' if i["baglam"] else ""
@@ -45,12 +48,22 @@ def zaman_cizelgesi(konusma):
 
 
 def main():
+    if any(a in ("-h", "--help", "/?") for a in sys.argv[1:]):
+        print(__doc__)
+        return
     klasor = os.path.dirname(os.path.abspath(__file__))
     yol = sys.argv[1] if len(sys.argv) > 1 else os.path.join(klasor, "ornek_ifade.txt")
-    metin, uyari = dosya_oku(yol)
+    if not os.path.isfile(yol):
+        sys.exit(f"Hata: '{yol}' bulunamadı.")
+    try:
+        metin, uyari = dosya_oku(yol)
+    except (ValueError, OSError) as e:
+        sys.exit(f"Hata: {e}")
     if uyari:
         print(uyari)
-    konusma = konusma_oku(maskele(metin)[0])
+    konusma, _, ayristirma_uyari = metni_ayristir_uyarili(maskele(metin)[0])
+    for u in ayristirma_uyari:
+        print(u)
     for kisi, satirlar in zaman_cizelgesi(konusma).items():
         print(f"=== {kisi} ===")
         for r in satirlar:

@@ -229,11 +229,35 @@ def konusma_analiz_et(
     }
 
 
+VARSAYILAN_KONUSMACI = "İfade Sahibi"
+TEK_KONUSMACI_UYARISI = (
+    "Bilgi: Metinde 'Konuşmacı: ifade' biçiminde etiket bulunamadı; tüm metin tek kişinin "
+    f"ifadesi ('{VARSAYILAN_KONUSMACI}') olarak analiz edildi. Tanık/şüpheli/delil karşılaştırması "
+    "için satırları 'Tanık: ...', 'Şüpheli: ...', 'Kamera Kaydı: ...' biçiminde etiketleyin."
+)
+
+
+def metni_ayristir_uyarili(metin, kaynak_dosya=None):
+    """metni_ayristir() + kullanıcıya gösterilecek uyarılar. Hiç konuşmacı etiketi yoksa
+    (düz ifade metni yapıştırıldıysa) tüm metni tek konuşmacıya bağlar ve bunu açıkça bildirir."""
+    konusma, atlanan = tutanak_oku_ayrintili(metin, kaynak_dosya=kaynak_dosya)
+    uyarilar = []
+    if not konusma and atlanan:
+        konusma, atlanan = tutanak_oku_ayrintili(
+            metin, varsayilan_konusmaci=VARSAYILAN_KONUSMACI, kaynak_dosya=kaynak_dosya
+        )
+        if konusma:
+            uyarilar.append(TEK_KONUSMACI_UYARISI)
+    return konusma, atlanan, uyarilar
+
+
 def metni_ayristir(metin, kaynak_dosya=None):
     """Hem Web hem CLI tek-dosya analizinde aynı ayrıştırma stratejisini uygular.
     Çok satırlı tutanak devam satırlarını aktif konuşmacıya bağlar; konuşmacı başlamadan
-    önce gelen biçimsiz satırları `atlanan` listesinde döndürür."""
-    return tutanak_oku_ayrintili(metin, kaynak_dosya=kaynak_dosya)
+    önce gelen biçimsiz satırları `atlanan` listesinde döndürür. Hiç etiket yoksa tüm metin
+    tek konuşmacıya ('İfade Sahibi') bağlanır."""
+    konusma, atlanan, _ = metni_ayristir_uyarili(metin, kaynak_dosya=kaynak_dosya)
+    return konusma, atlanan
 
 
 def analiz_et(
@@ -255,13 +279,15 @@ def analiz_et(
 ):
     """Ham metni (tutanak / ifade) analiz edip yapılandırılmış sözlük döndürür."""
     ham_metin = metin or ""
+    if not isinstance(ham_metin, str):
+        raise ValueError("'metin' alanı yazı (string) olmalıdır.")
     sayac = {}
     islenen = ham_metin
     temiz_adlar = kisi_adlari_coz(kisi_adlari)
     if maskele_acik:
         islenen, sayac = maskele(islenen, kisi_adlari=temiz_adlar)
 
-    konusma, atlanan = metni_ayristir(islenen)
+    konusma, atlanan, ayristirma_uyarilari = metni_ayristir_uyarili(islenen)
 
     return konusma_analiz_et(
         konusma,
@@ -269,6 +295,7 @@ def analiz_et(
         onceki_bulgu_idleri=onceki_bulgu_idleri,
         notlar=notlar,
         maske_sayac=sayac,
+        uyarilar=ayristirma_uyarilari,
         atlanan=atlanan,
         ai_saglayici=ai_saglayici,
         ai_model=ai_model,
@@ -310,7 +337,8 @@ def dosyalari_analiz_et(
             uyarilar.append(uyari)
         if maskele_acik:
             metin, sayac = maskele(metin, kisi_adlari=temiz_adlar)
-        konusma, atlanan = metni_ayristir(metin)
+        konusma, atlanan, ayristirma_uyarilari = metni_ayristir_uyarili(metin)
+        uyarilar.extend(ayristirma_uyarilari)
     else:
         maske_harita = {}
         maske_fn = (lambda m: maskele(m, kisi_adlari=temiz_adlar, harita=maske_harita)) if maskele_acik else None

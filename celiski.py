@@ -421,6 +421,19 @@ _TAHMIN_IFADELERI = (
 SORU_EKI = re.compile(r"^m[ıiuü](?:sın|sin|sun|sün|yım|yim|yum|yüm|yız|yiz|yuz|yüz|sınız|siniz|"
                       r"sunuz|sünüz|y?d[ıiuü][mnk]?|y?d[ıiuü]nız|y?d[ıiuü]niz)?$")
 ZAMIR_OZNE = {"o", "onlar", "bu", "şu"}
+# "o akşam", "bu sabah", "şu an": işaret sıfatı + zaman sözü özne zamiri değildir.
+_ISARET_ZAMAN_SOZU = ZAMAN_SOZLERI | {"saat", "saatte", "saatlerde", "an", "anda", "sırada", "sırlarda", "esnada", "vakit", "gün", "tarih", "tarihte"}
+
+
+def _ozne_zamiri_var(kel, idx):
+    """kel[:idx] içinde gerçek özne zamiri ('O dün geldi') var mı? 'O akşam' gibi işaret sıfatları sayılmaz."""
+    for j in range(min(idx, len(kel))):
+        if kel[j][0] in ZAMIR_OZNE and not kel[j][1]:
+            sonraki = kel[j + 1][0] if j + 1 < len(kel) else ""
+            if sonraki in _ISARET_ZAMAN_SOZU:
+                continue
+            return True
+    return False
 # v0.1.2. Evrensel inkâr sözleri: "kimseyi, hiç kimseye, hiçbir yere, hiçbir şey". Bağlam sayılmaz;
 # olumsuz iddiada geçerse iddia her olumlu bağlamı kapsar (kılavuz, karar kuralı 2).
 EVRENSEL = re.compile(r"^kimse(?:yi|ye|yle|den|nin|de)?$")
@@ -1433,8 +1446,7 @@ def iddialari_cikar(cumle, ifade_tarihi=None):
                 ortak["evrensel"] = any(kapsam_sozu(kel, j) == "evrensel" for j in kapsam_aralik)
                 ortak["mutlak"] = genis or any(kel[j][0] in MUTLAK_INKAR for j in kapsam_aralik)
                 if eylem_kisi.startswith("3"):
-                    once = {x for x, _ in kel[:i]}
-                    if once & ZAMIR_OZNE or not baglam:
+                    if _ozne_zamiri_var(kel, i) or not baglam:
                         continue          # özne belirsiz: "O dün geldi" iki ayrı kişi olabilir
                 # Nesne dışlama: "Ali'yi değil Veli'yi gördüm" -> Veli için olumlu, Ali için olumsuz
                 degil_idx = next((j for j in range(i - 1, -1, -1) if kel[j] == ("değil", "")), None)
@@ -1576,6 +1588,18 @@ def iddialari_cikar(cumle, ifade_tarihi=None):
                         "baglam": y_baglam, "kip": ana_fiil["zaman"], "kisi": ana_fiil["kisi"],
                         "suruyor": False, "evrensel": False, "mutlak": False, **ortak_yan,
                     })
+    # "Kahvehanedeydi, saat 22'de oradaydı": 'ora' aynı cümledeki önceki somut konuma bağlanır.
+    son_yer = None
+    for i in iddialar:
+        if i["tur"] != "yer" or not i["olumlu"]:
+            continue
+        if i["anahtar"] == "ora":
+            if son_yer is not None and son_yer["kisi"] == i["kisi"]:
+                i["anahtar"] = son_yer["anahtar"]
+                if not i["baglam"]:
+                    i["baglam"] = set(son_yer["baglam"])
+        elif i["anahtar"] not in ("dışarı",):
+            son_yer = i
     return [i for i in iddialar if not (i["tur"] == "yer" and i["kisi"].startswith("3") and not i["baglam"])]
 
 
@@ -1594,11 +1618,10 @@ def _yer_oznesi(kel, idx, kisi):
     """Üçüncü kişili yer iddiasında ("Ali evdeydi") özneyi bağlam olarak alır; diğerlerinde boş."""
     if not kisi.startswith("3"):
         return set()
-    once = {x for x, _ in kel[:idx]}
-    if once & ZAMIR_OZNE:
+    if _ozne_zamiri_var(kel, idx):
         return set()
     return {govde(k) for k, _ in kel[:idx] if k not in DURAK and k not in ZAMAN_SOZLERI
-            and not k.isdigit() and len(k) >= 3}
+            and k not in ZAMIR_OZNE and not k.isdigit() and len(k) >= 3}
 
 
 def zaman_uyumlu(a, b, saat_tolerans_dk=0):
@@ -2007,6 +2030,10 @@ _ROL_KELIMELERI = {
     "tanık", "tanik", "görgü", "gorgu", "tanığı", "tanigi", "mağdur", "magdur",
     "müşteki", "musteki", "şikayetçi", "sikayetci",
 }
+_ROL_DISI_ETIKET = {
+    "ifade", "ifadesi", "beyan", "beyanı", "beyani", "ek", "ön", "ilk", "ikinci", "son",
+    "sahibi", "vekili", "avukatı", "avukati", "bir", "iki", "üç", "dört", "beş",
+}
 
 
 def konusmaci_adlari(ad):
@@ -2022,6 +2049,14 @@ def konusmaci_adlari(ad):
         for k, _ in kelimeler_ekli(sag):
             if len(k) >= 3 and k not in _ROL_KELIMELERI and not k.isdigit():
                 adlar.add(k)
+    if not adlar and "(" not in temiz_ad and "-" not in temiz_ad:
+        # 'Şüpheli Ahmet' / 'Tanık Ayşe Kaya' / 'Görgü Tanığı Mehmet': rol kelimesiyle başlayan
+        # boşluklu etiketlerde rol sözcüklerinden sonra kalan kelimeler kişi adıdır.
+        kelimeler = [k for k, _ in kelimeler_ekli(temiz_ad)]
+        if kelimeler and kelimeler[0] in _ROL_KELIMELERI:
+            for k in kelimeler[1:]:
+                if len(k) >= 3 and k not in _ROL_KELIMELERI and k not in _ROL_DISI_ETIKET and not k.isdigit():
+                    adlar.add(k)
     return adlar
 
 
