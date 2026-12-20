@@ -274,11 +274,43 @@ _UCRET_ZORUNLU = re.compile(
 )
 
 # 15. Tamamen yalnızlık <-> aynı ortamda başkalarıyla birlikte olma/çalışma/kalma
-_YALNIZ_BEYAN = re.compile(r"\b(?:tamamen\s+yalnızdım|yapayalnızdım|tek\s+başımaydım)\b")
+_YALNIZ_BEYAN = re.compile(
+    r"\b(?:tamamen\s+yalnızdım|yapayalnızdım|tek\s+başımaydım|"
+    r"(?:tamamen\s+)?yalnız\s+geçirdim|"
+    r"(?:içeride|evde|odada)\s+kimse\s+yoktu)\b"
+)
 _BIRLIKTE_ORTAM = re.compile(
     r"\bbenimle\s+(?:.{0,25})?(?:çalıştı|kaldı|oturdu|geldi|bekledi|sohbet\s+etti|yemek\s+yedi)\b"
     r"|\bbizde\s+kal(?:ıp|dı)\s+(?:.{0,25})?(?:ettik|oturduk|kaldık|çalıştık)\b"
+    r"|\b(?:kuzenim|kardeşim|abim|ağabeyim|ablam|arkadaşım|arkadaşlarım|annem|babam|eşim|komşum)(?:la|le)\s+"
+    r"(?:.{0,30})?(?:sohbet\s+ed\w*|konuş\w*|otur\w*|gittik|gittim|yedik|izledik|kaldık)\b"
+    r"|\b(?:arkadaşlarım|misafirler|misafir|kardeşim|kuzenim|abim|ablam|eşim)\s+"
+    r"(?:.{0,25})?(?:yemeğe\s+geldi|evdeydi|salonda\s+\w+\s+izliyordu|televizyon\s+izliyordu|oturuyordu)\b"
 )
+
+# 17. Kaçırdım <-> Yetiştim (aynı araç/etkinlik)
+_ARAC_ETKINLIK = r"(otobüs|uçak|uçağ|tren|vapur|feribot|metro|toplantı|ders|sınav)"
+_KACIR_RE = re.compile(r"\b" + _ARAC_ETKINLIK + r"\w*\s+(?:son\s+anda\s+)?kaçırdım\b")
+_YETIS_RE = re.compile(r"\b" + _ARAC_ETKINLIK + r"\w*\s+(?:son\s+anda\s+)?yetiş(?:tim|ip)\b")
+
+# 18. Hiç yemedim / öğün atladım <-> Yedim / karnımı doyurdum
+_YEMEDIM_RE = re.compile(
+    r"\b(?:ağzıma\s+(?:tek\s+)?lokma\s+koymadım|hiçbir\s+şey\s+yemedim|"
+    r"(?:sabah|öğle|öğlen|akşam)?\s*yemeğ(?:ini|imi)\s+atladım)\b"
+)
+_YEDIM_RE = re.compile(
+    r"\b(?:karnımı\s+doyurdum|sofraya\s+oturup\s+\w+\s+doyurdum|"
+    r"(?:tabak|porsiyon|kase)\s+\w+\s+yedim)\b"
+)
+
+# 19. Sefer/araç iptal edildi <-> araca bindim
+_ULASIM_RE = r"(vapur|uçak|uçağ|tren|otobüs|feribot|metro)"
+_IPTAL_RE = re.compile(r"\b" + _ULASIM_RE + r"\w*\s+(?:seferi\s+)?iptal\s+edildi\b")
+_BIN_RE = re.compile(r"\b" + _ULASIM_RE + r"\w*\s+(?:binip|bindim)\b")
+
+# 20. Mesaj okudum/cevap verdim <-> açılmamış/okunmamış duruyor
+_MESAJ_OKUDUM_RE = re.compile(r"\bmesaj\w*\s+okuy(?:up|arak)\s+(?:.{0,20})?(?:cevap|yanıt)\s+verdim\b")
+_MESAJ_ACILMAMIS_RE = re.compile(r"\bmesaj\w*\s+(?:.{0,30})?(?:açılmamış|okunmamış)\s+(?:duruyor|bekliyor)\b")
 
 # 16. Aynı anda mekândan ayrılma <-> hâlâ o mekânda olma / dışarı adım atmama
 _MEKAN_AYRILMA = re.compile(
@@ -441,6 +473,14 @@ def _satir_ozet_cikar(s, iddia_cikarilmaz_fn=None):
     birlikte = bool(_BIRLIKTE_ORTAM.search(c))
     mekan_ayril = _MEKAN_AYRILMA.search(c)
     mekan_hala = _MEKAN_HALA_ICERIDE.search(c)
+    kacir = _KACIR_RE.search(c)
+    yetis = _YETIS_RE.search(c)
+    yemedim = bool(_YEMEDIM_RE.search(c))
+    yedim = bool(_YEDIM_RE.search(c))
+    iptal = _IPTAL_RE.search(c)
+    bindim = _BIN_RE.search(c)
+    mesaj_okudum = bool(_MESAJ_OKUDUM_RE.search(c))
+    mesaj_acilmamis = bool(_MESAJ_ACILMAMIS_RE.search(c))
 
     herhangi = any((
         erken, sonuna, ben_surucu, ben_surucu_inkar, baskasi_surucu,
@@ -449,6 +489,7 @@ def _satir_ozet_cikar(s, iddia_cikarilmaz_fn=None):
         imza_ink, imza_var, uyelik_ink, uyelik_var, fin_ink, fin_var,
         dil_ink, dil_kul, enst_ink, enst_kul, ucretsiz, ucret_zor,
         yalniz, birlikte, mekan_ayril, mekan_hala, isteme_inkar, isteme_talep,
+        kacir, yetis, yemedim, yedim, iptal, bindim, mesaj_okudum, mesaj_acilmamis,
     ))
     if not herhangi:
         return None
@@ -472,6 +513,10 @@ def _satir_ozet_cikar(s, iddia_cikarilmaz_fn=None):
         "ucretsiz": ucretsiz, "ucret_zor": ucret_zor,
         "yalniz": yalniz, "birlikte": birlikte,
         "mekan_ayril": mekan_ayril, "mekan_hala": mekan_hala,
+        "kacir": kacir, "yetis": yetis,
+        "yemedim": yemedim, "yedim": yedim,
+        "iptal": iptal, "bindim": bindim,
+        "mesaj_okudum": mesaj_okudum, "mesaj_acilmamis": mesaj_acilmamis,
         "isteme_inkar": isteme_inkar, "isteme_talep": isteme_talep,
     }
 
@@ -658,6 +703,42 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                         ekle(k_anahtar, sa, sb, "yer", "yüksek",
                              f'aynı zaman diliminde "{yer_ay}" mekânından çıktığı beyanı ile hâlâ içeride olduğu/dışarı adım atmadığı beyanı çelişiyor')
                         continue
+
+                # 17. Kaçırdım <-> Yetiştim
+                kc1, yt1 = oa["kacir"], ob["yetis"]
+                kc2, yt2 = ob["kacir"], oa["yetis"]
+                if (kc1 and yt1) or (kc2 and yt2):
+                    mk, my = (kc1, yt1) if (kc1 and yt1) else (kc2, yt2)
+                    k_kok = mk.group(1).replace("uçağ", "uçak")
+                    y_kok = my.group(1).replace("uçağ", "uçak")
+                    if k_kok == y_kok:
+                        ekle(k_anahtar, sa, sb, "eylem", "yüksek",
+                             f'"{k_kok}" için hem kaçırdığı hem yetiştiği beyanı çelişiyor')
+                        continue
+
+                # 18. Hiç yemedim / öğün atladım <-> yedim / karnımı doyurdum
+                if (oa["yemedim"] and ob["yedim"]) or (ob["yemedim"] and oa["yedim"]):
+                    ekle(k_anahtar, sa, sb, "eylem", "yüksek",
+                         "yemek yemediği/öğünü atladığı beyanı ile yemek yediği/karnını doyurduğu beyanı çelişiyor")
+                    continue
+
+                # 19. Sefer/araç iptal edildi <-> araca bindim
+                ip1, bn1 = oa["iptal"], ob["bindim"]
+                ip2, bn2 = ob["iptal"], oa["bindim"]
+                if (ip1 and bn1) or (ip2 and bn2):
+                    mi, mb = (ip1, bn1) if (ip1 and bn1) else (ip2, bn2)
+                    i_kok = mi.group(1).replace("uçağ", "uçak")
+                    b_kok = mb.group(1).replace("uçağ", "uçak")
+                    if i_kok == b_kok:
+                        ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                             f'"{i_kok}" seferinin iptal edildiği beyanı ile araca bindiği beyanı çelişiyor')
+                        continue
+
+                # 20. Mesaj okudum/cevap verdim <-> açılmamış/okunmamış duruyor
+                if (oa["mesaj_okudum"] and ob["mesaj_acilmamis"]) or (ob["mesaj_okudum"] and oa["mesaj_acilmamis"]):
+                    ekle(k_anahtar, sa, sb, "durum", "yüksek",
+                         "mesajı okuyup cevap verdiği beyanı ile mesajın hâlâ açılmamış/okunmamış olduğu beyanı çelişiyor")
+                    continue
 
             # 6. Bilgi/şifre/kod istememe beyanı <-> soru/istek biçiminde doğrudan isteme
             ortak_isteme = (oa["isteme_inkar"] & ob["isteme_talep"]) | (ob["isteme_inkar"] & oa["isteme_talep"])
