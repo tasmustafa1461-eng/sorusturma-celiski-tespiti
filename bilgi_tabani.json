@@ -140,6 +140,11 @@
       "ifade": ["bilgisayarımı hiç açmadım", "bilgisayarımı açmadım", "bilgisayar kapalı", "bilgisayarım kapalı", "laptopumu hiç açmadım", "laptopumu açmadım"],
       "etki": {"bilgisayar_acik": false},
       "gerekce": "bilgisayarın kapalı olduğu/hiç açılmadığı beyanı"
+    },
+    {
+      "ifade": ["hiç kredi kartım yok", "kredi kartım yok", "hiç banka kartım yok", "banka kartım yok", "hiç kartım yok", "kartım yok", "hiç kart kullanmadım", "kart kullanmadım", "hiç kredi kartı kullanmadım", "kredi kartı kullanmadım"],
+      "etki": {"kart_kullanimi": false},
+      "gerekce": "kartı olmadığı/hiç kart kullanmadığı beyanı"
     }
   ],
   "gereksinimler": [
@@ -299,6 +304,12 @@
       "beklenen": true,
       "eylemler": ["bilgisayarımdan", "laptopumdan", "bilgisayardan film", "bilgisayardan oyun", "bilgisayardan çalış"],
       "aciklama": "açık bilgisayar gerektiren etkinlik"
+    },
+    {
+      "kosul": "kart_kullanimi",
+      "beklenen": true,
+      "eylemler": ["kredi kartımla", "banka kartımla", "kartımla öde", "kartımla ödeme", "kartla öde", "kartla ödeme", "kartımla çek", "kredi kartıyla öde", "kredi kartıyla ödeme"],
+      "aciklama": "kart kullanımı gerektiren ödeme işlemi"
     }
   ]
 }

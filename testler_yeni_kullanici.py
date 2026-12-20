@@ -1,0 +1,94 @@
+"""Yeni kullanıcı canlı testinde bulunan hataların regresyon testleri."""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import berturk
+import capraz_analiz
+import risk
+from boru_hatti import analiz_et
+
+
+class TestYeniKullaniciRegresyon(unittest.TestCase):
+    def test_zaman_cizelgesi_dakika_yuvarlama_kaybi_yok(self):
+        metin = (
+            "Baz Kaydı: Ahmet'e ait hat dün saat 22:16'da banka baz istasyonundan sinyal verdi.\n"
+            "Şüpheli: Dün 20:16 ile 22:46 arası evdeydim."
+        )
+        s = analiz_et(metin, maskele_acik=False)
+        zamanlar = [z["zaman_metni"] for z in s["zaman_cizelgesi"]]
+        self.assertIn("22:16", zamanlar)
+        self.assertNotIn("22:15", zamanlar)
+        self.assertIn("20:16-22:46", zamanlar)
+
+    def test_risk_iban_para_gelmedi_yanlis_alarm_yok(self):
+        puan, bulgular = risk.cumleyi_tara("Hesabıma [IBAN] IBAN numarasından para gelmedi.")
+        self.assertEqual(puan, 0, f"Yanlış risk alarmı: {bulgular}")
+        # Gerçek talep hâlâ riskli kalmalı
+        puan_talep, _ = risk.cumleyi_tara("Hesabıma hemen 5000 TL yatırın, yoksa hesabınız bloke olacak.")
+        self.assertGreaterEqual(puan_talep, 3)
+
+    def test_evden_ciktim_ve_hala_evdeydim_celiskisi(self):
+        metin = (
+            "A: Sabah sekizde evden çıktım.\n"
+            "A: Sabah sekizde hâlâ evdeydim, kapının önüne bile adım atmamıştım."
+        )
+        s = analiz_et(metin, maskele_acik=False)
+        self.assertTrue(s["kendi_ici"], "Aynı saatte evden çıkma <-> hâlâ evde olma yakalanmalı")
+
+    def test_farkli_saatte_evdeydim_sonra_evden_ciktim_yanlis_alarm_yok(self):
+        metin = (
+            "A: Sabah sekizde hâlâ evdeydim.\n"
+            "A: Sabah dokuzda evden çıktım."
+        )
+        s = analiz_et(metin, maskele_acik=False)
+        self.assertEqual(s["kendi_ici"], [], "Farklı saatlerde yanlış alarm üretilmemeli")
+
+    def test_kart_yok_ve_kartla_odeme_celiskisi(self):
+        metin = (
+            "Şüpheli: Alışverişin tamamını nakit ödedim, hiç kart kullanmadım.\n"
+            "Şüpheli: Dün saat 21:40'ta markette kredi kartımla ödeme yaptım."
+        )
+        s = analiz_et(metin, maskele_acik=False)
+        self.assertTrue(s["kendi_ici"], "Kart kullanmadım <-> kredi kartımla ödeme yakalanmalı")
+
+        metin2 = (
+            "Şüpheli: Hiç kredi kartım yok, nakit bile taşımam.\n"
+            "Şüpheli: Dün akşam restoranda hesabı kredi kartımla ödedim."
+        )
+        s2 = analiz_et(metin2, maskele_acik=False)
+        self.assertTrue(s2["kendi_ici"], "Kredi kartım yok <-> kredi kartımla ödedim yakalanmalı")
+
+    def test_cli_desteklenmeyen_uzanti_reddedilir(self):
+        proje = Path(__file__).parent
+        with tempfile.TemporaryDirectory() as d:
+            json_dosya = os.path.join(d, "vaka.json")
+            doc_dosya = os.path.join(d, "eski.doc")
+            Path(json_dosya).write_text('{"a": 1}', encoding="utf-8")
+            Path(doc_dosya).write_text("eski", encoding="utf-8")
+
+            r1 = subprocess.run(
+                [sys.executable, str(proje / "calistir.py"), json_dosya],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+            )
+            self.assertNotEqual(r1.returncode, 0)
+            self.assertIn("desteklenmeyen dosya türü", (r1.stdout + r1.stderr).lower())
+
+            r2 = subprocess.run(
+                [sys.executable, str(proje / "calistir.py"), doc_dosya],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+            )
+            self.assertNotEqual(r2.returncode, 0)
+            self.assertIn(".docx", (r2.stdout + r2.stderr).lower())
+
+    def test_berturk_mevcut_mu_snapshot_yoksa_false(self):
+        with mock.patch.object(berturk, "_berturk_snapshot_mevcut_mu", return_value=False):
+            self.assertFalse(berturk.berturk_mevcut_mu())
+
+
+if __name__ == "__main__":
+    unittest.main()

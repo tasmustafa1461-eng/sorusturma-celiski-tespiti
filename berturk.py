@@ -15,11 +15,18 @@ MODEL = "dbmdz/bert-base-turkish-cased"
 SURUM = "b6e1de16c983e0f2c70664591ea3f22810072608"
 
 
+def _berturk_snapshot_mevcut_mu():
+    """Yerel HuggingFace önbelleğinde BERTurk model ağırlıklarının bulunup bulunmadığını kontrol eder."""
+    kok = Path.home() / ".cache" / "huggingface" / "hub" / "models--dbmdz--bert-base-turkish-cased" / "snapshots" / SURUM
+    return (kok / "model.safetensors").is_file() or (kok / "pytorch_model.bin").is_file()
+
+
 def berturk_mevcut_mu():
-    """`torch` ve `transformers` paketlerinin kurulu olup olmadığını döndürür."""
+    """`torch`, `transformers` paketlerinin ve yerel BERTurk ağırlıklarının mevcut olup olmadığını döndürür."""
     return bool(
         importlib.util.find_spec("torch")
         and importlib.util.find_spec("transformers")
+        and _berturk_snapshot_mevcut_mu()
     )
 
 
@@ -50,10 +57,21 @@ class Berturk:
         args = dict(revision=SURUM, local_files_only=True)
         from transformers.utils import logging
         logging.set_verbosity_error()
-        self.tok = BertTokenizerFast.from_pretrained(MODEL, **args)
-        self.model = BertModel.from_pretrained(
-            MODEL, **args, use_safetensors=True, add_pooling_layer=False
-        ).eval().to(self.cihaz)
+        try:
+            self.tok = BertTokenizerFast.from_pretrained(MODEL, **args)
+            try:
+                self.model = BertModel.from_pretrained(
+                    MODEL, **args, use_safetensors=True, add_pooling_layer=False
+                ).eval().to(self.cihaz)
+            except OSError:
+                self.model = BertModel.from_pretrained(
+                    MODEL, **args, use_safetensors=False, add_pooling_layer=False
+                ).eval().to(self.cihaz)
+        except OSError as e:
+            raise FileNotFoundError(
+                "Yerel BERTurk modeli önbellekte bulunamadı. "
+                "Çevrimdışı kullanım için önce BERTurk.cmd veya 'python berturk_kur.py' ile modeli indirin."
+            ) from e
         self.ornek = veri("risk_veri_v1.csv")
         self.matris = self.kodla([x for x, _ in self.ornek])[0]
         self.gruplar = [[i for i, (_, y) in enumerate(self.ornek) if y == k] for k in (0, 1)]

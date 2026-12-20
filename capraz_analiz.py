@@ -600,6 +600,12 @@ def delil_celiskileri_bul(konusma):
     return sonuc
 
 
+def _saat_bicimle(deger):
+    """Ondalıklı saati kayan nokta kırpması olmadan HH:MM biçimine çevirir."""
+    toplam_dk = int(round(deger * 60))
+    return f"{toplam_dk // 60:02d}:{toplam_dk % 60:02d}"
+
+
 def zaman_cizelgesi_olustur(konusma):
     """Konuşma ve delil kayıtlarından saat/zaman bilgisi taşıyan satırları kronolojik sıralar."""
     c = _cekirdek()
@@ -614,10 +620,10 @@ def zaman_cizelgesi_olustur(konusma):
         if saat is None and aralik is None and z is None:
             continue
         if aralik is not None:
-            saat_metin = f"{int(aralik[0]):02d}:{int((aralik[0]%1)*60):02d}-{int(aralik[1]):02d}:{int((aralik[1]%1)*60):02d}"
+            saat_metin = f"{_saat_bicimle(aralik[0])}-{_saat_bicimle(aralik[1])}"
             sira_saat = aralik[0]
         elif saat is not None:
-            saat_metin = f"{int(saat):02d}:{int((saat%1)*60):02d}"
+            saat_metin = _saat_bicimle(saat)
             sira_saat = saat
         else:
             saat_metin = anahtar_metni(z)

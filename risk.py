@@ -188,7 +188,11 @@ _UZAKTAN_ARAC = _derle(r"anydesk|teamviewer|alpemix|rustdesk|quicksupport")
 _KENDI_GONDERIM_1T = _derle(r"(?:gönder|yatır|aktar|yolla|öde)d[ıiuü][mk]")
 _HUKUKI_SUREC = _derle(r"itiraz\w*|dilekçe\w*|adliye\w*|duruşma\w*|vekalet\w*|uzlaşma\w*|arabulucu\w*|uyap|edevlet|portal\w*")
 _KENDI_BLOKE_GECMIS = _derle(r"kartım\w*|hesabım\w*|hattım\w*")
+_KENDI_HESAP_AKIS = _derle(r"hesabım\w*|ibanım\w*|kartım\w*")
 _GECMIS_OLAY_ANLATIM = _derle(r"olmuş\w*|oldu\w*|edildi\w*|edilmiş\w*")
+_GECMIS_AKIS_FIIL = _derle(
+    r"(?:gel|yat|düş|geç|kesil|çekil|aktarıl|gönderil|ulaş|öden)(?:me)?(?:di|miş\w*|mişti\w*)"
+)
 _MUSAIT_GUNLUK = (_derle(r"müsait"), _derle(r"olunca|olduğunda|olduğunuzda"))
 _HUKUKI_TEHDIT_IPUCU = _derle(
     r"hemen|derhal|acil\w*|iban\w*|şifre\w*|parola\w*|kod\w*|tutukla\w*|gözaltı\w*|"
@@ -305,6 +309,11 @@ def cumleyi_tara(cumle):
         and any(_GECMIS_OLAY_ANLATIM.fullmatch(k) for k in ara)
         and not any(_HITAP.fullmatch(k) or _gercek_istek_mi(ara, i) for i, k in enumerate(ara))
     )
+    kendi_hesap_gecmis = (
+        any(_KENDI_HESAP_AKIS.fullmatch(k) for k in ara)
+        and any(_GECMIS_AKIS_FIIL.fullmatch(k) for k in ara)
+        and not any(_HITAP.fullmatch(k) or _gercek_istek_mi(ara, i) for i, k in enumerate(ara))
+    )
     musait_paylasim = (
         any(_MUSAIT_GUNLUK[0].fullmatch(ara[i]) and _MUSAIT_GUNLUK[1].fullmatch(ara[i + 1]) for i in range(len(ara) - 1))
         and not any(_HUKUKI_TEHDIT_IPUCU.fullmatch(k) for k in ara if not k.startswith("iban"))
@@ -315,8 +324,8 @@ def cumleyi_tara(cumle):
             continue                              # "EFT ile kirayı gönderdim": istek değil, anlatım
         if (cozulmus_anlatim or hukuki_surec_anlatimi or kendi_bloke_gecmis) and ad == "Korkutma":
             continue                              # "İcra takibi ... kapatıldı" / "UYAP Portalı" / "kartım bloke olmuştu"
-        if (kurumsal_it_cozulmus or musait_paylasim) and ad == "Para/şifre/kod":
-            continue                              # "Şirketin BT ekibi AnyDesk ile çözdü" / "müsait olunca gönderirsin"
+        if (kurumsal_it_cozulmus or musait_paylasim or kendi_hesap_gecmis) and ad == "Para/şifre/kod":
+            continue                              # "Şirketin BT ekibi AnyDesk ile çözdü" / "müsait olunca gönderirsin" / "hesabıma para gelmedi"
         en_iyi = None                             # cümlede en önce geçen eşleşme gösterilir
         for desenler, bosluk in liste:
             for bas in range(len(ara)):

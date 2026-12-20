@@ -320,8 +320,11 @@ def _metinden_tarih_bul(cumle):
     return None, None
 
 
-def zaman_bul(cumle):
-    """Döndürür: {'gun': .., 'dilim': .., 'saat': .., 'metin': .., 'aralik': ..} (bulunmayan alan None)."""
+from functools import lru_cache
+
+
+@lru_cache(maxsize=4096)
+def _zaman_bul_onbellekli(cumle):
     z = zaman_kelimelerden(kelimelere_ayir(cumle))
     if z["gun"] is None:
         gun_t, tarih_etiket = _metinden_tarih_bul(cumle)
@@ -347,6 +350,11 @@ def zaman_bul(cumle):
             z["saat"] = saat_24_norm(saat, dilim_adi)
             z["metin"] = f"{z['metin']}, {etiket}" if z["metin"] else etiket
     return z
+
+
+def zaman_bul(cumle):
+    """Döndürür: {'gun': .., 'dilim': .., 'saat': .., 'metin': .., 'aralik': ..} (bulunmayan alan None)."""
+    return dict(_zaman_bul_onbellekli(cumle))
 
 
 def zaman_anahtari(z):
@@ -462,12 +470,17 @@ def _saat_degeri(k):
     """'5', '5e', 'beşe', 'dörde', 'üçü' -> saat tamsayısı (0..24); değilse None."""
     s = _sayi_kok(k)
     if s is None:
-        s = SAAT_SOZ.get(_kok(k, set(SAAT_SOZ)) or "")
+        s = SAAT_SOZ.get(_kok(k, SAAT_SOZ) or "")
     return s if (s is not None and 0 <= s <= 24) else None
 
 
 def zaman_kelimelerden(kel):
     """zaman_bul() ile aynı, ama hazır kelime listesi alır (yan cümle düzeyinde kullanmak için)."""
+    return dict(_zaman_kelimelerden_onbellekli(tuple(kel)))
+
+
+@lru_cache(maxsize=4096)
+def _zaman_kelimelerden_onbellekli(kel):
     z = {"gun": None, "dilim": None, "saat": None}
     parcalar = []
     atla_gun_idx = set()

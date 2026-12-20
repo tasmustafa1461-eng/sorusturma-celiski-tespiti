@@ -846,6 +846,27 @@ window.addEventListener('beforeunload', (e) => {
   const notVar = Object.values(vakaNotlar || {}).some(n => n && (n.durum || (n.not || '').trim()));
   if (notVar) { e.preventDefault(); e.returnValue = ''; }
 });
+
+(async function yerelKatmanDurumuYukle() {
+  try {
+    const r = await fetch('/api/saglik');
+    if (!r.ok) return;
+    const s = await r.json();
+    const ayarla = (id, mevcut, notMetni) => {
+      const cb = document.getElementById(id);
+      if (!cb || mevcut) return;
+      cb.checked = false;
+      cb.disabled = true;
+      const lbl = cb.closest('label');
+      if (lbl) {
+        lbl.style.opacity = '0.55';
+        lbl.title = notMetni;
+      }
+    };
+    ayarla('chkBerturk', !!s.berturk_mevcut, 'Yerel BERTurk modeli/torch kurulu değil (kurulum: BERTurk.cmd veya python berturk_kur.py)');
+    ayarla('chkBilge', !!s.bilge_mevcut, 'Yerel BİLGE Embedding 1B modeli/torch kurulu değil');
+  } catch (_) {}
+})();
 </script>
 </body>
 </html>

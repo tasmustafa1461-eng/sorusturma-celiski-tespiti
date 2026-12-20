@@ -280,6 +280,28 @@ _BIRLIKTE_ORTAM = re.compile(
     r"|\bbizde\s+kal(?:ıp|dı)\s+(?:.{0,25})?(?:ettik|oturduk|kaldık|çalıştık)\b"
 )
 
+# 16. Aynı anda mekândan ayrılma <-> hâlâ o mekânda olma / dışarı adım atmama
+_MEKAN_AYRILMA = re.compile(
+    r"\b(ev|iş|ofis|okul|hastane|dükkan|mağaza)(?:den|dan|ten|tan)\s+(?:çıktım|ayrıldım)\b"
+)
+_MEKAN_HALA_ICERIDE = re.compile(
+    r"\b(?:hâlâ|hala)\s+(ev|iş|ofis|okul|hastane|dükkan|mağaza)(?:de|da|te|ta)yd(?:im|ım)\b"
+    r"|\b(?:kapının\s+önüne\s+(?:bile\s+)?)?(?:dışarı(?:ya)?\s+)?adım(?:ımı)?\s+(?:bile\s+)?atma(?:dım|mıştım)\b"
+)
+_SAAT_SOZCUK_RE = re.compile(
+    r"\b(bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|onbir|oniki|\d{1,2}(?:[:.]\d{2})?)"
+    r"(?:['’]?(?:de|da|te|ta|den|dan|ten|tan))?\b"
+)
+
+
+def _saat_sozcukleri_cakisir_mi(ca, cb):
+    """Her iki cümlede de saat belirten sayı/sözcük varsa ve kesişmiyorsa False döndürür."""
+    sa = {m.group(1) for m in _SAAT_SOZCUK_RE.finditer(ca)}
+    sb = {m.group(1) for m in _SAAT_SOZCUK_RE.finditer(cb)}
+    if sa and sb and sa.isdisjoint(sb):
+        return False
+    return True
+
 # 9. Sözleşme/belge imza çelişkisi: imzalamadım <-> benim imzam var
 _BELGE_DESEN = (
     r"(sözleşme|belge|senet|sened|evrak|tutanak|tutanağ|form|fatura|makbuz|dilekçe|"
@@ -417,6 +439,8 @@ def _satir_ozet_cikar(s, iddia_cikarilmaz_fn=None):
     ucret_zor = bool(_UCRET_ZORUNLU.search(c))
     yalniz = bool(_YALNIZ_BEYAN.search(c))
     birlikte = bool(_BIRLIKTE_ORTAM.search(c))
+    mekan_ayril = _MEKAN_AYRILMA.search(c)
+    mekan_hala = _MEKAN_HALA_ICERIDE.search(c)
 
     herhangi = any((
         erken, sonuna, ben_surucu, ben_surucu_inkar, baskasi_surucu,
@@ -424,7 +448,7 @@ def _satir_ozet_cikar(s, iddia_cikarilmaz_fn=None):
         para_guv, baska_hesap, mesaj_ink, mesaj_gon, odeme_nakit, odeme_banka,
         imza_ink, imza_var, uyelik_ink, uyelik_var, fin_ink, fin_var,
         dil_ink, dil_kul, enst_ink, enst_kul, ucretsiz, ucret_zor,
-        yalniz, birlikte, isteme_inkar, isteme_talep,
+        yalniz, birlikte, mekan_ayril, mekan_hala, isteme_inkar, isteme_talep,
     ))
     if not herhangi:
         return None
@@ -447,6 +471,7 @@ def _satir_ozet_cikar(s, iddia_cikarilmaz_fn=None):
         "enst_ink": enst_ink, "enst_kul": enst_kul,
         "ucretsiz": ucretsiz, "ucret_zor": ucret_zor,
         "yalniz": yalniz, "birlikte": birlikte,
+        "mekan_ayril": mekan_ayril, "mekan_hala": mekan_hala,
         "isteme_inkar": isteme_inkar, "isteme_talep": isteme_talep,
     }
 
@@ -620,6 +645,19 @@ def ek_celiskileri_bul(konusma, iddia_cikarilmaz_fn=None):
                     ekle(k_anahtar, sa, sb, "refakat", "yüksek",
                          "tamamen yalnız olduğu beyanı ile aynı zamanda başkalarıyla birlikte bulunduğu beyanı çelişiyor")
                     continue
+
+                # 16. Aynı anda mekândan ayrılma <-> hâlâ o mekânda olma / dışarı adım atmama
+                ma_y1, mh_y1 = oa["mekan_ayril"], ob["mekan_hala"]
+                ma_y2, mh_y2 = ob["mekan_ayril"], oa["mekan_hala"]
+                if (ma_y1 and mh_y1) or (ma_y2 and mh_y2):
+                    m_ay, m_ha = (ma_y1, mh_y1) if (ma_y1 and mh_y1) else (ma_y2, mh_y2)
+                    yer_ay = m_ay.group(1)
+                    yer_ha = m_ha.group(1)
+                    mekan_uyumlu = (yer_ay == yer_ha) if yer_ha else (yer_ay == "ev")
+                    if mekan_uyumlu and ((za is not None and zb is not None) or (za is None and zb is None)) and _saat_sozcukleri_cakisir_mi(oa["c"], ob["c"]):
+                        ekle(k_anahtar, sa, sb, "yer", "yüksek",
+                             f'aynı zaman diliminde "{yer_ay}" mekânından çıktığı beyanı ile hâlâ içeride olduğu/dışarı adım atmadığı beyanı çelişiyor')
+                        continue
 
             # 6. Bilgi/şifre/kod istememe beyanı <-> soru/istek biçiminde doğrudan isteme
             ortak_isteme = (oa["isteme_inkar"] & ob["isteme_talep"]) | (ob["isteme_inkar"] & oa["isteme_talep"])

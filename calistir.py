@@ -99,9 +99,21 @@ def main(argv=None):
     from on_isleme import kaynak_klasoru
     klasor = kaynak_klasoru()
     yollar = argv if argv else [os.path.join(klasor, "ornek_ifade.txt")]
+    desteklenen = (".txt", ".docx", ".udf", ".pdf")
     for yol in yollar:
         if not os.path.isfile(yol):
             sys.exit(f"Hata: '{yol}' bulunamadı.")
+        alt = yol.lower()
+        if alt.endswith(".doc"):
+            sys.exit(
+                f"Hata: '{os.path.basename(yol)}' eski Word (.doc) biçiminde; "
+                "Word'de 'Farklı Kaydet' > .docx seçip yeniden deneyin."
+            )
+        if not alt.endswith(desteklenen):
+            sys.exit(
+                f"Hata: '{os.path.basename(yol)}' desteklenmeyen dosya türü. "
+                "Desteklenenler: .txt, .docx, .udf, .pdf"
+            )
 
     try:
         sonuc = dosyalari_analiz_et(

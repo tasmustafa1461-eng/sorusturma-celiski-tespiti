@@ -22,15 +22,21 @@ py -3 calistir.py dosyam.txt --maskesiz                         # kişisel veri 
 py -3 calistir.py dosyam.txt --ai-yerel                         # çevrimdışı yerel LLM (Ollama / localhost — ağa çıkmaz)
 py -3 calistir.py dosyam.txt --ai-nli                           # çevrimdışı NLI cross-encoder (mDeBERTa-v3 — opsiyonel torch/transformers)
 py -3 calistir.py dosyam.txt --ai-nli-capraz                    # NLI'da kontrollü çapraz konuşmacı (Delil/Tanık ↔ Şüpheli) taraması
+py -3 calistir.py dosyam.txt --berturk                          # çevrimdışı BERTurk risk karşılaştırması (kurulum: BERTurk.cmd)
+py -3 calistir.py dosyam.txt --bilge                            # çevrimdışı BİLGE Embedding 1B konu benzerliği
 py -3 cizelge.py dosyam.txt                                     # konuşmacı zaman çizelgesi (inceleme yardımı)
 py -3 maskeleme.py girdi.txt cikti.txt                          # yalnız maskeleme
 py -3 degerlendir.py                                            # etiketli veri setlerinde kural + risk ölçümü
 py -3 degerlendir.py veri/celiski_test_v8.csv --ai-nli          # kural + çevrimdışı NLI hibrit ölçümü
-py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve entegrasyon testleri (401 test)
+py -3 -m unittest discover -p "testler*.py"                     # tüm birim ve entegrasyon testleri
 paketle_exe.bat                                                  # tek dosya taşınabilir Windows .exe üretimi (PyInstaller)
 ```
 
 ## v2.1 Yenilikleri
+
+- **Çevrimdışı BERTurk, BİLGE & Ödeme Bağlamı (`berturk.py`, `yerel_nlp.py`, `odeme.py`, `BERTurk.cmd`):**
+  - Opsiyonel `torch`/`transformers` kurulu ortamlarda `--berturk` (en yakın riskli/masum referans karşılaştırması) ve `--bilge` (konu benzerliği) tamamen çevrimdışı çalışır; kurulu olmayan ortamlarda web arayüzü ilgili seçenekleri otomatik olarak pasif gösterir.
+  - `odeme.py` ile ödeme tutarlarında alıcı/amaç/taksit/toplam bağlamı ayrıştırılır; kart kullanımı ön koşulu ve aynı zaman diliminde mekândan ayrılma ↔ içeride kalma kuralları eklendi.
 
 - **UYAP `SORULDU / CEVABEN` Format Desteği, Modüler Çekirdek & Taşınabilir `.exe` (`on_isleme.py`, `capraz_analiz.py`, `sorusturma_celiski.spec`, `paketle_exe.bat`):**
   - Resmî UYAP ifade tutanaklarındaki `ŞÜPHELİ/TANIK İFADE TUTANAĞI`, `İfade Tarihi:`, `Adı Soyadı:`, `Sıfatı:`, `SORULDU:` ve `CEVABEN:` blokları otomatik ayrıştırılır; cevaplar doğrudan ilgili ifade sahibine bağlanır.
