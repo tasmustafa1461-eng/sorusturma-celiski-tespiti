@@ -169,6 +169,16 @@ class TestYeniKullaniciRegresyon(unittest.TestCase):
         )
         self.assertTrue(s_evli["kendi_ici"])
 
+    def test_varlik_ozeti_meydan_ve_ikamet_mekanlari(self):
+        metin = (
+            "PTS Kaydı: Dün saat 22:18'de 34 ABC 123 plakalı araç meydan çıkışından geçti.\n"
+            "Şüpheli: Dün 20:00 ile 23:00 arası ikametimdeydim, ikametimden çıkmadım."
+        )
+        s = analiz_et(metin, maskele_acik=False)
+        kaynaklar = {k["konusmaci"]: k["mekanlar"] for k in s["varlik_ozeti"]["kaynaklar"]}
+        self.assertIn("meydan", kaynaklar["PTS Kaydı"])
+        self.assertIn("ev", kaynaklar["Şüpheli"])
+
 
 if __name__ == "__main__":
     unittest.main()

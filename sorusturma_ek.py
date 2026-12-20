@@ -975,13 +975,28 @@ def varlik_iliski_ozeti(konusma):
             for ad in konusmaci_adlari(kon):
                 kutu["kisiler"].add(ad.capitalize())
 
-        # Mekânlar
+        # Mekânlar (yalın ad, gövde veya "-deydim/-daydım" ek-fiilli konum)
         norm = _tutanak_norm(cumle)
         for k, _ in kelimeler_ekli(norm):
-            g = govde(k)
-            if g in BILINEN_MEKANLAR:
-                kutu["mekanlar"].add(g)
-                ortak_harita.setdefault(("Mekân", g), set()).add(kon)
+            kk = kucult(k)
+            mekan = None
+            if kk in BILINEN_MEKANLAR:
+                mekan = kk
+            else:
+                g = govde(kk)
+                if g in BILINEN_MEKANLAR:
+                    mekan = g
+                else:
+                    kok_ekfiil = re.sub(
+                        r"(?:da|de|ta|te)y(?:d[ıiuü]m|d[ıiuü]n|d[ıiuü]k|d[ıiuü]|m[ıiuü]ş\w*)$",
+                        "",
+                        kk,
+                    )
+                    if kok_ekfiil != kk and kok_ekfiil in BILINEN_MEKANLAR:
+                        mekan = kok_ekfiil
+            if mekan:
+                kutu["mekanlar"].add(mekan)
+                ortak_harita.setdefault(("Mekân", mekan), set()).add(kon)
 
         # Plakalar
         for pm in _PLAKA_RE.findall(cumle):

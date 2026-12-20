@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Soruşturma Çelişki Tespiti — v__SURUM__ Çalışma Tezgâhı</title>
+<title>Soruşturma Çelişki ve Delil Analizi — v__SURUM__ Çalışma Tezgâhı</title>
 <style>
   :root { --bg: #f1f5f9; --kart: #ffffff; --metin: #0f172a; --soluk: #475569; --sinir: #cbd5e1; --vurgu: #1d4ed8; }
   * { box-sizing: border-box; }
@@ -651,7 +651,12 @@ function renderSonuc(s) {
 
 document.getElementById('btnAnaliz').onclick = async () => {
   const metin = document.getElementById('metin').value;
-  if (!metin.trim()) { hataGoster('Lütfen analiz edilecek ifade veya tutanak metnini girin.'); return; }
+  if (!metin.trim()) {
+    document.getElementById('sonucAlani').classList.add('gizli');
+    sonSonuc = null;
+    hataGoster('Lütfen analiz edilecek ifade veya tutanak metnini girin.');
+    return;
+  }
   hataGoster('');
   const btn = document.getElementById('btnAnaliz');
   btn.disabled = true; btn.textContent = 'Analiz ediliyor...';
