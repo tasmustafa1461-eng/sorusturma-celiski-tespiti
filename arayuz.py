@@ -52,7 +52,12 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
         return  # terminalde gereksiz istek gürültüsü yapma
 
     def _json_oku(self):
-        uzunluk = int(self.headers.get("Content-Length", "0"))
+        try:
+            uzunluk = int(self.headers.get("Content-Length", "0"))
+        except ValueError as e:
+            raise ValueError("Geçersiz Content-Length başlığı (tam sayı olmalıdır).") from e
+        if uzunluk < 0:
+            raise ValueError("Geçersiz Content-Length başlığı (negatif olamaz).")
         if uzunluk > _AZAMI_ISTEK_BAYT:
             raise ValueError(
                 f"İstek çok büyük ({uzunluk // (1024 * 1024)} MB). En fazla {_AZAMI_ISTEK_BAYT // (1024 * 1024)} MB yüklenebilir."
@@ -135,6 +140,8 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
         try:
             istek = self._json_oku()
             notlar = istek.get("notlar") or {}
+            if not isinstance(notlar, dict):
+                raise ValueError("'notlar' alanı bir JSON nesnesi ({...}) olmalıdır.")
             ai_nli = bool(istek.get("ai_nli", False)) or (
                 bool(istek.get("ai", False))
                 and str(istek.get("ai_saglayici") or "").strip().lower() == "nli"
@@ -143,12 +150,18 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
             nli_min_yon_ham = istek.get("nli_min_yon")
             nli_esik = None
             if nli_esik_ham is not None and nli_esik_ham != "":
-                nli_esik = float(nli_esik_ham)
+                try:
+                    nli_esik = float(nli_esik_ham)
+                except (TypeError, ValueError) as e:
+                    raise ValueError(f"nli_esik sayısal (ör. 0.70) olmalıdır (verilen: {nli_esik_ham}).") from e
                 if not (0.0 <= nli_esik <= 1.0):
                     raise ValueError(f"nli_esik 0.0 ile 1.0 arasında olmalıdır (verilen: {nli_esik}).")
             nli_min_yon = None
             if nli_min_yon_ham is not None and nli_min_yon_ham != "":
-                nli_min_yon = float(nli_min_yon_ham)
+                try:
+                    nli_min_yon = float(nli_min_yon_ham)
+                except (TypeError, ValueError) as e:
+                    raise ValueError(f"nli_min_yon sayısal (ör. 0.40) olmalıdır (verilen: {nli_min_yon_ham}).") from e
                 if not (0.0 <= nli_min_yon <= 1.0):
                     raise ValueError(f"nli_min_yon 0.0 ile 1.0 arasında olmalıdır (verilen: {nli_min_yon}).")
             sonuc = analiz_et(
@@ -207,8 +220,14 @@ def main(argv=None):
     tarayici_ac = "--no-browser" not in argv
     if "--port" in argv:
         idx = argv.index("--port")
-        if idx + 1 < len(argv):
+        if idx + 1 >= len(argv):
+            sys.exit("Hata: --port seçeneği bir port numarası gerektirir (ör. --port 8765).")
+        try:
             port = int(argv[idx + 1])
+        except ValueError:
+            sys.exit(f"Hata: Geçersiz port numarası: '{argv[idx + 1]}'.")
+        if not (1 <= port <= 65535):
+            sys.exit(f"Hata: Port numarası 1 ile 65535 arasında olmalıdır (verilen: {port}).")
 
     sunucu, secilen_port = sunucu_olustur(port=port)
     url = f"http://127.0.0.1:{secilen_port}"

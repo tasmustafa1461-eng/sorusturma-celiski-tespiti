@@ -304,6 +304,11 @@ _OZEL_AD_ATLA = {
     "peki", "yüz", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on",
     "düşününce", "mesela", "örneğin", "koyu", "açık", "siyah", "beyaz", "kırmızı", "mavi",
     "yeşil", "sarı", "gümüş", "gri", "bana", "sana", "yalnızdım", "sergi", "akşamüstü",
+    # Selamlaşma, iyelik/kişi zamirleri ve günlük cümle başı sözcükleri
+    "merhaba", "selam", "günaydın", "tünaydın", "tamam", "olur", "olmaz", "lütfen",
+    "özür", "teşekkürler", "sağol", "benim", "senin", "bizim", "sizin",
+    "arabam", "evim", "işyerim", "telefonum", "bekarım", "evliyim",
+    "kardeşim", "eşim", "babam", "annem", "arkadaşım", "komşum",
 }
 
 _BILINEN_KURUM_MARKA = {
@@ -952,9 +957,23 @@ def varlik_iliski_ozeti(konusma):
             "kisiler": set(),
         })
 
-        # Konuşmacı etiketindeki kişi adları
-        for ad in konusmaci_adlari(kon):
-            kutu["kisiler"].add(ad.capitalize())
+        # Konuşmacı etiketindeki kişi adları (ör. "Şüpheli (Ahmet Yılmaz)" -> "Ahmet Yılmaz")
+        m_parantez = re.search(r"\(([^()]+)\)", kon)
+        adlar_eklendi = False
+        if m_parantez:
+            ic_kelimeler = m_parantez.group(1).strip().split()
+            gecerli_kume = set(konusmaci_adlari(m_parantez.group(0)))
+            sirali_adlar = [
+                w.capitalize()
+                for w in ic_kelimeler
+                if re.fullmatch(r"[A-Za-zÇĞİÖŞÜçğıöşü]+", w) and kucult(w) in gecerli_kume
+            ]
+            if len(sirali_adlar) >= 2:
+                kutu["kisiler"].add(" ".join(sirali_adlar))
+                adlar_eklendi = True
+        if not adlar_eklendi:
+            for ad in konusmaci_adlari(kon):
+                kutu["kisiler"].add(ad.capitalize())
 
         # Mekânlar
         norm = _tutanak_norm(cumle)

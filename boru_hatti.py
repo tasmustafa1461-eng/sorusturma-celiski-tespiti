@@ -289,6 +289,21 @@ def metni_ayristir(metin, kaynak_dosya=None):
     return konusma, atlanan
 
 
+def _yorum_satirlarini_maskesiz_yap(metin):
+    """'#' ile başlayan yorum satırlarını (Tarih başlıkları hariç) boş satırla değiştirir;
+    böylece yorumlarda geçen örnek plaka/adres/TCKN değerleri maske sayacına karışmaz ve
+    orijinal satır numaraları korunur."""
+    satirlar = []
+    for satir in (metin or "").splitlines(keepends=True):
+        temiz = satir.lstrip()
+        if temiz.startswith("#") and not temiz.lower().startswith(("# tarih:", "#tarih:")):
+            son = "\r\n" if satir.endswith("\r\n") else ("\n" if satir.endswith("\n") else "")
+            satirlar.append(son)
+        else:
+            satirlar.append(satir)
+    return "".join(satirlar)
+
+
 def analiz_et(
     metin,
     maskele_acik=True,
@@ -319,7 +334,7 @@ def analiz_et(
     islenen = ham_metin
     temiz_adlar = kisi_adlari_coz(kisi_adlari)
     if maskele_acik:
-        islenen, sayac = maskele(islenen, kisi_adlari=temiz_adlar)
+        islenen, sayac = maskele(_yorum_satirlarini_maskesiz_yap(islenen), kisi_adlari=temiz_adlar)
 
     konusma, atlanan, ayristirma_uyarilari = metni_ayristir_uyarili(islenen)
 
@@ -380,12 +395,14 @@ def dosyalari_analiz_et(
         if uyari:
             uyarilar.append(uyari)
         if maskele_acik:
-            metin, sayac = maskele(metin, kisi_adlari=temiz_adlar)
+            metin, sayac = maskele(_yorum_satirlarini_maskesiz_yap(metin), kisi_adlari=temiz_adlar)
         konusma, atlanan, ayristirma_uyarilari = metni_ayristir_uyarili(metin)
         uyarilar.extend(ayristirma_uyarilari)
     else:
         maske_harita = {}
-        maske_fn = (lambda m: maskele(m, kisi_adlari=temiz_adlar, harita=maske_harita)) if maskele_acik else None
+        maske_fn = (
+            lambda m: maskele(_yorum_satirlarini_maskesiz_yap(m), kisi_adlari=temiz_adlar, harita=maske_harita)
+        ) if maskele_acik else None
         konusma, uyarilar, sayac = coklu_dosya_oku(yollar, maskele_fn=maske_fn)
 
     return konusma_analiz_et(

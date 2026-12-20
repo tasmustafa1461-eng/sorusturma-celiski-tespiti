@@ -97,6 +97,56 @@ class TestYeniKullaniciRegresyon(unittest.TestCase):
         s = analiz_et(metin, maskele_acik=False)
         self.assertEqual(s["kendi_ici"], [], "'az kalsın' gerçekleşmemiş eylemdir; çelişki sayılmamalı")
 
+    def test_yorum_satiri_maske_sayacina_dahil_edilmez(self):
+        metin = (
+            "# Bu bir yorum satırıdır: 34 XYZ 999 ve TC 10000000146\n"
+            "# Tarih: 2026-12-20\n"
+            "Şüpheli: Dün saat 10:00'da evdeydim."
+        )
+        s = analiz_et(metin, maskele_acik=True)
+        self.assertEqual(s["maske_sayac"], {}, "Yorum satırlarındaki örnek veriler maske sayacına girmemeli")
+        self.assertEqual(s["cumleler"][0]["ifade_tarihi"], "2026-12-20")
+
+    def test_varlik_ozeti_gunluk_kelime_kisi_sanilmaz(self):
+        metin = (
+            "Tanık: Merhaba, saat 21:00'de Ahmet Yılmaz'ı ve Selim'i parkta gördüm.\n"
+            "Şüpheli (Ahmet Yılmaz): Benim arabam bozuktu. Arabam evin önündeydi. Bekarım, saat 21:00'de evdeydim."
+        )
+        s = analiz_et(metin, maskele_acik=False)
+        kaynaklar = {k["konusmaci"]: k["kisiler"] for k in s["varlik_ozeti"]["kaynaklar"]}
+        for yasak in ("Merhaba", "Benim", "Arabam", "Bekarım"):
+            self.assertNotIn(yasak, kaynaklar["Şüpheli (Ahmet Yılmaz)"])
+            self.assertNotIn(yasak, kaynaklar["Tanık"])
+        self.assertIn("Selim", kaynaklar["Tanık"])
+        self.assertIn("Ahmet Yılmaz", kaynaklar["Tanık"])
+        self.assertIn("Ahmet Yılmaz", kaynaklar["Şüpheli (Ahmet Yılmaz)"])
+
+    def test_saat_araligi_icinde_yakin_saat_degil(self):
+        metin = (
+            "Kamera Kaydı: 20.12.2026 saat 22.15'te şahıs markette görüldü.\n"
+            "Şüpheli: 20.12.2026 saat 22.00 ile 23.00 arası evdeydim."
+        )
+        s = analiz_et(metin, maskele_acik=False)
+        self.assertTrue(s["delil_ifade"])
+        self.assertIn("saat aralığı içinde", s["delil_ifade"][0]["gerekce"])
+        self.assertNotIn("yakın saatte", s["delil_ifade"][0]["gerekce"])
+
+    def test_arayuz_port_hatasi_turkce_mesaj(self):
+        proje = Path(__file__).parent
+        r = subprocess.run(
+            [sys.executable, str(proje / "arayuz.py"), "--port", "abc", "--no-browser"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("geçersiz port numarası", (r.stdout + r.stderr).lower())
+
+        r2 = subprocess.run(
+            [sys.executable, str(proje / "arayuz.py"), "--port"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        self.assertNotEqual(r2.returncode, 0)
+        self.assertIn("port numarası gerektirir", (r2.stdout + r2.stderr).lower())
+
 
 if __name__ == "__main__":
     unittest.main()

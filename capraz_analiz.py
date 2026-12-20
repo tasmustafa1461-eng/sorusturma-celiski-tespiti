@@ -287,11 +287,6 @@ def _zaman_cakismasi_var_mi(a, b, saat_tolerans_dk=0):
     if za is not None and zb is not None:
         if zaman_esit(za, zb):
             return True, "aynı zaman diliminde"
-        if saat_tolerans_dk > 0 and za[2] is not None and zb[2] is not None:
-            gun_uygun = (za[0] is None or zb[0] is None or gun_esit(za[0], zb[0]))
-            if gun_uygun and abs(za[2] - zb[2]) <= tol + 1e-6:
-                fark_dk = round(abs(za[2] - zb[2]) * 60)
-                return True, f"yakın saatte (~{fark_dk} dk fark)"
     if a.get("aralik") and zb and zb[2] is not None:
         if (saat_aralikta_mi(zb[2], a["aralik"], tol=0.0)
                 and aralik_gun_uyumlu(za[0] if za else None, a["aralik"], zb[0], zb[2], tol=0.0)):
@@ -300,6 +295,12 @@ def _zaman_cakismasi_var_mi(a, b, saat_tolerans_dk=0):
         if (saat_aralikta_mi(za[2], b["aralik"], tol=0.0)
                 and aralik_gun_uyumlu(zb[0] if zb else None, b["aralik"], za[0], za[2], tol=0.0)):
             return True, "saat aralığı içinde"
+    if za is not None and zb is not None:
+        if saat_tolerans_dk > 0 and za[2] is not None and zb[2] is not None:
+            gun_uygun = (za[0] is None or zb[0] is None or gun_esit(za[0], zb[0]))
+            if gun_uygun and abs(za[2] - zb[2]) <= tol + 1e-6:
+                fark_dk = round(abs(za[2] - zb[2]) * 60)
+                return True, f"yakın saatte (~{fark_dk} dk fark)"
     if (a.get("butun") or b.get("butun")) and not (a.get("cozulemeyen_gun") or b.get("cozulemeyen_gun")) and (
         c.zaman_iliskisi(zb, za, saat_tolerans_dk=saat_tolerans_dk) is not None if a.get("butun")
         else c.zaman_iliskisi(za, zb, saat_tolerans_dk=saat_tolerans_dk) is not None
