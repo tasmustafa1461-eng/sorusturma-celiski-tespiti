@@ -128,8 +128,17 @@ def _olumsuz_soy(kalan, simdiki):
     return kalan, True
 
 
+from functools import lru_cache
+
+
 def cozumle(token):
     """'sulamadım' -> {'anahtar': 'sul', 'olumlu': False, 'zaman': 'geçmiş', 'kisi': '1t'}; değilse None."""
+    sonuc = _cozumle_onbellekli(token)
+    return dict(sonuc) if sonuc is not None else None
+
+
+@lru_cache(maxsize=8192)
+def _cozumle_onbellekli(token):
     if token in ADLAR:
         return None
     # Bildirme eki (-dır/-dir/-tır/-tir vb.): "görmüştür", "gitmemiştir", "görmüşlerdir"

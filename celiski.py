@@ -419,6 +419,7 @@ TAHMIN = {"sanırım", "sanıyorum", "sanırsam", "belki", "galiba", "herhalde",
 _TAHMIN_IFADELERI = (
     "hatırladığım kadarıyla", "yanlış hatırlamıyorsam", "aklımda kaldığı kadarıyla",
     "emin değilim", "tam hatırlamıyorum", "net hatırlamıyorum", "tahmin ediyorum",
+    "az kalsın", "az daha", "ramak kala",
 )
 SORU_EKI = re.compile(r"^m[ıiuü](?:sın|sin|sun|sün|yım|yim|yum|yüm|yız|yiz|yuz|yüz|sınız|siniz|"
                       r"sunuz|sünüz|y?d[ıiuü][mnk]?|y?d[ıiuü]nız|y?d[ıiuü]niz)?$")
@@ -473,8 +474,17 @@ def eylem_ayrintili(token):
     return _eylem_kok_listesi(token)
 
 
+from functools import lru_cache
+
+
 def _eylem_kok_listesi(token):
     """v0.1.3'e kadarki yöntem: yalnız KOKLER sözlüğündeki kökler."""
+    sonuc = _eylem_kok_listesi_onbellekli(token)
+    return dict(sonuc) if sonuc is not None else None
+
+
+@lru_cache(maxsize=8192)
+def _eylem_kok_listesi_onbellekli(token):
     for kok in SIRALI_KOKLER:
         if not token.startswith(kok):
             continue
@@ -508,6 +518,7 @@ def eylem_coz(token):
     return (e["kok"], e["olumlu"]) if e else None
 
 
+@lru_cache(maxsize=8192)
 def govde(t):
     """Basit hâl ekini soyar (kafede -> kafe). Her iki tarafa aynı uygulandığı için eşleşme tutarlı kalır."""
     degisti = True
@@ -1345,6 +1356,7 @@ def duyum_ifadesi_mi(cumle):
     return any(k in c for k in _DUYUM_KALIPLARI)
 
 
+@lru_cache(maxsize=4096)
 def _tutanak_norm(cumle):
     """Resmî tutanak ifadelerini motorun anladığı eşdeğer günlük biçime normalleştirir."""
     s = cumle
@@ -1370,8 +1382,17 @@ def _kosul_yan_cumle_mi(kel):
 def iddialari_cikar(cumle, ifade_tarihi=None):
     """Cümleden iddiaları çıkarır. Her iddia: tur, anahtar, olumlu, baglam, zaman, kip, kisi, yan.
     ifade_tarihi ('YYYY-AA-GG') verilirse 'dün/bugün' gibi göreli günler mutlak takvim gününe sabitlenir."""
+    sonuc = _iddialari_cikar_onbellekli(cumle, ifade_tarihi)
+    return [
+        {**d, "baglam": set(d["baglam"])} if isinstance(d.get("baglam"), set) else dict(d)
+        for d in sonuc
+    ]
+
+
+@lru_cache(maxsize=2048)
+def _iddialari_cikar_onbellekli(cumle, ifade_tarihi=None):
     if iddia_cikarilmaz(cumle):
-        return []
+        return ()
     cumle = _tutanak_norm(cumle)
     iddialar, onceki_zaman = [], None
     cumle_kucuk = kucult(cumle)

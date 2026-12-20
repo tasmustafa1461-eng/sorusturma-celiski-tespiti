@@ -101,6 +101,11 @@ def _metin_desen(kalip):
 
 def _metin_bul(metin, kalip):
     """Kelime sınırı gözeterek Türkçe ekli ve ünsüz yumuşamalı eşleşme döndürür ('kayak' -> 'kayak' veya 'kayağa')."""
+    if not kalip:
+        return None
+    on_ek = kalip[:-1] if (len(kalip) >= 3 and kalip[-1] in _YUMUSAMA) else kalip
+    if on_ek not in metin:
+        return None
     return _metin_desen(kalip).search(metin)
 
 

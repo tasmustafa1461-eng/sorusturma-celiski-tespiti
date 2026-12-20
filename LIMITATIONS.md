@@ -66,8 +66,15 @@ Bu araç bir **soruşturma inceleme yardımcısıdır**. Ne yapamadığını bil
   Yazıyla söylenen numaralar ("sıfır beş yüz elli beş…") ve serbest biçimli lakaplar otomatik
   maskelenmez.
 - **Risk modülü (`risk.py`):** Bağlamı sınırlı görür; genel dolandırıcılık/baskı kalıplarına dayanır
-  ve soruşturma çelişki motorunun ikincil bir çıktısıdır. Kurgusal v1–v4 setlerinde yüksek kesinlik
+  ve soruşturma çelişki motorunun ikincil bir çıktısıdır. Kurgusal v1–v6 setlerinde yüksek kesinlik
   gösterse de gerçek arama dökümlerindeki yeni veya dolaylı ifadeleri kaçırabilir.
+- **Opsiyonel çevrimdışı BERTurk ve BİLGE katmanları (`--berturk`, `--bilge`):**
+  * Yalnızca karşılaştırma ve konu benzerliği yardımı sunar; benzerlik farkı bir olasılık, risk
+    kararı veya delil değildir.
+  * İlk model indirmesi için hazırlık ortamında internet gerekir (`BERTurk.cmd` / `berturk_kur.py`);
+    kapalı ağ dağıtımında indirilen önbellek klasörlerinin taşınması gerekir (bkz. `KURUMSAL_DAGITIM.md`).
+- **Ödeme tutarı bağlamı (`odeme.py`):** Belirsiz/yaklaşık tutarlar (`yaklaşık 5000 TL`, `5-6 bin TL`)
+  veya farklı amaç/alıcı/taksit bağlamları yanlış alarmı önlemek için bilinçli olarak elenir.
 
 ## Ölçümün sınırları
 

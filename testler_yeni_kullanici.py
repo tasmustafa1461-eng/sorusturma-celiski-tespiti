@@ -89,6 +89,14 @@ class TestYeniKullaniciRegresyon(unittest.TestCase):
         with mock.patch.object(berturk, "_berturk_snapshot_mevcut_mu", return_value=False):
             self.assertFalse(berturk.berturk_mevcut_mu())
 
+    def test_az_kalsin_gerceklesmemis_eylem_yanlis_alarm_yok(self):
+        metin = (
+            "Tanık: Bu sabah otobüsü kaçırmadım.\n"
+            "Tanık: Bu sabah otobüsü az kalsın kaçırıyordum."
+        )
+        s = analiz_et(metin, maskele_acik=False)
+        self.assertEqual(s["kendi_ici"], [], "'az kalsın' gerçekleşmemiş eylemdir; çelişki sayılmamalı")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -39,7 +39,9 @@ if errorlevel 1 (
 )
 
 echo.
-echo Basarili! Tasinabilir uygulama hazir:
+%PY_CMD% -c "import hashlib, pathlib; p=pathlib.Path('dist/SorusturmaCeliskiTespiti.exe'); h=hashlib.sha256(p.read_bytes()).hexdigest(); pathlib.Path('dist/SorusturmaCeliskiTespiti.exe.sha256').write_text(f'{h}  {p.name}\n', encoding='utf-8'); print(f'SHA-256: {h}')"
+echo Basarili! Tasinabilir uygulama ve SHA-256 ozeti hazir:
 echo   dist\SorusturmaCeliskiTespiti.exe
+echo   dist\SorusturmaCeliskiTespiti.exe.sha256
 echo Python kurulu olmayan Windows bilgisayarlarda dogrudan calisir.
 pause

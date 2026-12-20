@@ -717,10 +717,18 @@ def kelimelere_ayir(cumle):
     return [t.split("'")[0].split("’")[0] for t in TOKEN.findall(kucult(cumle))]
 
 
-def kelimeler_ekli(cumle):
-    """Kesme işaretinden sonraki eki de verir: "Ali'nin" -> ('ali', 'nin'), "gördüm" -> ('gördüm', '')."""
+from functools import lru_cache
+
+
+@lru_cache(maxsize=4096)
+def _kelimeler_ekli_onbellekli(cumle):
     sonuc = []
     for t in TOKEN.findall(kucult(cumle)):
         parca = re.split(r"['’]", t, maxsplit=1)
         sonuc.append((parca[0], parca[1] if len(parca) > 1 else ""))
-    return sonuc
+    return tuple(sonuc)
+
+
+def kelimeler_ekli(cumle):
+    """Kesme işaretinden sonraki eki de verir: "Ali'nin" -> ('ali', 'nin'), "gördüm" -> ('gördüm', '')."""
+    return list(_kelimeler_ekli_onbellekli(cumle))
