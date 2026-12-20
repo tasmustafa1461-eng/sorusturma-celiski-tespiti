@@ -147,6 +147,28 @@ class TestYeniKullaniciRegresyon(unittest.TestCase):
         self.assertNotEqual(r2.returncode, 0)
         self.assertIn("port numarası gerektirir", (r2.stdout + r2.stderr).lower())
 
+    def test_bilgi_tabani_telefon_kardes_evli_kurallari(self):
+        s_tel = analiz_et(
+            "Şüpheli: Telefonum hiç yok, yıllardır kullanmıyorum.\n"
+            "Şüpheli: Dün akşam Ahmet'e WhatsApp'tan mesaj attım.",
+            maskele_acik=False,
+        )
+        self.assertTrue(s_tel["kendi_ici"])
+
+        s_kar = analiz_et(
+            "Şüpheli: Benim kardeşim yok, tek çocuğum.\n"
+            "Şüpheli: Dün akşam kardeşimle birlikte sinemaya gittik.",
+            maskele_acik=False,
+        )
+        self.assertTrue(s_kar["kendi_ici"])
+
+        s_evli = analiz_et(
+            "Şüpheli: Bekarım, hiç evlenmedim.\n"
+            "Şüpheli: Dün eşimle birlikte alışverişe çıktık.",
+            maskele_acik=False,
+        )
+        self.assertTrue(s_evli["kendi_ici"])
+
 
 if __name__ == "__main__":
     unittest.main()

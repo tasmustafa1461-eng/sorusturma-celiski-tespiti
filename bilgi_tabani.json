@@ -42,7 +42,7 @@
       "gerekce": "su kesintisi beyanı"
     },
     {
-      "ifade": ["telefonum kapalı", "telefon kapalı", "telefonum tamamen kapalı", "telefon tamamen kapalı", "uçak modunda", "uçak modundaydı", "telefonum uçak modunda", "telefonum uçak modundaydı", "telefon uçak modunda", "şarjım bitti", "şarjı bitti", "şarjı bitik", "şarjım bitik", "telefonum yok", "telefon kullanmadım", "telefonu kullanmadım", "telefonuma dokunmadım", "telefonu elime almadım", "telefonumu elime almadım", "telefonumu hiç elime almadım", "telefonu hiç elime almadım"],
+      "ifade": ["telefonum kapalı", "telefon kapalı", "telefonum kapalıydı", "telefonum tamamen kapalı", "telefon tamamen kapalı", "uçak modunda", "uçak modundaydı", "telefonum uçak modunda", "telefonum uçak modundaydı", "telefon uçak modunda", "şarjım bitti", "şarjı bitti", "şarjı bitik", "şarjım bitik", "telefonum yok", "telefonum hiç yok", "hiç telefonum yok", "telefon kullanmadım", "telefon kullanmıyorum", "telefonu kullanmadım", "telefonuma dokunmadım", "telefonu elime almadım", "telefonumu elime almadım", "telefonumu hiç elime almadım", "telefonu hiç elime almadım"],
       "etki": {"telefon_acik": false},
       "gerekce": "telefonun kapalı/kullanılmadığı beyanı"
     },
@@ -145,6 +145,16 @@
       "ifade": ["hiç kredi kartım yok", "kredi kartım yok", "hiç banka kartım yok", "banka kartım yok", "hiç kartım yok", "kartım yok", "hiç kart kullanmadım", "kart kullanmadım", "hiç kredi kartı kullanmadım", "kredi kartı kullanmadım"],
       "etki": {"kart_kullanimi": false},
       "gerekce": "kartı olmadığı/hiç kart kullanmadığı beyanı"
+    },
+    {
+      "ifade": ["hiç kardeşim yok", "kardeşim yok", "tek çocuğum"],
+      "etki": {"kardes_var": false},
+      "gerekce": "kardeşi olmadığı beyanı"
+    },
+    {
+      "ifade": ["bekarım", "bekârım", "hiç evlenmedim", "evli değilim"],
+      "etki": {"evli": false},
+      "gerekce": "evli olmadığı/bekâr olduğu beyanı"
     }
   ],
   "gereksinimler": [
@@ -310,6 +320,18 @@
       "beklenen": true,
       "eylemler": ["kredi kartımla", "banka kartımla", "kartımla öde", "kartımla ödeme", "kartla öde", "kartla ödeme", "kartımla çek", "kredi kartıyla öde", "kredi kartıyla ödeme"],
       "aciklama": "kart kullanımı gerektiren ödeme işlemi"
+    },
+    {
+      "kosul": "kardes_var",
+      "beklenen": true,
+      "eylemler": ["kardeşimle", "abimle", "ağabeyimle", "ablamla", "kız kardeşimle", "erkek kardeşimle"],
+      "aciklama": "kardeş varlığı gerektiren ifade"
+    },
+    {
+      "kosul": "evli",
+      "beklenen": true,
+      "eylemler": ["eşimle", "karımla", "kocamla", "eşimi", "karımı", "kocamı"],
+      "aciklama": "evli olmayı gerektiren ifade"
     }
   ]
 }
