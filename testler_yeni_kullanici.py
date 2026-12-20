@@ -179,6 +179,22 @@ class TestYeniKullaniciRegresyon(unittest.TestCase):
         self.assertIn("meydan", kaynaklar["PTS Kaydı"])
         self.assertIn("ev", kaynaklar["Şüpheli"])
 
+    def test_surum_23_tutarli(self):
+        from boru_hatti import SURUM
+        self.assertEqual(SURUM, "2.3")
+        s = analiz_et("Şüpheli: Dün evdeydim.", maskele_acik=False)
+        self.assertEqual(s["surum"], "2.3")
+
+    def test_delil_ekfiilli_konum_marketteydi(self):
+        metin = (
+            "Kamera Kaydı: Dün saat 22:15'te şahıs marketteydi.\n"
+            "Şüpheli: Dün saat 20:00 ile 23:00 arası evdeydim."
+        )
+        s = analiz_et(metin, maskele_acik=False)
+        self.assertTrue(s["delil_ifade"], "Ek-fiilli 'marketteydi' delil satırı alibi çelişkisi üretmeli")
+        self.assertIn("market", s["delil_ifade"][0]["gerekce"])
+        self.assertIn("ev", s["delil_ifade"][0]["gerekce"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -468,6 +468,10 @@ def _delil_yerleri_cikar(cumle):
     yerler = set()
     for k, _ in kelimeler_ekli(c._tutanak_norm(cumle)):
         mk = c._mekan_koku(k)
+        if not mk:
+            m_ek = re.search(r"(da|de|ta|te)y(?:d[ıiuü]|m[ıiuü]ş)$", k)
+            if m_ek:
+                mk = c._mekan_koku(k[: m_ek.start() + 2])
         if mk:
             yerler.add(mk)
     return sorted(yerler)
