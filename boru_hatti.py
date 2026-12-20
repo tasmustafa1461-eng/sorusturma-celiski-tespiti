@@ -126,6 +126,11 @@ def konusma_analiz_et(
     nli_esik=None,
     nli_min_yon=None,
     nli_capraz=False,
+    berturk_acik=False,
+    berturk_model=None,
+    bilge_acik=False,
+    bilge_hedef_sira=None,
+    bilge_fn=None,
 ):
     """Ayrıştırılmış konuşma listesini uçtan uca analiz edip yapılandırılmış sözlük döndürür."""
     if ai_nli:
@@ -191,6 +196,26 @@ def konusma_analiz_et(
 
     sinif_ozeti = sinif_ozeti_hesapla(konusma, tum, ai_sonuc=ai_sonuc)
 
+    berturk_sonuc = None
+    berturk_hata = None
+    if berturk_acik and konusma:
+        try:
+            from berturk import berturk_analiz_et
+            berturk_sonuc = berturk_analiz_et(konusma, model=berturk_model)
+        except Exception as e:
+            berturk_hata = str(e)
+
+    bilge_sonuc = None
+    bilge_hata = None
+    if bilge_acik and len(konusma) >= 2:
+        try:
+            from yerel_nlp import bilge_benzer_ifadeler
+            bilge_sonuc = bilge_benzer_ifadeler(
+                konusma, hedef_sira=bilge_hedef_sira, benzerlik_fn=bilge_fn
+            )
+        except Exception as e:
+            bilge_hata = str(e)
+
     return {
         "surum": SURUM,
         "tarih": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -225,6 +250,10 @@ def konusma_analiz_et(
         "notlar": notlar or {},
         "ai": ai_sonuc,
         "ai_hata": ai_hata,
+        "berturk": berturk_sonuc,
+        "berturk_hata": berturk_hata,
+        "bilge": bilge_sonuc,
+        "bilge_hata": bilge_hata,
         "uyari": UYARI_NOTU,
     }
 
@@ -276,6 +305,11 @@ def analiz_et(
     nli_esik=None,
     nli_min_yon=None,
     nli_capraz=False,
+    berturk_acik=False,
+    berturk_model=None,
+    bilge_acik=False,
+    bilge_hedef_sira=None,
+    bilge_fn=None,
 ):
     """Ham metni (tutanak / ifade) analiz edip yapılandırılmış sözlük döndürür."""
     ham_metin = metin or ""
@@ -306,6 +340,11 @@ def analiz_et(
         nli_esik=nli_esik,
         nli_min_yon=nli_min_yon,
         nli_capraz=nli_capraz,
+        berturk_acik=berturk_acik,
+        berturk_model=berturk_model,
+        bilge_acik=bilge_acik,
+        bilge_hedef_sira=bilge_hedef_sira,
+        bilge_fn=bilge_fn,
     )
 
 
@@ -325,6 +364,11 @@ def dosyalari_analiz_et(
     nli_esik=None,
     nli_min_yon=None,
     nli_capraz=False,
+    berturk_acik=False,
+    berturk_model=None,
+    bilge_acik=False,
+    bilge_hedef_sira=None,
+    bilge_fn=None,
 ):
     """Bir veya birden fazla .txt / .docx / .udf dosyasını ortak boru hattıyla analiz eder."""
     temiz_adlar = kisi_adlari_coz(kisi_adlari)
@@ -361,4 +405,9 @@ def dosyalari_analiz_et(
         nli_esik=nli_esik,
         nli_min_yon=nli_min_yon,
         nli_capraz=nli_capraz,
+        berturk_acik=berturk_acik,
+        berturk_model=berturk_model,
+        bilge_acik=bilge_acik,
+        bilge_hedef_sira=bilge_hedef_sira,
+        bilge_fn=bilge_fn,
     )

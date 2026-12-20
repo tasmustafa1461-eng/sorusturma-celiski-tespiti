@@ -1,0 +1,8 @@
+# Her konuşmacı ayrı bir kurgusal örnektir.
+A: Sabah sekizde evden çıktım.
+A: Sabah sekizde hâlâ evdeydim, kapının önüne bile adım atmamıştım.
+B: Kapıyı kilitledim.
+B: Kapı açık kalmıştı, kilitlemeyi unuttum.
+C: Dün öğlen acıkınca yemek yedim.
+C: Bugün akşam yemeğe çıkacağım.
+D: Dış kapıyı anahtarla kilitledim.

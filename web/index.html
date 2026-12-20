@@ -130,6 +130,8 @@ Etiketsiz düz metin tek kişinin ifadesi sayılır. Bir/birden fazla .txt / .do
       <button class="gizli" id="btnKopyala">Özeti Kopyala</button>
       <button id="btnTemizle">Temizle</button>
       <label class="secenek"><input type="checkbox" id="chkMaskele" checked> Kişisel verileri maskele (TCKN, IBAN, Plaka, Adres, Kişi)</label>
+      <label class="secenek" title="Çevrimdışı BERTurk ile riskli/masum referans örneği karşılaştırması (opsiyonel torch/transformers)"><input type="checkbox" id="chkBerturk"> BERTurk risk karşılaştırma</label>
+      <label class="secenek" title="Çevrimdışı BİLGE Embedding 1B ile son ifadeye konu bakımından benzer satırları listeler"><input type="checkbox" id="chkBilge"> BİLGE konu benzerliği</label>
       <label class="secenek"><input type="checkbox" id="chkAi"> Çevrimdışı AI katmanı (Yerel LLM / NLI)</label>
       <select id="selAiSaglayici" class="gizli" title="Çevrimdışı yapay zekâ sağlayıcısı">
         <option value="yerel" selected>Yerel LLM: Otomatik (Ollama / OpenAI-uyumlu)</option>
@@ -596,6 +598,22 @@ function renderSonuc(s) {
     for (const r of s.riskler) out += `<tr><td>#${r.sira}</td><td><b>${esc(r.seviye)}</b></td><td>${esc(r.konusmaci)}</td><td>${esc(r.cumle)}</td></tr>`;
     out += `</tbody></table>`;
   }
+  if (s.berturk_hata) out += `<h2>BERTurk Risk Karşılaştırması</h2><p style="color:#b91c1c;white-space:pre-wrap;">Çalıştırılamadı: ${esc(s.berturk_hata)}</p>`;
+  if (s.berturk && s.berturk.sonuclar && s.berturk.sonuclar.length) {
+    out += `<h2>BERTurk Risk Karşılaştırması (${s.berturk.sonuclar.length} cümle · ${esc(s.berturk.model)})</h2><div style="font-size:12px;color:#475569;margin-bottom:6px;">${esc(s.berturk.not || '')}</div><table><thead><tr><th>Satır</th><th>Konuşmacı</th><th>Cümle</th><th>Fark</th><th>En Yakın Referanslar</th></tr></thead><tbody>`;
+    for (const k of s.berturk.sonuclar) {
+      const farkStr = k.durum === 'ok' ? (k.fark >= 0 ? '+' : '') + Number(k.fark).toFixed(3) : '—';
+      const detay = k.durum === 'ok' ? `<b>Riskli:</b> ${esc(k.riskli_ornek)}<br><b>Masum:</b> ${esc(k.masum_ornek)}` : esc(k.aciklama || '');
+      out += `<tr><td>#${k.sira}</td><td>${esc(k.konusmaci)}</td><td>${esc(k.cumle)}</td><td><b>${farkStr}</b></td><td>${detay}</td></tr>`;
+    }
+    out += `</tbody></table>`;
+  }
+  if (s.bilge_hata) out += `<h2>BİLGE Konu Benzerliği</h2><p style="color:#b91c1c;white-space:pre-wrap;">Çalıştırılamadı: ${esc(s.bilge_hata)}</p>`;
+  if (s.bilge && s.bilge.benzerler && s.bilge.benzerler.length) {
+    out += `<h2>BİLGE · #${s.bilge.hedef.sira} İle Konu Bakımından Benzer İfadeler</h2><div style="font-size:12px;color:#475569;margin-bottom:6px;">${esc(s.bilge.not || '')}</div><table><thead><tr><th>Benzerlik</th><th>Satır</th><th>Konuşmacı</th><th>Cümle</th></tr></thead><tbody>`;
+    for (const b of s.bilge.benzerler) out += `<tr><td><b>${Number(b.puan).toFixed(3)}</b></td><td>#${b.sira}</td><td>${esc(b.konusmaci)}</td><td>${esc(b.cumle)}</td></tr>`;
+    out += `</tbody></table>`;
+  }
   if (s.ai_hata) out += `<h2>Yapay Zekâ Katmanı</h2><p style="color:#b91c1c;white-space:pre-wrap;">Çalıştırılamadı: ${esc(s.ai_hata)}</p>`;
   if (s.ai) {
     const modEtiket = s.ai.cevrimdisi ? 'Çevrimdışı Yerel' : 'Bulut';
@@ -656,6 +674,8 @@ document.getElementById('btnAnaliz').onclick = async () => {
         nli_esik: aiNli ? document.getElementById('inpNliEsik').value.trim() : null,
         nli_min_yon: aiNli ? document.getElementById('inpNliMinYon').value.trim() : null,
         nli_capraz: aiNli ? document.getElementById('chkNliCapraz').checked : false,
+        berturk: document.getElementById('chkBerturk').checked,
+        bilge: document.getElementById('chkBilge').checked,
         kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
         onceki_bulgu_idleri: oncekiBulguIdleri,
       }),
@@ -701,6 +721,8 @@ document.getElementById('btnRapor').onclick = async () => {
         nli_esik: aiNli ? document.getElementById('inpNliEsik').value.trim() : null,
         nli_min_yon: aiNli ? document.getElementById('inpNliMinYon').value.trim() : null,
         nli_capraz: aiNli ? document.getElementById('chkNliCapraz').checked : false,
+        berturk: document.getElementById('chkBerturk').checked,
+        bilge: document.getElementById('chkBilge').checked,
         kisi_adlari: document.getElementById('kisiAdlari').value.trim(),
         onceki_bulgu_idleri: oncekiBulguIdleri,
         notlar: vakaNotlar,

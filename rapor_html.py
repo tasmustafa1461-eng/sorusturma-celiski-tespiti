@@ -227,6 +227,52 @@ def html_rapor_olustur(sonuc, notlar=None, vaka_adi=None):
             f"<tbody>{r_satir}</tbody></table>"
         )
 
+    if sonuc.get("berturk_hata"):
+        bolumler.append(
+            '<h2>BERTurk Risk Benzerlik Karşılaştırması</h2>'
+            f'<div class="ai-hata"><b>Katman çalıştırılamadı:</b> {_esc(sonuc["berturk_hata"])}</div>'
+        )
+    elif sonuc.get("berturk") and sonuc["berturk"].get("sonuclar"):
+        b_veri = sonuc["berturk"]
+        b_satir = []
+        for k in b_veri["sonuclar"]:
+            if k["durum"] == "ok":
+                fark_str = f'{k["fark"]:+.3f}'
+                detay = f'<b>Riskli:</b> {_esc(k["riskli_ornek"])}<br><b>Masum:</b> {_esc(k["masum_ornek"])}'
+            else:
+                fark_str = "—"
+                detay = _esc(k.get("aciklama", ""))
+            b_satir.append(
+                f'<tr><td>#{k["sira"]}</td><td>{_esc(k["konusmaci"])}</td>'
+                f'<td>{_esc(k["cumle"])}</td><td><b>{fark_str}</b></td><td>{detay}</td></tr>'
+            )
+        bolumler.append(
+            f'<h2>BERTurk Risk Karşılaştırması ({len(b_veri["sonuclar"])} cümle · {_esc(b_veri.get("model", ""))})</h2>'
+            f'<div class="meta">{_esc(b_veri.get("not", ""))}</div>'
+            f'<table><thead><tr><th>Satır</th><th>Konuşmacı</th><th>Cümle</th><th>Fark</th><th>En Yakın Referanslar</th></tr></thead>'
+            f'<tbody>{"".join(b_satir)}</tbody></table>'
+        )
+
+    if sonuc.get("bilge_hata"):
+        bolumler.append(
+            '<h2>BİLGE Konu Benzerliği</h2>'
+            f'<div class="ai-hata"><b>Katman çalıştırılamadı:</b> {_esc(sonuc["bilge_hata"])}</div>'
+        )
+    elif sonuc.get("bilge") and sonuc["bilge"].get("benzerler"):
+        bg = sonuc["bilge"]
+        hedef = bg["hedef"]
+        bg_satir = "".join(
+            f'<tr><td><b>{b["puan"]:.3f}</b></td><td>#{b["sira"]}</td>'
+            f'<td>{_esc(b["konusmaci"])}</td><td>{_esc(b["cumle"])}</td></tr>'
+            for b in bg["benzerler"]
+        )
+        bolumler.append(
+            f'<h2>BİLGE · #{hedef["sira"]} İle Konu Bakımından Benzer İfadeler</h2>'
+            f'<div class="meta">{_esc(bg.get("not", ""))}</div>'
+            f'<table><thead><tr><th>Benzerlik</th><th>Satır</th><th>Konuşmacı</th><th>Cümle</th></tr></thead>'
+            f'<tbody>{bg_satir}</tbody></table>'
+        )
+
     if sonuc.get("ai_hata"):
         bolumler.append(
             '<h2>Yapay Zekâ Anlamsal Katmanı</h2>'

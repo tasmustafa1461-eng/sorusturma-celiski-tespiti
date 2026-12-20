@@ -81,7 +81,14 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
         if yol in ("/", "/index.html"):
             self._gonder(200, "text/html; charset=utf-8", ANA_SAYFA_HTML.encode("utf-8"))
         elif yol == "/api/saglik":
-            veri = json.dumps({"durum": "ok", "surum": SURUM}, ensure_ascii=False).encode("utf-8")
+            from berturk import berturk_mevcut_mu
+            from yerel_nlp import bilge_mevcut_mu
+            veri = json.dumps({
+                "durum": "ok",
+                "surum": SURUM,
+                "berturk_mevcut": berturk_mevcut_mu(),
+                "bilge_mevcut": bilge_mevcut_mu(),
+            }, ensure_ascii=False).encode("utf-8")
             self._gonder(200, "application/json; charset=utf-8", veri)
         elif yol == "/api/yerel_llm":
             sorgu = urllib.parse.parse_qs(parca.query)
@@ -159,6 +166,8 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
                 nli_esik=nli_esik,
                 nli_min_yon=nli_min_yon,
                 nli_capraz=bool(istek.get("nli_capraz", False)) if ai_nli else False,
+                berturk_acik=bool(istek.get("berturk", False)),
+                bilge_acik=bool(istek.get("bilge", False)),
             )
         except Exception as e:
             self._gonder(400, "application/json; charset=utf-8", json.dumps({"hata": str(e)}, ensure_ascii=False).encode("utf-8"))

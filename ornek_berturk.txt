@@ -1,0 +1,4 @@
+A: Sabah sekizde evden çıktım.
+A: Sabah sekizde hâlâ evdeydim, kapının önüne bile adım atmamıştım.
+B: Lütfen telefonunuza gelen kodu bana okuyun.
+C: Telefonunuza gelen kodu kimseyle paylaşmayın.

@@ -35,9 +35,11 @@ Gerçek etiketli veriyle ölçülene kadar yüzde verilmez.
 import re
 from itertools import combinations
 
+import anlam
 import anlam_kurallari
 import mantik
 import morfoloji
+from odeme import odeme_baglami_uyumlu_mu, odeme_belirsiz_mi, odeme_bilgisi
 from on_isleme import kelimeler_ekli, konusmaci_anahtari, konusmaci_temel_adi, kucult, ocr_ve_ascii_norm
 from zaman import (
     HAFTA_KISMI,
@@ -1256,9 +1258,12 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
             kok = e["kok"]
             if e["olumlu"] and tutar_metin and kok in (_PARA_ODEME_FIIL | _PARA_ALIM_FIIL):
                 tutar_kisi = "1t" if (kok == "gel" and hesaba_bana) else e["kisi"]
+                odeme_kaynak = cumle_kucuk or yan_metin
+                odeme_detay = odeme_bilgisi(odeme_kaynak)
                 ekler.append({"tur": "eskal", "anahtar": f"tutar:{kok}", "deger": tutar_metin,
                               "olumlu": True, "kip": e["zaman"], "kisi": tutar_kisi, "baglam": set(),
-                              "borc_iade": borc_iade, **ortak})
+                              "borc_iade": borc_iade, "odeme": odeme_detay,
+                              "odeme_belirsiz": odeme_belirsiz_mi(odeme_kaynak), **ortak})
             if kok in _PARA_ALIM_FIIL:
                 if kok == "gel" and not hesaba_bana:
                     continue
@@ -1828,8 +1833,13 @@ def karsilastir(a, b, ayni_cumle=False):
         )
         if (not ayni_cumle and (a["anahtar"] == b["anahtar"] or tutar_eslesir) and a["deger"] != b["deger"]
                 and zaman_uyumlu(a["zaman"], b["zaman"])):
-            if a["anahtar"].startswith("tutar:") and bool(a.get("borc_iade")) != bool(b.get("borc_iade")):
-                return None
+            if a["anahtar"].startswith("tutar:"):
+                if bool(a.get("borc_iade")) != bool(b.get("borc_iade")):
+                    return None
+                if a.get("odeme_belirsiz") or b.get("odeme_belirsiz"):
+                    return None
+                if not odeme_baglami_uyumlu_mu(a.get("odeme"), b.get("odeme")):
+                    return None
             if a["anahtar"] == "mesafe" and not _mesafe_celisir_mi(a["deger"], b["deger"]):
                 return None
             return "yüksek", f'aynı detay ({a["anahtar"]}) için çelişen bilgi: "{a["deger"]}" ve "{b["deger"]}"'
@@ -1979,10 +1989,17 @@ def celiskileri_bul(konusma):
             sonuc.append(zc)
     # Ek yüksek kesinlikli anlamsal / alan-içi çelişkiler (v2.0)
     for e in anlam_kurallari.ek_celiskileri_bul(konusma_analiz, iddia_cikarilmaz):
-        k = (e["ifade_a"]["sira"], e["ifade_b"]["sira"], e["tur"])
+        cift = (e["ifade_a"]["sira"], e["ifade_b"]["sira"])
+        k = (cift[0], cift[1], e["tur"])
         if k not in gorulen:
             gorulen.add(k)
+            mevcut_ciftler.add(cift)
             sonuc.append(e)
+    # Yönlü anlamsal çıkarım ilişkileri (anlam.py — v1.2)
+    for af in anlam.anlam_farklari(
+        konusma_analiz, iddia_cikarilmaz, konusmaci_anahtari, zaman_iliskisi, _saat_noktali_bul, mevcut_ciftler
+    ):
+        sonuc.append(af)
     for c in sonuc:
         for alan in ("ifade_a", "ifade_b"):
             sira = c.get(alan, {}).get("sira")

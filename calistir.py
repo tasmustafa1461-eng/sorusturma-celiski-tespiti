@@ -9,6 +9,8 @@ Seçenekler:
     --ai-yerel            Çevrimdışı yerel LLM (Ollama / OpenAI-uyumlu localhost — ağa çıkmaz)
     --ai-nli              Çevrimdışı NLI cross-encoder (mDeBERTa-v3 — opsiyonel torch/transformers)
     --ai-nli-capraz       NLI katmanında kontrollü çapraz konuşmacı (Delil/Tanık ↔ Şüpheli) taramasını açar
+    --berturk             Çevrimdışı BERTurk ile riskli/masum referans örneği karşılaştırması yapar
+    --bilge               Çevrimdışı BİLGE Embedding 1B ile son ifadeye konu bakımından benzer satırları listeler
     --ai-model <ad>       Yerel LLM veya NLI model adı (ör. gemma3:4b, qwen2.5:7b)
     --ai-url <url>        Yerel LLM adresi (varsayılan: http://127.0.0.1:11434)
     --ai-min-guc <seviye> AI güç eşiği: yüksek | orta | düşük (varsayılan: orta)
@@ -51,13 +53,15 @@ def main(argv=None):
     ai_yerel = "--ai-yerel" in argv
     ai_nli = "--ai-nli" in argv
     nli_capraz = "--ai-nli-capraz" in argv
+    berturk_acik = "--berturk" in argv
+    bilge_acik = "--bilge" in argv
     if nli_capraz:
         ai_nli = True
     if ai_yerel and ai_nli:
         sys.exit("Hata: '--ai-yerel' ve '--ai-nli' birlikte verilemez; birini seçin.")
     ai_acik = ai_yerel or ai_nli
     ai_saglayici = "nli" if ai_nli else ("yerel" if ai_yerel else None)
-    argv = [a for a in argv if a not in ("--maskesiz", "--ai-yerel", "--ai-nli", "--ai-nli-capraz")]
+    argv = [a for a in argv if a not in ("--maskesiz", "--ai-yerel", "--ai-nli", "--ai-nli-capraz", "--berturk", "--bilge")]
 
     kisi_adlari, argv = _bayrak_degeri(argv, "--kisi")
     html_yol, argv = _bayrak_degeri(argv, "--html")
@@ -113,6 +117,8 @@ def main(argv=None):
             nli_esik=nli_esik,
             nli_min_yon=nli_min_yon,
             nli_capraz=nli_capraz,
+            berturk_acik=berturk_acik,
+            bilge_acik=bilge_acik,
         )
     except (ValueError, OSError) as e:
         sys.exit(f"Hata: {e}")
@@ -249,6 +255,29 @@ def main(argv=None):
                 for r in ai_risk:
                     print(f"\n#{r['sira']} [{r['seviye']}] {r['konusmaci']}: \"{r['cumle']}\"")
                     print(f"      ↳ {r['kategori']}: {r['neden']}")
+
+    if berturk_acik:
+        print("\n=== BERTurk · RİSK ÖRNEKLERİYLE KARŞILAŞTIRMA ===")
+        print("Pozitif fark riskli örneğe daha yakın. Benzerlik bir olasılık veya karar değildir.")
+        if sonuc.get("berturk_hata"):
+            print(f"BERTurk katmanı çalıştırılamadı: {sonuc['berturk_hata']}")
+        elif sonuc.get("berturk"):
+            for k in sonuc["berturk"]["sonuclar"]:
+                print(f"#{k['sira']} {k['cumle']}")
+                if k["durum"] in ("uzun", "koruyucu"):
+                    print(f"  {k['aciklama']}")
+                else:
+                    print(f"  Fark {k['fark']:+.3f} | Riskli örnek: {k['riskli_ornek']}\n  Masum örnek: {k['masum_ornek']}")
+
+    if bilge_acik:
+        if sonuc.get("bilge_hata"):
+            print(f"\n=== BİLGE · BENZER İFADELER ===\nBİLGE katmanı çalıştırılamadı: {sonuc['bilge_hata']}")
+        elif sonuc.get("bilge") and sonuc["bilge"].get("hedef"):
+            h = sonuc["bilge"]["hedef"]
+            print(f"\n=== BİLGE · #{h['sira']} İLE BENZER İFADELER ===")
+            print(sonuc["bilge"]["not"])
+            for b in sonuc["bilge"]["benzerler"]:
+                print(f"{b['puan']:.3f} · #{b['sira']} [{b['konusmaci']}] {b['cumle']}")
 
     if html_yol:
         with open(html_yol, "w", encoding="utf-8") as f:

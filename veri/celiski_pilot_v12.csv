@@ -1,0 +1,25 @@
+id,cumle_1,cumle_2,etiket,kategori,not
+p1,Bugün hiç evden çıkmadım.,Bugün öğlen markete gidip geri döndüm.,celiski,anlamsal,Kurgusal pilot
+p2,Sabahtan beri dışarıya adım atmadım.,Az önce parkta yarım saat yürüyüş yaptım.,celiski,anlamsal,Kurgusal pilot
+p3,Dün bütün gün evden çıkmadım.,Bugün sabah erkenden dışarı çıktım.,tutarli,anlamsal,Kurgusal pilot
+p4,Bugün henüz dışarı çıkmadım.,Akşama doğru dışarı çıksam mı acaba?,tutarli,anlamsal,Kurgusal pilot
+p5,Annemin mesajını henüz okumadım.,Annemin mesajını okuyup hemen cevap verdim.,celiski,anlamsal,Kurgusal pilot
+p6,"Bugün telefonuma hiç bakmadım, kimseden gelen mesajı görmedim.",Bugün Ali'nin attığı mesajı gördüm ama cevap yazmadım.,celiski,anlamsal,Kurgusal pilot
+p7,Ali'nin mesajını okumadım.,Ayşe'nin mesajını okudum.,tutarli,anlamsal,Kurgusal pilot
+p8,Mesajını gördüm ama açıp okumadım.,Bildirimden mesajının geldiğini fark ettim.,tutarli,anlamsal,Kurgusal pilot
+p9,Bu sabah işe metroyla gittim.,"Bu sabah işe giderken hiçbir araca binmedim, yürüyerek gittim.",celiski,anlamsal,Kurgusal pilot
+p10,Hayatımda hiç uçağa binmedim.,Geçen yaz uçakla İzmir'e gittim.,celiski,anlamsal,Kurgusal pilot
+p11,Dün eve taksiyle döndüm.,Bugün hiç taksiye binmedim.,tutarli,anlamsal,Kurgusal pilot
+p12,Hiç uçağa binmedim.,Uçağa binmekten korkar mısın diye sordular.,tutarli,anlamsal,Kurgusal pilot
+p13,Bu sabah kahvaltı yapmadım.,Bu sabah menemen ve çayla güzel bir kahvaltı ettim.,celiski,anlamsal,Kurgusal pilot
+p14,Bugün sabah hiçbir şey yemeden evden çıktım.,Bugün sabah evden çıkmadan önce peynirli tost yedim.,celiski,anlamsal,Kurgusal pilot
+p15,Bu sabah kahvaltı yapmadım.,Öğle yemeğinde mercimek çorbası içtim.,tutarli,anlamsal,Kurgusal pilot
+p16,Kahvaltı yaptın mı diye sordular.,Kahvaltıyı genelde saat dokuzda yaparım.,tutarli,anlamsal,Kurgusal pilot
+p17,Dün bütün akşamı evde tek başıma geçirdim.,Dün akşam boyunca kardeşimle evde film izledik.,celiski,anlamsal,Kurgusal pilot
+p18,Hafta sonu kimseyle görüşmedim.,Cumartesi arkadaşlarımla kahvaltıya gittik.,celiski,anlamsal,Kurgusal pilot
+p19,Sabah evde yalnızdım.,"Akşam arkadaşlar bize geldi, hep birlikte yemek yedik.",tutarli,anlamsal,Kurgusal pilot
+p20,Konserde kendimi çok yalnız hissettim.,Konserde binlerce kişiyle birlikteydim.,tutarli,anlamsal,Kurgusal pilot
+p21,Sabah sekiz otobüsünü kaçırdım.,Sabah sekiz otobüsüne son anda yetiştim.,celiski,anlamsal,Kurgusal pilot
+p22,Bugün otobüsü kaçırdığım için işe taksiyle gittim.,"Bugün otobüsü kaçırmadım, her zamanki gibi binip işe gittim.",celiski,anlamsal,Kurgusal pilot
+p23,Sabah işe giderken otobüsü kaçırdım.,Akşam dönüş otobüsüne zar zor yetiştim.,tutarli,anlamsal,Kurgusal pilot
+p24,Bu sabah otobüsü kaçırmadım.,Bu sabah otobüsü az kalsın kaçırıyordum.,tutarli,anlamsal,Kurgusal pilot
