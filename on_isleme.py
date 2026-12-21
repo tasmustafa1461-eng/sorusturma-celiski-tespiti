@@ -280,7 +280,8 @@ def konusma_oku(metin):
 
 _TARIH_YORUM = re.compile(
     r"^#?\s*(?:(?:ifade|tutanak|düzenleme|duzenleme)\s+)?tarih(?:i)?\s*:\s*"
-    r"(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./]\d{1,2}[./]\d{4})\s*$",
+    r"(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./]\d{1,2}[./]\d{4})"
+    r"(?:\s+saat\s*:\s*\d{1,2}[.:]\d{2}(?:[.:]\d{2})?)?\s*$",
     re.IGNORECASE,
 )
 
@@ -330,10 +331,14 @@ def _koseli_baslik_coz(satir_s):
         tarih = mt.group(1)
     kisi_adi = None
     if rol != "Delil" and sag:
+        parca_sag = [p.strip() for p in re.split(r"\s*[-–]\s*", sag) if p.strip()]
+        aday = parca_sag[0] if parca_sag else sag
         temiz_sag = re.sub(
-            r"\s+(?:ön\s+ifadesi|ek\s+ifadesi|ilk\s+ifadesi|ifadesi|beyanı|beyani|ifade|beyan)\s*$",
+            r"\s+(?:(?:kolluk|cumhuriyet\s+savc[ıi]l[ıi][ğg][ıi]|savc[ıi]l[ıi]k|sulh\s+ceza(?:\s+h[âa]kimli[ğg]i)?|mahkeme)\s+)?"
+            r"(?:(?:ön|on|ek|ilk|ikinci|\d+\.)\s+)?"
+            r"(?:ifade\s+tutana[ğg][ıi]|sorgu(?:su)?|beyan\s+tutana[ğg][ıi]|ifadesi|beyanı|beyani|ifade|beyan)\s*$",
             "",
-            sag,
+            aday,
             flags=re.IGNORECASE,
         ).strip()
         if temiz_sag and not _TARIH_IC_RE.search(temiz_sag) and len(temiz_sag) <= 50:

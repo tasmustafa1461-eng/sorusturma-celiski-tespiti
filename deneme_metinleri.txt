@@ -1,0 +1,110 @@
+# ==============================================================================
+# SORUŞTURMA ÇELİŞKİ VE RİSK TESPİTİ — DENEME VE ÖRNEK SENARYOLAR DOSYASI
+# ==============================================================================
+# NASIL KULLANILIR?
+# 1) Aşağıdaki "KENDİ DENEME METNİN" bölümüne kendi ifadeni yazıp kaydet.
+#    - Web arayüzünde: Baslat.bat -> "Dosya Yükle" ile bu dosyayı seç (veya metni yapıştır).
+#    - Terminalde    : python calistir.py deneme_metinleri.txt
+# 2) '#' ile başlayan satırlar yorumdur, analize girmez.
+#    Aşağıdaki hazır örneklerden birini denemek için:
+#    - Ya o bloğu kopyalayıp Web arayüzüne yapıştır (# işaretlerini silerek),
+#    - Ya da yukarıdaki aktif alanla değiştirip bu dosyayı kaydet.
+#
+# BİÇİM HATIRLATMASI:
+# - Her satır "Konuşmacı: ifade" biçiminde olmalı (ör. Şüpheli Ahmet:, Tanık Ayşe:, Kamera Kaydı:).
+# - İsteğe bağlı tarih satırı: # Tarih: 2026-12-19
+# - Hiç konuşmacı etiketi yazmazsan tüm metin tek kişi ("İfade Sahibi") olarak analiz edilir.
+# ==============================================================================
+
+
+# ------------------------------------------------------------------------------
+# BÖLÜM 1: KENDİ DENEME METNİN (AKTİF ALAN — BURAYI DÜZENLEYİP TEST EDEBİLİRSİN)
+# ------------------------------------------------------------------------------
+# Tarih: 2026-12-19
+Şüpheli Ahmet: 15 Mart akşamı saat 21:00 ile 23:30 arasında evdeydim. Hiç dışarı çıkmadım.
+Tanık Ayşe: 15 Mart saat 22:00 sularında Ahmet'i markette gördüm.
+Baz Kaydı: Ahmet'e ait hat 15 Mart 22:10'da Kadıköy baz istasyonundan sinyal verdi.
+
+
+# ==============================================================================
+# BÖLÜM 2: PROJEDE TEST EDİLEN HAZIR ÖRNEK SENARYOLAR
+# (Her biri gerçek testlerden alınmıştır; denemek için kopyalayıp yapıştırabilirsin)
+# ==============================================================================
+
+# --- ÖRNEK 1: Delil ↔ İfade + Tanık ↔ Şüpheli + Duyum (Web Arayüzü Varsayılanı) ---
+# Beklenen: Kamera/PTS/Kriminal ile Şüpheli ve Tanık arasında çoklu yüksek çelişki; duyum "belirsiz".
+#
+# # Tarih: 2026-12-13
+# Kamera Kaydı: Dün saat 22:15'te Atatürk Mahallesi Gazi Caddesi No: 14 banka önünde maskeli 3 kişi mavi araba ile görüntülendi.
+# PTS Kaydı: Dün saat 22:18'de 34 ABC 123 plakalı mavi araba meydan çıkışından geçti.
+# Kriminal Rapor: Olay yerinde bıçak vardı.
+# Görgü Tanığı: Dün saat 22:15'te şahsı bankada müşahade ettim.
+# Maskeliydi, 3 kişiydiler ve siyah motorla kaçtılar.
+# Duyduğuma göre elinde silah vardı.
+# Şüpheli: Dün 20:00 ile 23:00 arası ikametimdeydim, ikametimden çıkmadım.
+# Tek başımaydım, maske takmadım ve yanımda bıçak yoktu.
+# Herhangi bir suretle silah yoktu.
+
+
+# --- ÖRNEK 2: Kendi-İçi Tutarsızlık ve Düzeltme İşareti (ornek_ifade.txt) ---
+# Beklenen: Kafe/ev/iş yer çelişkisi, Ali'yi gördüm/görmedim çelişkisi, "aslında" düzeltme notu.
+#
+# Tanık: Dün akşam Ali'yi kafede gördüm.
+# Memur: Saat kaçta?
+# Tanık: Saat sekiz gibi. Ali'yi görünce selam verdim.
+# Tanık: Dün akşam evdeydim, dışarı çıkmadım.
+# Memur: Peki Ali ile konuştunuz mu?
+# Tanık: Hayır, Ali'yi hiç görmedim zaten.
+# Tanık: Veli'yi görmedim ama Ali'yle dün akşam konuştum.
+# Tanık: Dün akşam işteydim aslında.
+# Tanık: Bugün Ali'yi görmedim.
+
+
+# --- ÖRNEK 3: 3+ Cümlelik Zincirleme Mantık Çıkarımı (Multi-Hop) ---
+# Beklenen: ZİNCİR (3 İFADE) kartı — araç arızalı/tamirde + kendi arabamla gittim zinciri.
+#
+# Şüpheli: Arabam geçen haftadan beri tamirde, hiç çalışmıyor.
+# Şüpheli: Başka kimsenin aracını da ödünç almadım.
+# Şüpheli: Dün akşam kendi arabamla markete gidip alışveriş yaptım.
+
+
+# --- ÖRNEK 4: Ön İfade ↔ Ek İfade Karşılaştırması ---
+# Beklenen: Ön İfade → Ek İfade fark kartı + kendi-içi tutarsızlık.
+#
+# Şüpheli (Ön İfade): Dün saat 21:00'de evdeydim, yanımda kimse yoktu.
+# Şüpheli (Ek İfade): Dün saat 21:00'de kafedeydim, yanımda iki arkadaşım vardı.
+
+
+# --- ÖRNEK 5: Zaman Mirası + Soru-Cevap Zamir Çözümleme ---
+# Beklenen: "Ertesi sabah" ve soru-cevap zamiri çözülerek çelişki yakalanır.
+#
+# # Tarih: 2026-12-19
+# Memur: Ali ile dün akşam görüştünüz mü?
+# Şüpheli: Evet, onunla dün akşam saat 20:00'de kafede buluştum.
+# Şüpheli: Dün akşam evden hiç çıkmadım, Ali'yi de hiç görmedim.
+
+
+# --- ÖRNEK 6: Dolandırıcılık / Sosyal Mühendislik Risk Kalıpları (ornek_dolandiricilik.txt) ---
+# Beklenen: Aciliyet, gizlilik, otorite/kod isteme risk kalıpları işaretlenir.
+#
+# Arayan: Merhaba, ben bankadan arıyorum. Hesabınızda şüpheli işlem var.
+# Arayan: Hesabınız bugün içinde kapanacak, hemen işlem yapmamız lazım.
+# Kullanıcı: Ne yapmam gerekiyor?
+# Arayan: Size gelen doğrulama kodunu bana söyler misiniz?
+# Arayan: Bu konuyu kimseye söylemeyin, yoksa hesabınız bloke olur.
+# Arayan: İnanın bana, kesinlikle size zarar vermek istemiyorum.
+
+
+# --- ÖRNEK 7: Etiketsiz Düz Metin (Konuşmacı Adı Olmadan) ---
+# Beklenen: Otomatik "İfade Sahibi" atanır, bilgi uyarısı verir ve yalnızlık/birliktelik çelişkisini yakalar.
+#
+# Bugün saat 14:00 civarında çarşıdaydım. Yanımda kimse yoktu, yalnızdım.
+# Saat iki gibi kardeşimle birlikte kuyumcuya girdik.
+
+
+# --- ÖRNEK 8: Tutarlı / Çelişki Yok Kontrol Örneği (Yanlış Alarm Testi) ---
+# Beklenen: 0 çelişki, tüm cümleler "TUTARLI".
+#
+# Şüpheli: Dün sabah saat 09:00'da evdeydim.
+# Şüpheli: Dün öğleden sonra saat 15:00'te işe gittim.
+# Şüpheli: Bugün sabah marketten ekmek aldım.

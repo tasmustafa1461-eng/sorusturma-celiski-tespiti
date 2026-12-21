@@ -745,16 +745,303 @@ def zaman_cizelgesi_olustur(konusma):
     return kayitlar
 
 
+_TARIH_SATIR_RE = re.compile(r"\b(\d{1,2})[./](\d{1,2})[./](\d{4})\b|\b(\d{4})-(\d{1,2})-(\d{1,2})\b")
+_SAAT_NOKTA_RE = re.compile(r"\bsaat\s*(\d{1,2})[:.](\d{2})\b|\b([01]?\d|2[0-3]):([0-5]\d)\b")
+_ALINTI_RE = re.compile(r'["“”][^"“”]{2,160}["“”]')
+_HIPOTETIK_RE = re.compile(r"\b(?:eğer|şayet)\b[^.,;!?]{0,80}\b\w*(?:saydı|seydi|saydım|seydim|sam|sem)\w*\b")
+
+
+def _satir_tarihi(metin):
+    """Cümledeki açık tarih(ler)i ISO YYYY-MM-DD kümesi olarak döndürür."""
+    tarihler = set()
+    for m in _TARIH_SATIR_RE.finditer(metin or ""):
+        if m.group(1):
+            g, a, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        else:
+            y, a, g = int(m.group(4)), int(m.group(5)), int(m.group(6))
+        if 1 <= a <= 12 and 1 <= g <= 31:
+            tarihler.add(f"{y:04d}-{a:02d}-{g:02d}")
+    return tarihler
+
+
+def _satir_saatleri_dk(metin):
+    """Cümledeki açık saatleri dakika cinsinden döndürür (ör. 23:45 -> 1425)."""
+    sonuc = []
+    for m in _SAAT_NOKTA_RE.finditer(metin or ""):
+        s = int(m.group(1) if m.group(1) is not None else m.group(3))
+        dk = int(m.group(2) if m.group(2) is not None else m.group(4))
+        if 0 <= s <= 23 and 0 <= dk <= 59:
+            sonuc.append(s * 60 + dk)
+    return sonuc
+
+
+def _farkli_acik_tarih_mi(cumle_a, cumle_b):
+    """İki cümlede de açık tarih varsa ve hiç ortak tarih yoksa True döner."""
+    ta = _satir_tarihi(cumle_a)
+    tb = _satir_tarihi(cumle_b)
+    return bool(ta and tb and not (ta & tb))
+
+
+def _analiz_temiz_metin(cumle):
+    """Tırnak içi aktarılan sözleri temizleyip küçük harfe çevirir (yanlış alarmı önler)."""
+    temiz = _ALINTI_RE.sub(" ", cumle or "")
+    return kucult(temiz)
+
+
+# --- Yüksek kesinlikli genel soruşturma semantik desenleri (v2.4) ---
+_ALKOL_YOK_RE = re.compile(r"\b(?:alkol\s+almadım|alkol\s+kullanmadım|içki\s+içmedim|alkollü\s+değildim)\b")
+_ALKOL_VAR_RE = re.compile(r"\b\d+[.,]\d+\s*promil\b|\balkollü\s+olduğu\s+tespit\b|\bkan(?:ında)?\s+alkol\s+tespit\b")
+
+_KAPI_SAGLAM_RE = re.compile(r"\b(?:içeriden\s+kilitliydi|kilitliydi|kilit\s+sağlamdı|kilidi\s+sağlamdı|kapı\s+kilitliydi)\b")
+_KAPI_KIRIK_RE = re.compile(r"\b(?:kilit\s+göbeği\w*|kilidin\w*|kapı\w*)\s+[^.]{0,35}(?:kırıldığ\w*|kırık\w*|zorlanarak|zorlandığ\w*|açık\s+vaziyette)\b|\bkapının\s+açık\s+vaziyette\b")
+
+_TEMAS_YOK_RE = re.compile(r"\b(?:el\s+kaldırmadım|fiziksel\s+temas\s+olmadı|vurmadım|darp\s+etmedim|dokunmadım)\b")
+_TEMAS_VAR_IFADE_RE = re.compile(r"\b(?:ittim|vurdum|tokat\s+attım|yumruk\s+attım|darp\s+ettim|tekme\s+attım|saçını\s+çektim)\b")
+_TEMAS_VAR_DELIL_RE = re.compile(r"\b(?:ekimoz|künt\s+travma\w*|morluk|sıyrık|darp\s+cebir|lasere|kırık\s+tespit|hematom)\b")
+
+_SURUCU_DEGIL_RE = re.compile(r"\b(?:direksiyonda\s+ben\s+değildim|sürücü\s+ben\s+değildim|aracı\s+(?:ben\s+)?kullanmıyordum|arka\s+koltukta\s+(?:uyuyordum|oturuyordum)|yolcu\s+koltuğundaydım)\b")
+_SURUCU_VAR_RE = re.compile(r"\b(?:sürücü\s+koltuğunda|sürücü\s+kapısından|direksiyon\s+başında|direksiyondaydı|aracı\s+kullanıyordu|şoför\s+koltuğunda)\b")
+
+_TANIMA_YOK_RE = re.compile(r"\b(?:hayatımda\s+ilk\s+kez\s+(?:burada\s+)?gördüm|kesinlikle\s+tanımıyorum|hiç\s+tanımıyorum|tanımıyorum)\b")
+_TANIMA_VAR_RE = re.compile(r"\b(?:simaen\s+tanırım|tanırım|tanıyorum|ticari\s+ilişkimiz\s+var|arkadaşım|iş\s+arkadaşım|komşum|akrabam)\b")
+
+_YER_GITMEDIM_RE = re.compile(r"\b([a-zçğıöşü]{3,25})\s+(?:ilçesine|mahallesine|caddesine|semtine|bölgesine|şehrine|iline)\b[^.]{0,30}\bgitmedim\b")
+_EV_GIRMEDIM_RE = re.compile(r"\b(?:evine|dairesine|iş\s*yerine|ofisine)\b[^.]{0,30}\b(?:hiç\s+)?(?:gitmedim|girmedim)\b")
+_EV_GIRDIM_RE = re.compile(r"\b(?:evine|dairesine|iş\s*yerine|ofisine)\s+(?:girip|girdim|gittim)\b|\b(?:eve|daireye|içeri)\s+(?:girip|girdim)\b")
+
+_ZARF_DOKUNMADIM_RE = re.compile(r"\b(zarf\w*|cüzdan\w*|kasa\w*|paket\w*|çanta\w*|telefon\w*)\s+(?:da\s+|de\s+)?(?:hiç\s+)?(?:dokunmadım|almadım|açmadım)\b")
+_ZARF_ALDIM_RE = re.compile(r"\b(zarf\w*|cüzdan\w*|kasa\w*|paket\w*|çanta\w*|telefon\w*)\s+(?:emanet\s+(?:olarak\s+)?)?(?:aldım|açtım|cebe\s+attım)\b")
+
+_DIJITAL_YOK_RE = re.compile(r"\b(?:kimseye\s+mesaj\s+atmadım|mesaj\s+atmadım|arama\s+yapmadım|uygulamaya\s+giriş\s+yapmadım|telefonumu\s+(?:[^.]{0,20}\s+)?kaybettim)\b")
+_DIJITAL_VAR_RE = re.compile(r"\b(?:whatsapp\s+mesajı|mesaj\w*\s+gönderildiği|arama\s+kaydı|yönetim\s+panelinden\s+[^.]{0,40}onay\s+verildiği|giriş\s+yapıldığı|kendi\s+telefon\s+imei)\b")
+
+_KRIPTO_YOK_RE = re.compile(r"\bkripto\s+cüzdanım\w*\s+(?:da\s+)?(?:hiç\s+)?(?:olmadı|yok|yoktu)\b")
+_KRIPTO_VAR_RE = re.compile(r"\baktif\s+(?:bir\s+)?kripto\s+(?:borsası\s+)?hesab\w*\b|\bkripto\s+cüzdanı\s+(?:tespit|mevcut)\b")
+
+_EVDE_UYU_RE = re.compile(r"\b(?:evimde|evde|yatağımda|ikametimde)\b[^.]{0,30}\b(?:uyuyordum|oturuyordum|birlikteydim|kaldım)\b|\bdışarı\s+hiç\s+çıkmadım\b")
+_DISARI_YER_RE = re.compile(r"\b(?:akaryakıt\s+istasyonu\w*|istasyonu\w*|market(?:ine|te|e)|bulvarı\w*|caddesi\w*|kafe\w*|restoran\w*|park\w*|banka\w*)\b")
+
+_GENEL_ARAC_KOK_RE = re.compile(r"^(zarf|cüzdan|kasa|paket|çanta|telefon)")
+
+# --- Örtük anlamsal / dünya bilgisi çelişki desenleri (v2.4.1) ---
+_UZUV_KISIT_RE = re.compile(
+    r"\b(?:(sağ|sol)\s+)?(kolum|elim|bacağım|ayağım)\b[^.]{0,60}\b(?:alçıda|kırık|felçli|sargılı|oynatamıyorum|tutamıyorum|kullanamıyorum|yürüyemiyorum)\b"
+)
+_UZUV_EYLEM_RE = re.compile(
+    r"\b(?:(sağ|sol)\s+)?(elimle|elimi|kolumla|bacağımla|ayağımla)\b[^.]{0,50}\b(?:imzaladım|imzalayıp|yazdım|taşıdım|kaldırdım|vurdum|tuttum|kullandım|koştum|yürüdüm)\b"
+)
+_KAP_ACMADIM_RE = re.compile(
+    r"\b(zarf|kutu|paket|çanta|klasör|kasa|dosya|mektup)\w*\b[^.]{0,50}\b(?:açmadım|içine\s+bakmadım|bakmadım|dokunmadım|incelemedim)\b"
+)
+_KAP_ICERIK_RE = re.compile(
+    r"\b(zarf|kutu|paket|çanta|klasör|kasa|dosya|mektup)\w*\s+(?:içindeki|içinden|içinde)\b[^.]{0,90}\b(?:mürekkep\w*|kâğıd\w*|kağıd\w*|kaşe\w*|yazıldığ\w*|yazı\w*|mavi|kırmızı|siyah|yeşil|sarı|imza\w*|not\w*|rakam\w*|fark\s+ettim|gördüm|okudum)\b"
+)
+_YABANCI_DIL_RE = r"(ingilizce|almanca|fransızca|arapça|rusça|ispanyolca|italyanca|farsça|yunanca|japonca|çince|korece)"
+_DIL_BILMEM_RE = re.compile(
+    rf"\b{_YABANCI_DIL_RE}\b[^.]{{0,40}}\b(?:bilmiyorum|okuyamam|anlamam|okuyup\s+anlayamam|konuşamam)\b"
+)
+_DIL_OKU_RE = re.compile(
+    rf"\b{_YABANCI_DIL_RE}\b[^.]{{0,65}}\b(?:okudum|anladım|değerlendirdim|yorumladım|onaylamadım|inceledim|cevapladım)\b"
+)
+_CEVIRI_DESTEK_RE = re.compile(
+    r"\b(?:çeviri\s+uygulaması\s+(?:kullandım|ile)|tercüman\s+(?:okudu|çevirdi)|biri\s+çevirdi|google\s+translate\s+ile)\b"
+)
+_HAVA_YAGIS_RE = re.compile(
+    r"\b(?:sağanak\s+yağmur|şiddetli\s+yağmur|yağmur\s+yağıyordu|yağmur\s+vardı|sırılsıklam|şemsiye\s+altındaydı|her\s+yer\s+ıslaktı)\b"
+)
+_HAVA_KURU_RE = re.compile(
+    r"\b(?:hava\s+(?:tamamen\s+)?açıktı|güneşliydi|yağmur\s+yoktu|yerler\s+kupkuruydu|kupkuruydu|kupkuru|güneş\s+gözlüğü\w*)\b"
+)
+
+
+def _genel_sorusturma_ekle(konusma, sonuc):
+    """Yüksek kesinlikli genel soruşturma çelişki kalıplarını delil_ifade, tanik_supheli
+    ve kendi_ici listelerine ekler. Aynı satır çifti daha önce yakalandıysa tekrar eklemez."""
+    gorulen = set()
+    for kat in ("delil_ifade", "tanik_supheli", "capraz", "kendi_ici"):
+        for b in sonuc.get(kat, []):
+            sa = b.get("ifade_a", {}).get("sira")
+            sb = b.get("ifade_b", {}).get("sira")
+            if sa is not None and sb is not None:
+                gorulen.add((kat, min(sa, sb), max(sa, sb)))
+
+    def ekle_yeni(kat, s_a, s_b, tur, guc, gerekce, etiket=None):
+        a_s, b_s = (s_a, s_b) if s_a["sira"] <= s_b["sira"] else (s_b, s_a)
+        anahtar_pair = (kat, a_s["sira"], b_s["sira"])
+        anahtar_tur = (kat, a_s["sira"], b_s["sira"], tur)
+        if anahtar_tur in gorulen or (kat != "kendi_ici" and anahtar_pair in gorulen):
+            return
+        gorulen.add(anahtar_tur)
+        gorulen.add(anahtar_pair)
+        if kat == "kendi_ici":
+            kon = a_s["konusmaci"]
+        else:
+            kon = f'{a_s["konusmaci"]} ↔ {b_s["konusmaci"]}'
+        kayit = {
+            "konusmaci": kon,
+            "tur": tur,
+            "guc": guc,
+            "gerekce": gerekce,
+            "ifade_a": {"sira": a_s["sira"], "konusmaci": a_s["konusmaci"], "cumle": a_s["cumle"]},
+            "ifade_b": {"sira": b_s["sira"], "konusmaci": b_s["konusmaci"], "cumle": b_s["cumle"]},
+        }
+        if etiket:
+            kayit["etiket"] = etiket
+        sonuc[kat].append(kayit)
+
+    hazir = []
+    for s in konusma:
+        temiz = _analiz_temiz_metin(s["cumle"])
+        if _HIPOTETIK_RE.search(temiz):
+            continue
+        rol = konusmaci_rolu(s["konusmaci"])
+        kisi_k = konusmaci_anahtari(s["konusmaci"])
+        hazir.append((s, temiz, rol, kisi_k))
+
+    # 1) DELİL ↔ İFADE kontrolleri
+    deliller = [x for x in hazir if x[2] == "delil"]
+    ifadeler = [x for x in hazir if x[2] in ("şüpheli", "tanık", "müşteki", "mağdur")]
+    for sd, td, _, _ in deliller:
+        d_alkol = bool(_ALKOL_VAR_RE.search(td))
+        d_kapi = bool(_KAPI_KIRIK_RE.search(td))
+        d_darp = bool(_TEMAS_VAR_DELIL_RE.search(td))
+        d_surucu = bool(_SURUCU_VAR_RE.search(td))
+        d_dijital = bool(_DIJITAL_VAR_RE.search(td))
+        d_kripto = bool(_KRIPTO_VAR_RE.search(td))
+        d_disari = _DISARI_YER_RE.search(td)
+        for sf, tf, f_rol, _ in ifadeler:
+            farkli_tarih = _farkli_acik_tarih_mi(sd["cumle"], sf["cumle"])
+            if d_alkol and _ALKOL_YOK_RE.search(tf) and not farkli_tarih:
+                ekle_yeni("delil_ifade", sd, sf, "delil_ifade_durum", "yüksek",
+                          f'delil-ifade çelişkisi (alkol): {sd["konusmaci"]} alkol/promil tespit ederken {sf["konusmaci"]} alkol almadığını söylüyor')
+            if d_kapi and _KAPI_SAGLAM_RE.search(tf) and not farkli_tarih:
+                ekle_yeni("delil_ifade", sd, sf, "delil_ifade_durum", "yüksek",
+                          f'delil-ifade çelişkisi (kapı/kilit): {sd["konusmaci"]} kilidin zorlanarak kırıldığını/kapının açık olduğunu kaydederken {sf["konusmaci"]} kilitli/sağlam olduğunu söylüyor')
+            if d_darp and _TEMAS_YOK_RE.search(tf) and not farkli_tarih and f_rol == "şüpheli":
+                ekle_yeni("delil_ifade", sd, sf, "delil_ifade_eylem", "yüksek",
+                          f'delil-ifade çelişkisi (fiziksel temas/darp): {sd["konusmaci"]} darp/travma bulgusu kaydederken {sf["konusmaci"]} fiziksel temas olmadığını söylüyor')
+            if d_surucu and _SURUCU_DEGIL_RE.search(tf) and not farkli_tarih and f_rol == "şüpheli":
+                ekle_yeni("delil_ifade", sd, sf, "delil_ifade_rol", "yüksek",
+                          f'delil-ifade çelişkisi (sürücü rolü): {sd["konusmaci"]} sürücü koltuğunda olduğunu kaydederken {sf["konusmaci"]} aracı kendisinin kullanmadığını söylüyor')
+            if f_rol == "şüpheli":
+                m_ilce = _YER_GITMEDIM_RE.search(tf)
+                if m_ilce and m_ilce.group(1) in td and not farkli_tarih:
+                    ekle_yeni("delil_ifade", sd, sf, "delil_ifade_alibi", "yüksek",
+                              f'delil-ifade çelişkisi (konum): {sd["konusmaci"]} "{m_ilce.group(1)}" bölgesini kaydederken {sf["konusmaci"]} oraya hiç gitmediğini söylüyor')
+            if d_dijital and _DIJITAL_YOK_RE.search(tf) and not farkli_tarih and f_rol == "şüpheli":
+                sa_d = _satir_saatleri_dk(td)
+                sa_f = _satir_saatleri_dk(tf)
+                if not (sa_d and sa_f) or any(hd >= hf for hd in sa_d for hf in sa_f):
+                    ekle_yeni("delil_ifade", sd, sf, "delil_ifade_dijital", "yüksek",
+                              f'delil-ifade çelişkisi (dijital iz): {sd["konusmaci"]} cihaz/mesaj/panel etkinliği kaydederken {sf["konusmaci"]} o saatten sonra işlem yapmadığını söylüyor')
+            if d_kripto and _KRIPTO_YOK_RE.search(tf) and f_rol == "şüpheli":
+                ekle_yeni("delil_ifade", sd, sf, "delil_ifade_varlik", "yüksek",
+                          f'delil-ifade çelişkisi (kripto/hesap): {sd["konusmaci"]} aktif kripto hesabı kaydederken {sf["konusmaci"]} kripto cüzdanı olmadığını söylüyor')
+            if d_disari and _EVDE_UYU_RE.search(tf) and f_rol == "şüpheli" and not farkli_tarih:
+                sa_d = _satir_saatleri_dk(td)
+                sa_f = _satir_saatleri_dk(tf)
+                if sa_d and sa_f and any(abs(hd - hf) <= 30 for hd in sa_d for hf in sa_f):
+                    ekle_yeni("delil_ifade", sd, sf, "delil_ifade_alibi", "yüksek",
+                              f'delil-alibi çelişkisi: {sd["konusmaci"]} "{d_disari.group(0)}" konumunu kaydederken {sf["konusmaci"]} aynı zaman diliminde evde/uyuduğunu söylüyor')
+
+    # 2) TANIK / MÜŞTEKİ ↔ ŞÜPHELİ kontrolleri
+    taniklar = [x for x in hazir if x[2] in ("tanık", "müşteki", "mağdur")]
+    supheliler = [x for x in hazir if x[2] == "şüpheli"]
+    for st, tt, _, _ in taniklar:
+        t_surucu = bool(_SURUCU_VAR_RE.search(tt))
+        t_disari = _DISARI_YER_RE.search(tt)
+        t_yagis = bool(_HAVA_YAGIS_RE.search(tt))
+        t_kuru = bool(_HAVA_KURU_RE.search(tt))
+        for ss, ts, _, _ in supheliler:
+            if _farkli_acik_tarih_mi(st["cumle"], ss["cumle"]):
+                continue
+            if t_surucu and _SURUCU_DEGIL_RE.search(ts):
+                ekle_yeni("tanik_supheli", st, ss, "tanik_supheli_rol", "yüksek",
+                          f'tanık-şüpheli çelişkisi (sürücü rolü): {st["konusmaci"]} şüphelinin sürücü tarafında olduğunu söylerken {ss["konusmaci"]} aracı kendisinin kullanmadığını söylüyor')
+            if t_disari and _EVDE_UYU_RE.search(ts):
+                sa_t = _satir_saatleri_dk(tt)
+                sa_s = _satir_saatleri_dk(ts)
+                if sa_t and sa_s and any(abs(ht - hs) <= 30 for ht in sa_t for hs in sa_s):
+                    ekle_yeni("tanik_supheli", st, ss, "tanik_supheli_alibi", "yüksek",
+                              f'tanık-şüpheli alibi çelişkisi: {st["konusmaci"]} "{t_disari.group(0)}" konumunu bildirirken {ss["konusmaci"]} aynı saatlerde evde/uyuduğunu söylüyor')
+            s_yagis = bool(_HAVA_YAGIS_RE.search(ts))
+            s_kuru = bool(_HAVA_KURU_RE.search(ts))
+            if (t_yagis and s_kuru) or (t_kuru and s_yagis):
+                ekle_yeni("tanik_supheli", st, ss, "tanik_supheli_ortam", "yüksek",
+                          f'tanık-şüpheli ortam/hava çelişkisi: {st["konusmaci"]} ve {ss["konusmaci"]} aynı olay anı için zıt hava/zemin durumu tarif ediyor (yağışlı/ıslak ↔ açık/kupkuru)')
+
+    # 3) KENDİ-İÇİ (çoklu ifade / aşamalı ifade kayması ve örtük ön-koşul) kontrolleri
+    for i in range(len(hazir)):
+        sa, ta, rol_a, ka = hazir[i]
+        if rol_a == "delil":
+            continue
+        for j in range(i + 1, len(hazir)):
+            sb, tb, _, kb = hazir[j]
+            if ka != kb:
+                continue
+            if (_TANIMA_YOK_RE.search(ta) and _TANIMA_VAR_RE.search(tb)) or (_TANIMA_YOK_RE.search(tb) and _TANIMA_VAR_RE.search(ta)):
+                ekle_yeni("kendi_ici", sa, sb, "tanima_kaymasi", "yüksek",
+                          "aynı kişinin ifadelerinde tanıma düzeyi değişiyor (tanımıyorum/ilk kez gördüm ↔ tanırım/ticari ilişki)", "olası tutarsızlık")
+            if (_EV_GIRMEDIM_RE.search(ta) and _EV_GIRDIM_RE.search(tb)) or (_EV_GIRMEDIM_RE.search(tb) and _EV_GIRDIM_RE.search(ta)):
+                ekle_yeni("kendi_ici", sa, sb, "yer", "yüksek",
+                          "aynı kişinin ifadelerinde eve/iş yerine gitme-girme çelişkisi var (hiç gitmedim/girmedim ↔ girip/girdim)", "olası tutarsızlık")
+            if (_TEMAS_YOK_RE.search(ta) and _TEMAS_VAR_IFADE_RE.search(tb)) or (_TEMAS_YOK_RE.search(tb) and _TEMAS_VAR_IFADE_RE.search(ta)):
+                ekle_yeni("kendi_ici", sa, sb, "eylem", "yüksek",
+                          "aynı kişinin ifadelerinde fiziksel temas çelişkisi var (temas olmadı/el kaldırmadım ↔ ittim/vurdum)", "olası tutarsızlık")
+            m_y1, m_v1 = _ZARF_DOKUNMADIM_RE.search(ta), _ZARF_ALDIM_RE.search(tb)
+            m_y2, m_v2 = _ZARF_DOKUNMADIM_RE.search(tb), _ZARF_ALDIM_RE.search(ta)
+            for my, mv in ((m_y1, m_v1), (m_y2, m_v2)):
+                if my and mv:
+                    k1 = _GENEL_ARAC_KOK_RE.match(my.group(1))
+                    k2 = _GENEL_ARAC_KOK_RE.match(mv.group(1))
+                    if k1 and k2 and k1.group(1) == k2.group(1):
+                        ekle_yeni("kendi_ici", sa, sb, "eylem", "yüksek",
+                                  f'aynı kişinin ifadelerinde "{k1.group(1)}" nesnesine dair çelişki var (dokunmadım/almadım ↔ aldım/açtım)', "olası tutarsızlık")
+            # Fiziksel engel / uzuv kısıtı <-> aynı taraf uzvuyla eylem
+            for tk, te in ((ta, tb), (tb, ta)):
+                mk = _UZUV_KISIT_RE.search(tk)
+                me = _UZUV_EYLEM_RE.search(te)
+                if mk and me:
+                    taraf_k, taraf_e = mk.group(1), me.group(1)
+                    if not (taraf_k and taraf_e and taraf_k != taraf_e):
+                        ekle_yeni("kendi_ici", sa, sb, "fiziksel_imkansizlik", "yüksek",
+                                  f'fiziksel kısıt çelişkisi: aynı kişinin "{mk.group(0)}" beyanı ile "{me.group(0)}" eylemi çelişiyor', "olası tutarsızlık")
+            # Kapalı kap/zarf açmama <-> içindeki detayı bilme
+            for tk, te in ((ta, tb), (tb, ta)):
+                ma = _KAP_ACMADIM_RE.search(tk)
+                mi = _KAP_ICERIK_RE.search(te)
+                if ma and mi and ma.group(1) == mi.group(1):
+                    ekle_yeni("kendi_ici", sa, sb, "onkosul_ihlali", "yüksek",
+                              f'ön-koşul çelişkisi: "{ma.group(1)}" açılmadığı/bakılmadığı hâlde içindeki ayrıntı tarif ediliyor', "olası tutarsızlık")
+            # Yabancı dil bilmeme <-> aynı dilde metni okuyup değerlendirme (çeviri desteği yoksa)
+            for tk, te in ((ta, tb), (tb, ta)):
+                md_yok = _DIL_BILMEM_RE.search(tk)
+                md_var = _DIL_OKU_RE.search(te)
+                if md_yok and md_var and md_yok.group(1) == md_var.group(1) and not _CEVIRI_DESTEK_RE.search(te):
+                    ekle_yeni("kendi_ici", sa, sb, "dil_bilgisi_celiskisi", "yüksek",
+                              f'örtük anlamsal çelişki ({md_yok.group(1)}): dili hiç bilmediğini/okuyamadığını söyleyip aynı dildeki içeriği okuyup değerlendiriyor', "olası tutarsızlık")
+
+
 def tum_celiskileri_bul(konusma):
     """Kendi-içi, delil-ifade, tanık-şüpheli ve çapraz (tanıklar arası) çelişkileri döndürür."""
     c = _cekirdek()
     konusma_analiz, orijinal_harita = c._analiz_kopyasi_hazirla(konusma)
+    kendi_ici_ham = c.celiskileri_bul(konusma_analiz)
+    # Açık tarihli iki cümle farklı günlere aitse yanlış alarmı ele
+    kendi_ici_temiz = [
+        b for b in kendi_ici_ham
+        if not _farkli_acik_tarih_mi(
+            b.get("ifade_a", {}).get("cumle", ""),
+            b.get("ifade_b", {}).get("cumle", ""),
+        )
+    ]
     sonuc = {
-        "kendi_ici": c.celiskileri_bul(konusma_analiz),
+        "kendi_ici": kendi_ici_temiz,
         "delil_ifade": delil_celiskileri_bul(konusma_analiz),
         "tanik_supheli": tanik_supheli_celiskileri_bul(konusma_analiz),
         "capraz": capraz_celiskileri_bul(konusma_analiz),
     }
+    _genel_sorusturma_ekle(konusma_analiz, sonuc)
     for kat in sonuc.values():
         for bulgu in kat:
             for alan in ("ifade_a", "ifade_b"):

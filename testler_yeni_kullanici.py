@@ -211,6 +211,115 @@ class TestYeniKullaniciRegresyon(unittest.TestCase):
         ks_15 = [i["deger"] for i in iddialari_cikar("Olay yerinde 15 kişi vardı.") if i.get("anahtar") == "kisi_sayisi"]
         self.assertEqual(ks_15, ["15"])
 
+    def test_tarih_saat_satiri_konusmaci_sanilmaz_ve_coklu_baslik_ayrisir(self):
+        metin = (
+            "[ŞÜPHELİ - MURAT ŞAHİN - KOLLUK İFADE TUTANAĞI]\n"
+            "Tarih: 10.10.2026\n"
+            "Müşteki Burak Öz'ü hayatımda ilk kez burada gördüm, kendisini kesinlikle tanımıyorum.\n"
+            "[ŞÜPHELİ - MURAT ŞAHİN - CUMHURİYET SAVCILIĞI EK İFADE TUTANAĞI]\n"
+            "Tarih: 18.10.2026 Saat: 14:20\n"
+            "Burak Öz'ü mahalleden simaen tanırım ama evine hiç girmedim, masadaki zarfa da dokunmadım.\n"
+            "[ŞÜPHELİ - MURAT ŞAHİN - SULH CEZA HÂKİMLİĞİ SORGUSU]\n"
+            "Tarih: 25.10.2026\n"
+            "Burak Öz ile 2 yıldır ticari ilişkimiz var. Evine girip masadaki zarfı emanet olarak aldım."
+        )
+        s = analiz_et(metin, maskele_acik=False)
+        konusmacilar = {c["konusmaci"] for c in s["cumleler"]}
+        self.assertEqual(konusmacilar, {"Şüpheli (MURAT ŞAHİN)"})
+        self.assertTrue(any(b["tur"] == "tanima_kaymasi" for b in s["kendi_ici"]))
+        self.assertTrue(any(b["tur"] == "yer" for b in s["kendi_ici"]))
+
+    def test_alkol_kapi_surucu_dijital_kripto_ve_alibi_celiskileri(self):
+        m_alkol = (
+            "[ŞÜPHELİ - KEMAL YILDIZ - İFADE TUTANAĞI]\n"
+            "O akşam kesinlikle alkol almadım.\n"
+            "[DELİL - ADLİ TIP / ALKOL RAPORU]\n"
+            "Saat 22:45'te alınan kan örneğinde Kemal Yıldız'da 1,42 promil alkol tespit edilmiştir."
+        )
+        s1 = analiz_et(m_alkol, maskele_acik=False)
+        self.assertTrue(any("alkol" in b["gerekce"] for b in s1["delil_ifade"]))
+
+        m_kapi = (
+            "[TANIK - FATMA ÖZTÜRK - İFADE TUTANAĞI]\n"
+            "Olay yerine saat 22:30'da vardığımda dairenin giriş kapısı içeriden kilitliydi ve kilit sağlamdı.\n"
+            "[DELİL - OLAY YERİ İNCELEME TUTANAĞI]\n"
+            "Daire giriş kapısının kilit göbeğinin dışarıdan zorlanarak kırıldığı ve kapının açık vaziyette olduğu tespit edilmiştir."
+        )
+        s2 = analiz_et(m_kapi, maskele_acik=False)
+        self.assertTrue(any("kapı/kilit" in b["gerekce"] for b in s2["delil_ifade"]))
+
+        m_dijital = (
+            "[ŞÜPHELİ - ZEYNEP AYDIN - İFADE TUTANAĞI]\n"
+            "13.10.2026 günü saat 14:00'te telefonumu otobüste kaybettim. O saatten sonra kimseye mesaj atmadım.\n"
+            "Kripto cüzdanım da hiç olmadı.\n"
+            "[BİLİRKİŞİ RAPORU - DİJİTAL İNCELEME]\n"
+            "13.10.2026 saat 16:15'te şüphelinin kendi telefon IMEI'si üzerinden 4 ayrı WhatsApp mesajı gönderildiği tespit edilmiştir.\n"
+            "[DELİL - BANKA YAZIŞMASI]\n"
+            "Zeynep Aydın adına kayıtlı aktif bir kripto borsası hesabı mevcuttur."
+        )
+        s3 = analiz_et(m_dijital, maskele_acik=False)
+        self.assertTrue(any(b["tur"] == "delil_ifade_dijital" for b in s3["delil_ifade"]))
+        self.assertTrue(any(b["tur"] == "delil_ifade_varlik" for b in s3["delil_ifade"]))
+
+    def test_farkli_acik_tarih_ve_hipotetik_yanlis_alarm_yok(self):
+        metin = (
+            "[ŞÜPHELİ - KEMAL YILDIZ - İFADE TUTANAĞI]\n"
+            "14.11.2026 günü saat 22:00'de evimde ailemle birlikteydim.\n"
+            "15.11.2026 günü saat 22:00'de iş yerimde ofisteydim.\n"
+            'Eşim bana saat 21:00\'de "Markete gideceğim, süt alacağım" dedi.\n'
+            "Eğer olay yerinde olsaydım mutlaka kameralara yakalanırdım, zaten üzerimde ruhsatsız tabanca falan yoktu."
+        )
+        s = analiz_et(metin, maskele_acik=False)
+        self.assertEqual(s["kendi_ici"], [])
+
+    def test_ortuk_anlamsal_fiziksel_zarf_dil_hava_ve_yanlis_alarm(self):
+        m_alci = (
+            "[ŞÜPHELİ - TARIK AKSOY - İFADE TUTANAĞI]\n"
+            "Geçen haftadan beri sağ kolum alçıda, parmaklarımı oynatamıyorum.\n"
+            "Olay günü tutanağı sağ elimle imzaladım."
+        )
+        self.assertTrue(any(b["tur"] == "fiziksel_imkansizlik" for b in analiz_et(m_alci, maskele_acik=False)["kendi_ici"]))
+
+        # Farklı taraf uzuv yanlış alarm vermemeli
+        m_farkli_el = (
+            "[ŞÜPHELİ - TARIK AKSOY - İFADE TUTANAĞI]\n"
+            "Sağ kolum alçıda, kullanamıyorum.\n"
+            "Tutanağı sol elimle imzaladım."
+        )
+        self.assertEqual(analiz_et(m_farkli_el, maskele_acik=False)["kendi_ici"], [])
+
+        m_zarf = (
+            "[ŞÜPHELİ - NİLÜFER KORKMAZ - İFADE TUTANAĞI]\n"
+            "Masanın üzerindeki zarfa dokunmadım, ağzını açmadım.\n"
+            "Zarfın içindeki kâğıdın mavi mürekkeple yazıldığını fark ettim."
+        )
+        self.assertTrue(any(b["tur"] == "onkosul_ihlali" for b in analiz_et(m_zarf, maskele_acik=False)["kendi_ici"]))
+
+        m_dil = (
+            "[ŞÜPHELİ - HAKAN ÖZDEMİR - İFADE TUTANAĞI]\n"
+            "İngilizce bilmiyorum, tek kelime bile okuyup anlayamam.\n"
+            "Gelen İngilizce sözleşmenin maddesini okudum ve onaylamadım."
+        )
+        self.assertTrue(any(b["tur"] == "dil_bilgisi_celiskisi" for b in analiz_et(m_dil, maskele_acik=False)["kendi_ici"]))
+
+        m_hava = (
+            "[TANIK - CANER TAŞ - İFADE TUTANAĞI]\n"
+            "Tarih: 05.11.2026 Saat: 19:30\n"
+            "Dışarıda şiddetli sağanak yağmur vardı, herkes sırılsıklam olmuştu.\n"
+            "[ŞÜPHELİ - DENİZ POLAT - İFADE TUTANAĞI]\n"
+            "Tarih: 05.11.2026 Saat: 19:30\n"
+            "Aynı saatte hava tamamen açıktı, yerler kupkuruydu."
+        )
+        self.assertTrue(any(b["tur"] == "tanik_supheli_ortam" for b in analiz_et(m_hava, maskele_acik=False)["tanik_supheli"]))
+
+        m_kontrol = (
+            "[ŞÜPHELİ - KEREM YALÇIN - İFADE TUTANAĞI]\n"
+            "Eskiden günde bir paket sigara içerdim ama üç yıldır ağzıma bile sürmüyorum.\n"
+            "Raporun tamamını bitirmedim, yalnızca ilk taslağını hazırlayıp gönderdim.\n"
+            "O akşam Mert beni üç kez aradı ama ben Mert'i hiç aramadım."
+        )
+        self.assertEqual(analiz_et(m_kontrol, maskele_acik=False)["kendi_ici"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

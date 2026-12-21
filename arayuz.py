@@ -10,7 +10,10 @@ Yapay zekâ kutucuğu işaretlenmediği sürece hiçbir metin bilgisayarın dı�
 import base64
 import json
 import os
+import shutil
+import subprocess
 import sys
+import time
 import urllib.parse
 import urllib.request
 import webbrowser
@@ -101,6 +104,7 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
             sorgu = urllib.parse.parse_qs(parca.query)
             hedef_url = (sorgu.get("url") or [None])[0]
             bilgi = yerel_modelleri_listele(yerel_url=hedef_url or None)
+            bilgi["ollama_kurulu"] = bool(shutil.which("ollama"))
             veri = json.dumps(bilgi, ensure_ascii=False).encode("utf-8")
             self._gonder(200, "application/json; charset=utf-8", veri)
         elif yol == "/favicon.ico":
@@ -114,6 +118,36 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
             self._gonder(404, "text/plain; charset=utf-8", b"Bulunamadi")
 
     def do_POST(self):
+        if self.path == "/api/yerel_llm_baslat":
+            ollama_yol = shutil.which("ollama")
+            if not ollama_yol:
+                self._gonder(
+                    400,
+                    "application/json; charset=utf-8",
+                    json.dumps({"hazir": False, "ollama_kurulu": False, "hata": "Bu bilgisayarda Ollama kurulu bulunamadı."}, ensure_ascii=False).encode("utf-8"),
+                )
+                return
+            try:
+                bilgi = yerel_modelleri_listele()
+                if not bilgi.get("hazir"):
+                    bayrak = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                    subprocess.Popen(
+                        [ollama_yol, "serve"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        stdin=subprocess.DEVNULL,
+                        creationflags=bayrak,
+                    )
+                    for _ in range(12):
+                        time.sleep(0.4)
+                        bilgi = yerel_modelleri_listele()
+                        if bilgi.get("hazir"):
+                            break
+                bilgi["ollama_kurulu"] = True
+                self._gonder(200, "application/json; charset=utf-8", json.dumps(bilgi, ensure_ascii=False).encode("utf-8"))
+            except Exception as e:
+                self._gonder(500, "application/json; charset=utf-8", json.dumps({"hazir": False, "ollama_kurulu": True, "hata": str(e)}, ensure_ascii=False).encode("utf-8"))
+            return
         if self.path == "/api/dosya_oku":
             try:
                 istek = self._json_oku()

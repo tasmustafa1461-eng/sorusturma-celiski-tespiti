@@ -151,6 +151,7 @@ Etiketsiz düz metin tek kişinin ifadesi sayılır. Bir/birden fazla .txt / .do
         <option value="düşük">AI Eşik: Tümü (Düşük+)</option>
       </select>
       <span id="yerelLlmDurum" class="gizli" style="font-size:12px;color:#475569;"></span>
+      <button id="btnOllamaBaslat" class="gizli" type="button" style="padding:3px 10px;font-size:12px;background:#0f766e;color:#fff;border:none;border-radius:6px;cursor:pointer;">Yerel Modeli Başlat</button>
     </div>
     <div id="hataAlani" class="hata-banner gizli"></div>
     <div id="bilgiAlani" class="bilgi-banner gizli"></div>
@@ -759,6 +760,7 @@ document.getElementById('btnYazdir').onclick = () => window.print();
 async function yerelLlmDurumKontrol() {
   const span = document.getElementById('yerelLlmDurum');
   const inp = document.getElementById('inpAiModel');
+  const btnBaslat = document.getElementById('btnOllamaBaslat');
   const urlVal = document.getElementById('inpAiUrl').value.trim();
   span.textContent = 'Yerel sunucu kontrol ediliyor...';
   try {
@@ -770,18 +772,76 @@ async function yerelLlmDurumKontrol() {
       if (m && !inp.value.trim()) inp.placeholder = 'Otomatik: ' + m;
       span.style.color = '#15803d';
       span.textContent = m ? `Hazır (${m} · ${b.protokol} · çevrimdışı)` : `Yerel sunucu açık (${b.protokol}, model yok)`;
+      if (btnBaslat) btnBaslat.classList.add('gizli');
     } else if (b.hata && b.hata.includes('güvenlik sınırı')) {
       span.style.color = '#b91c1c';
       span.textContent = b.hata;
+      if (btnBaslat) btnBaslat.classList.add('gizli');
     } else {
       span.style.color = '#b45309';
-      span.textContent = `Yerel sunucu kapalı (${b.url}) — Ollama: ollama pull gemma3:4b`;
+      span.textContent = b.ollama_kurulu
+        ? 'Yerel dil modeli (Ollama) kurulu ama kapalı.'
+        : `Yerel sunucu kapalı (${b.url}) — Ollama: ollama pull gemma3:4b`;
+      if (btnBaslat) btnBaslat.classList.toggle('gizli', !b.ollama_kurulu);
     }
+    return b;
   } catch (_) {
     span.style.color = '#b45309';
     span.textContent = 'Yerel sunucu durumu okunamadı.';
+    if (btnBaslat) btnBaslat.classList.add('gizli');
+    return null;
   }
 }
+
+async function yerelLlmOtomatikBagla() {
+  const chk = document.getElementById('chkAi');
+  const durum = document.getElementById('yerelLlmDurum');
+  const btnBaslat = document.getElementById('btnOllamaBaslat');
+  if (chk.checked) return;
+  try {
+    const r = await fetch('/api/yerel_llm');
+    const b = await r.json();
+    if (b.hazir && (b.onerilen_model || (b.modeller && b.modeller.length))) {
+      chk.checked = true;
+      aiAyarlariGuncelle();
+    } else if (b.ollama_kurulu) {
+      durum.classList.remove('gizli');
+      durum.style.color = '#b45309';
+      durum.textContent = 'Hibrit dil modeli (Ollama) kurulu ama kapalı — tek tıkla aç:';
+      if (btnBaslat) btnBaslat.classList.remove('gizli');
+    }
+  } catch (_) {}
+}
+
+const _btnOllama = document.getElementById('btnOllamaBaslat');
+if (_btnOllama) {
+  _btnOllama.onclick = async () => {
+    const durum = document.getElementById('yerelLlmDurum');
+    _btnOllama.disabled = true;
+    _btnOllama.textContent = 'Başlatılıyor...';
+    durum.classList.remove('gizli');
+    durum.style.color = '#475569';
+    durum.textContent = 'Yerel Ollama servisi başlatılıyor...';
+    try {
+      const r = await fetch('/api/yerel_llm_baslat', { method: 'POST' });
+      const b = await r.json();
+      if (b.hazir) {
+        document.getElementById('chkAi').checked = true;
+        aiAyarlariGuncelle();
+      } else {
+        durum.style.color = '#b91c1c';
+        durum.textContent = b.hata || 'Ollama başlatılamadı.';
+      }
+    } catch (_) {
+      durum.style.color = '#b91c1c';
+      durum.textContent = 'Ollama başlatma isteği başarısız oldu.';
+    } finally {
+      _btnOllama.disabled = false;
+      _btnOllama.textContent = 'Yerel Modeli Başlat';
+    }
+  };
+}
+yerelLlmOtomatikBagla();
 
 function aiAyarlariGuncelle() {
   const acik = document.getElementById('chkAi').checked;
