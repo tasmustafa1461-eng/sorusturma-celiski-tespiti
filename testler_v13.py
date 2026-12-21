@@ -142,7 +142,7 @@ class TestV13Ozellikleri(unittest.TestCase):
             istek = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/dosya_oku",
                 data=json.dumps({"ad": "tutanak.udf", "b64": base64.b64encode(udf_ham).decode("ascii")}).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "X-CSRF-Token": arayuz.CSRF_TOKEN},
                 method="POST",
             )
             with urllib.request.urlopen(istek, timeout=5) as r:

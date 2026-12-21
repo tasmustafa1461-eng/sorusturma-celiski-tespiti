@@ -2,7 +2,8 @@
 # Yönetici izni gerektirmez. Hedef: %LOCALAPPDATA%\Programs\SorusturmaCeliskiTespiti
 
 param(
-    [string]$HedefKlasor = (Join-Path $env:LOCALAPPDATA "Programs\SorusturmaCeliskiTespiti")
+    [string]$HedefKlasor = (Join-Path $env:LOCALAPPDATA "Programs\SorusturmaCeliskiTespiti"),
+    [switch]$AtlaSha256
 )
 
 $ErrorActionPreference = "Stop"
@@ -16,6 +17,24 @@ $KaldirKaynak = Join-Path $KaynakKlasor "kaldir.ps1"
 
 if (-not (Test-Path $ExeKaynak)) {
     Write-Error "Bulunamadı: $ExeKaynak. Önce paketle_exe.bat çalıştırın."
+}
+
+# Bütünlük doğrulaması (SHA-256)
+if (-not $AtlaSha256) {
+    if (-not (Test-Path $ShaKaynak)) {
+        Write-Error "Bütünlük dosyası bulunamadı: $ShaKaynak. Kurulum güvenlik nedeniyle durduruldu (zorlamak için -AtlaSha256)."
+    }
+    $BeklenenSatir = (Get-Content -Path $ShaKaynak -Raw).Trim()
+    if ($BeklenenSatir -match '^([0-9a-fA-F]{64})') {
+        $BeklenenHash = $Matches[1].ToLower()
+    } else {
+        Write-Error "Geçersiz SHA-256 dosyası biçimi: $ShaKaynak"
+    }
+    $GercekHash = (Get-FileHash -Path $ExeKaynak -Algorithm SHA256).Hash.ToLower()
+    if ($GercekHash -ne $BeklenenHash) {
+        Write-Error "SHA-256 doğrulaması başarısız! Beklenen: $BeklenenHash, Bulunan: $GercekHash. Kurulum durduruldu."
+    }
+    Write-Host "SHA-256 bütünlük doğrulaması başarılı: $GercekHash"
 }
 
 # Uygulama çalışıyorsa nazikçe durdur

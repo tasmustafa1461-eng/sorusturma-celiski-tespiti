@@ -23,7 +23,7 @@ from sorusturma_ek import (
     zaman_bosluklari_bul,
 )
 
-SURUM = "2.3"
+SURUM = "2.4"
 
 UYARI_NOTU = (
     "Not: Bu çıktı delil değildir. Olası tutarsızlık, yalan anlamına gelmez; dürüst insanlar da "

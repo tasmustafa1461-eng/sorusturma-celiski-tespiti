@@ -168,7 +168,7 @@ class TestV20Yenilikler(unittest.TestCase):
                     "maskele": True,
                     "kisi_adlari": "Mehmet",
                 }).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "X-CSRF-Token": arayuz.CSRF_TOKEN},
             )
             with urllib.request.urlopen(req) as r:
                 sonuc = json.loads(r.read().decode("utf-8"))

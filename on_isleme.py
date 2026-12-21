@@ -518,11 +518,62 @@ def coklu_dosya_oku(yollar, maskele_fn=None):
     return konusma, uyarilar, toplam_sayac
 
 
+_AZAMI_ZIP_XML_BAYT = 20 * 1024 * 1024  # XML zip-bomb koruması (20 MB)
+_AZAMI_PDF_AKIS_BAYT = 10 * 1024 * 1024  # Tek PDF akışı açma sınırı (10 MB)
+_AZAMI_PDF_TOPLAM_BAYT = 40 * 1024 * 1024  # Tüm PDF akışları toplam açma sınırı (40 MB)
+
+
+def _zip_guvenli_oku(zf, giris_adi, azami_bayt=_AZAMI_ZIP_XML_BAYT):
+    """ZIP içindeki bir XML dosyasını sıkıştırma bombasına karşı boyut sınırı ile okur."""
+    bilgi = zf.getinfo(giris_adi)
+    if bilgi.file_size > azami_bayt:
+        raise ValueError(
+            f"Belge içi '{giris_adi}' bileşeni izin verilen sınırı aşıyor "
+            f"({bilgi.file_size // (1024 * 1024)} MB > {azami_bayt // (1024 * 1024)} MB)."
+        )
+    parcalar = []
+    toplam = 0
+    with zf.open(bilgi, "r") as akis:
+        while True:
+            parca = akis.read(65536)
+            if not parca:
+                break
+            toplam += len(parca)
+            if toplam > azami_bayt:
+                raise ValueError(
+                    f"Belge içi '{giris_adi}' açılırken boyut sınırı aşıldı "
+                    f"(en fazla {azami_bayt // (1024 * 1024)} MB)."
+                )
+            parcalar.append(parca)
+    return b"".join(parcalar)
+
+
+def _pdf_guvenli_ac(ham_akis, azami_bayt=_AZAMI_PDF_AKIS_BAYT):
+    """PDF zlib akışını açma bombasına karşı boyut sınırı ile açar."""
+    for wbits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
+        try:
+            acici = zlib.decompressobj(wbits)
+            veri = acici.decompress(ham_akis, azami_bayt + 1)
+            if len(veri) > azami_bayt or acici.unconsumed_tail:
+                raise ValueError(
+                    f"PDF içerik akışı izin verilen açma sınırını aşıyor (en fazla {azami_bayt // (1024 * 1024)} MB)."
+                )
+            kalan = acici.flush()
+            if len(veri) + len(kalan) > azami_bayt:
+                raise ValueError(
+                    f"PDF içerik akışı izin verilen açma sınırını aşıyor (en fazla {azami_bayt // (1024 * 1024)} MB)."
+                )
+            return veri + kalan
+        except zlib.error:
+            continue
+    return None
+
+
 def docx_metin_oku(ham_bytes):
     """Word (.docx) belgesinin ham baytlarından ek kütüphane olmadan düz metin çıkarır."""
     try:
         with zipfile.ZipFile(io.BytesIO(ham_bytes)) as zf:
-            xml_veri = zf.read("word/document.xml")
+            xml_veri = _zip_guvenli_oku(zf, "word/document.xml")
     except (zipfile.BadZipFile, KeyError) as e:
         raise ValueError(f"Geçerli bir .docx belgesi değil: {e}") from e
     kok = ET.fromstring(xml_veri)
@@ -557,7 +608,7 @@ def udf_metin_oku(ham_bytes):
                     break
             if not xml_ad:
                 raise KeyError("content.xml bulunamadı")
-            xml_veri = zf.read(xml_ad)
+            xml_veri = _zip_guvenli_oku(zf, xml_ad)
     except (zipfile.BadZipFile, KeyError) as e:
         raise ValueError(f"Geçerli bir UYAP .udf belgesi değil: {e}") from e
     try:
@@ -709,15 +760,16 @@ def pdf_metin_oku(ham_bytes):
 
     # 2) Saf Python yedek (harici bağımlılık gerekmez)
     parcalar = []
+    toplam_acilan = 0
     for ham_akis in _PDF_STREAM_RE.findall(ham_bytes):
-        cozulmus = None
-        for wbits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
-            try:
-                cozulmus = zlib.decompress(ham_akis, wbits)
-                break
-            except zlib.error:
-                continue
+        cozulmus = _pdf_guvenli_ac(ham_akis)
         veri = cozulmus if cozulmus is not None else ham_akis
+        toplam_acilan += len(veri)
+        if toplam_acilan > _AZAMI_PDF_TOPLAM_BAYT:
+            raise ValueError(
+                f"PDF belgesi izin verilen toplam içerik sınırını aşıyor "
+                f"(en fazla {_AZAMI_PDF_TOPLAM_BAYT // (1024 * 1024)} MB)."
+            )
         if b"BT" in veri and b"ET" in veri:
             cikan = _pdf_icerik_metin_cikar(veri)
             if cikan:

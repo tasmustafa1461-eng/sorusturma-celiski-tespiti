@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="__CSRF_TOKEN__">
 <title>Soruşturma Çelişki ve Delil Analizi — v__SURUM__ Çalışma Tezgâhı</title>
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <style>
@@ -240,9 +241,10 @@ document.getElementById('dosyaSec').onchange = async (e) => {
     try {
       if (/\.(docx|udf|pdf|txt)$/.test(alt)) {
         const b64 = await dosyaBase64(d);
+        const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
         const r = await fetch('/api/dosya_oku', {
           method: 'POST',
-          headers: {'Content-Type': 'application/json'},
+          headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
           body: JSON.stringify({ad: d.name, b64}),
         });
         const j = await r.json();
@@ -666,9 +668,10 @@ document.getElementById('btnAnaliz').onclick = async () => {
     const aiAcik = document.getElementById('chkAi').checked;
     const aiSag = document.getElementById('selAiSaglayici').value;
     const aiNli = aiAcik && aiSag === 'nli';
+    const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
     const r = await fetch('/api/analiz', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
       body: JSON.stringify({
         metin,
         maskele: document.getElementById('chkMaskele').checked,
@@ -712,9 +715,10 @@ document.getElementById('btnRapor').onclick = async () => {
     const aiSag = document.getElementById('selAiSaglayici').value;
     const aiNli = aiAcik && aiSag === 'nli';
     const vakaAdi = document.getElementById('vakaAdi').value.trim();
+    const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
     const r = await fetch('/api/rapor', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
       body: JSON.stringify({
         metin,
         vaka_adi: vakaAdi,
@@ -823,7 +827,11 @@ if (_btnOllama) {
     durum.style.color = '#475569';
     durum.textContent = 'Yerel Ollama servisi başlatılıyor...';
     try {
-      const r = await fetch('/api/yerel_llm_baslat', { method: 'POST' });
+      const csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+      const r = await fetch('/api/yerel_llm_baslat', {
+        method: 'POST',
+        headers: {'X-CSRF-Token': csrf},
+      });
       const b = await r.json();
       if (b.hazir) {
         document.getElementById('chkAi').checked = true;

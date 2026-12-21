@@ -47,7 +47,7 @@ class TestYerelArayuz(unittest.TestCase):
             istek = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/analiz",
                 data=veri,
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "X-CSRF-Token": arayuz.CSRF_TOKEN},
                 method="POST",
             )
             with urllib.request.urlopen(istek, timeout=5) as r:
@@ -59,7 +59,7 @@ class TestYerelArayuz(unittest.TestCase):
             istek_rapor = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/rapor",
                 data=veri,
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "X-CSRF-Token": arayuz.CSRF_TOKEN},
                 method="POST",
             )
             with urllib.request.urlopen(istek_rapor, timeout=5) as r:
@@ -79,7 +79,7 @@ class TestYerelArayuz(unittest.TestCase):
             docx_istek = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/dosya_oku",
                 data=json.dumps({"ad": "a.docx", "b64": base64.b64encode(buf.getvalue()).decode("ascii")}).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "X-CSRF-Token": arayuz.CSRF_TOKEN},
                 method="POST",
             )
             with urllib.request.urlopen(docx_istek, timeout=5) as r:
@@ -106,7 +106,7 @@ class TestYerelArayuz(unittest.TestCase):
                 nli_istek = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/analiz",
                     data=nli_veri,
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-CSRF-Token": arayuz.CSRF_TOKEN},
                     method="POST",
                 )
                 with urllib.request.urlopen(nli_istek, timeout=5) as r:
@@ -123,7 +123,7 @@ class TestYerelArayuz(unittest.TestCase):
             bad_istek = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/analiz",
                 data=bad_veri,
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "X-CSRF-Token": arayuz.CSRF_TOKEN},
                 method="POST",
             )
             with self.assertRaises(urllib.error.HTTPError) as ctx:
@@ -216,7 +216,7 @@ class TestYerelArayuz(unittest.TestCase):
             req_cp = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/dosya_oku",
                 data=json.dumps({"ad": "ifade.txt", "b64": base64.b64encode(cp_bytes).decode("ascii")}).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "X-CSRF-Token": arayuz.CSRF_TOKEN},
                 method="POST",
             )
             with urllib.request.urlopen(req_cp, timeout=5) as r:
@@ -229,7 +229,7 @@ class TestYerelArayuz(unittest.TestCase):
             req_u16 = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/dosya_oku",
                 data=json.dumps({"ad": "not.txt", "b64": base64.b64encode(u16_bytes).decode("ascii")}).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
+                headers={"Content-Type": "application/json", "X-CSRF-Token": arayuz.CSRF_TOKEN},
                 method="POST",
             )
             with urllib.request.urlopen(req_u16, timeout=5) as r:
@@ -241,7 +241,7 @@ class TestYerelArayuz(unittest.TestCase):
                 req_err = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/dosya_oku",
                     data=json.dumps(payload).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-CSRF-Token": arayuz.CSRF_TOKEN},
                     method="POST",
                 )
                 with self.assertRaises(urllib.error.HTTPError) as ctx:
@@ -253,7 +253,7 @@ class TestYerelArayuz(unittest.TestCase):
                 req_bad = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/analiz",
                     data=raw,
-                    headers={"Content-Type": "application/json"},
+                    headers={"Content-Type": "application/json", "X-CSRF-Token": arayuz.CSRF_TOKEN},
                     method="POST",
                 )
                 with self.assertRaises(urllib.error.HTTPError) as ctx:
@@ -278,6 +278,86 @@ class TestYerelArayuz(unittest.TestCase):
         ozet = cizelge.anlasilan("Dün saat 22:15'te maskeli 3 kişi mavi araba ile görüntülendi.")
         self.assertIn("renk:arac=mavi", ozet)
         self.assertIn("kisi_sayisi=3", ozet)
+
+    def test_guvenlik_csrf_origin_host_baslik_ve_bomba_korumasi(self):
+        import zlib
+        from anlamsal import _yerel_adres_dogrula
+        from on_isleme import _AZAMI_PDF_AKIS_BAYT, _AZAMI_ZIP_XML_BAYT, _pdf_guvenli_ac, docx_metin_oku
+
+        # 1) Loopback URL doğrulama sertleştirmesi
+        self.assertEqual(_yerel_adres_dogrula("http://127.0.0.1:11434"), "http://127.0.0.1:11434")
+        for kotu_url in (
+            "http://user:pass@127.0.0.1:11434",
+            "file://127.0.0.1/etc/passwd",
+            "https://example.com:11434",
+            "ftp://localhost:21",
+        ):
+            with self.assertRaises(ValueError):
+                _yerel_adres_dogrula(kotu_url)
+
+        # 2) HTTP CSRF, Origin, Host ve güvenlik başlıkları
+        sunucu = HTTPServer(("127.0.0.1", 0), arayuz.ArayuzIsleyici)
+        port = sunucu.server_address[1]
+        t = threading.Thread(target=sunucu.serve_forever, daemon=True)
+        t.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r:
+                self.assertEqual(r.headers.get("X-Content-Type-Options"), "nosniff")
+                self.assertEqual(r.headers.get("X-Frame-Options"), "DENY")
+                self.assertEqual(r.headers.get("Referrer-Policy"), "no-referrer")
+                self.assertIn("default-src 'self'", r.headers.get("Content-Security-Policy", ""))
+                sayfa = r.read().decode("utf-8")
+                self.assertIn(arayuz.CSRF_TOKEN, sayfa)
+
+            # Eksik CSRF token -> HTTP 403
+            req_no_csrf = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/analiz",
+                data=json.dumps({"metin": "Şüpheli: Test."}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req_no_csrf, timeout=5)
+            self.assertEqual(ctx.exception.code, 403)
+
+            # Cross-origin Origin başlığı -> HTTP 403
+            req_origin = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/yerel_llm_baslat",
+                data=b"{}",
+                headers={
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": arayuz.CSRF_TOKEN,
+                    "Origin": "https://evil.example",
+                },
+                method="POST",
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req_origin, timeout=5)
+            self.assertEqual(ctx.exception.code, 403)
+
+            # Yabancı Host başlığı (DNS rebinding) -> HTTP 403
+            req_host = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/saglik",
+                headers={"Host": "evil.example"},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req_host, timeout=5)
+            self.assertEqual(ctx.exception.code, 403)
+        finally:
+            sunucu.shutdown()
+            sunucu.server_close()
+
+        # 3) ZIP bomb koruması (.docx)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("word/document.xml", b"A" * (_AZAMI_ZIP_XML_BAYT + 1024))
+        with self.assertRaises(ValueError):
+            docx_metin_oku(buf.getvalue())
+
+        # 4) PDF zlib açma bombası koruması
+        sikistirilmis = zlib.compress(b"B" * (_AZAMI_PDF_AKIS_BAYT + 1024))
+        with self.assertRaises(ValueError):
+            _pdf_guvenli_ac(sikistirilmis)
 
 
 if __name__ == "__main__":

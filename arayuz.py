@@ -8,8 +8,10 @@ Yalnızca 127.0.0.1 üzerinde dinler (ThreadingHTTPServer + otomatik boş port s
 Yapay zekâ kutucuğu işaretlenmediği sürece hiçbir metin bilgisayarın dışına gönderilmez.
 """
 import base64
+import hmac
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -39,14 +41,64 @@ Herhangi bir suretle silah yoktu."""
 
 _WEB_SABLON_YOLU = os.path.join(kaynak_klasoru(), "web", "index.html")
 _IKON_YOLU = os.path.join(kaynak_klasoru(), "web", "uygulama.ico")
-_AZAMI_ISTEK_BAYT = 60 * 1024 * 1024  # base64 ile ~45 MB dosya
+_AZAMI_ISTEK_BAYT = 25 * 1024 * 1024  # base64 ile ~18 MB dosya
+_YEREL_HOSTLAR = frozenset({"127.0.0.1", "localhost", "::1"})
+_GUVENLIK_BASLIKLARI = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Content-Security-Policy": (
+        "default-src 'self'; connect-src 'self'; img-src 'self' data:; "
+        "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; "
+        "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    ),
+}
+CSRF_TOKEN = secrets.token_urlsafe(32)
 
 
 def _ana_sayfa_yukle():
     with open(_WEB_SABLON_YOLU, "r", encoding="utf-8") as f:
         sablon = f.read()
     return (sablon.replace("__ORNEK_JSON__", json.dumps(ORNEK_METIN, ensure_ascii=False))
-            .replace("__SURUM__", SURUM))
+            .replace("__SURUM__", SURUM)
+            .replace("__CSRF_TOKEN__", CSRF_TOKEN))
+
+
+def _host_yerel_mi(host_degeri):
+    """Host başlığının yalnızca yerel loopback adresine işaret ettiğini doğrular (DNS rebinding koruması)."""
+    if not host_degeri:
+        return True
+    temiz = host_degeri.strip()
+    if not temiz:
+        return True
+    try:
+        parca = urllib.parse.urlparse(f"http://{temiz}")
+        return (parca.hostname or "").lower() in _YEREL_HOSTLAR
+    except Exception:
+        return False
+
+
+def _origin_yerel_mi(origin_degeri, host_degeri=None):
+    """Origin başlığının yalnızca aynı yerel kaynağa işaret ettiğini doğrular."""
+    if not origin_degeri:
+        return True
+    try:
+        parca = urllib.parse.urlparse(origin_degeri.strip())
+    except Exception:
+        return False
+    if parca.scheme not in ("http", "https"):
+        return False
+    if (parca.hostname or "").lower() not in _YEREL_HOSTLAR:
+        return False
+    if host_degeri:
+        try:
+            host_parca = urllib.parse.urlparse(f"http://{host_degeri.strip()}")
+            if host_parca.port is not None and parca.port is not None and host_parca.port != parca.port:
+                return False
+        except Exception:
+            return False
+    return True
 
 
 ANA_SAYFA_HTML = _ana_sayfa_yukle()
@@ -80,12 +132,48 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
         self.send_response(kod)
         self.send_header("Content-Type", icerik_turu)
         self.send_header("Content-Length", str(len(veri_bytes)))
+        for k, v in _GUVENLIK_BASLIKLARI.items():
+            self.send_header(k, v)
+        if not (ek_basliklar and "Cache-Control" in ek_basliklar):
+            self.send_header("Cache-Control", "no-store")
         for k, v in (ek_basliklar or {}).items():
             self.send_header(k, v)
         self.end_headers()
         self.wfile.write(veri_bytes)
 
+    def _istek_guvenli_mi(self, csrf_gerekli=False):
+        """DNS rebinding, cross-origin (CSRF) ve yetkisiz POST isteklerini engeller."""
+        host = self.headers.get("Host")
+        if not _host_yerel_mi(host):
+            self._gonder(
+                403,
+                "application/json; charset=utf-8",
+                json.dumps({"hata": "Güvenlik sınırı: yalnızca yerel Host başlığı kabul edilir."}, ensure_ascii=False).encode("utf-8"),
+            )
+            return False
+        origin = self.headers.get("Origin")
+        if origin and not _origin_yerel_mi(origin, host):
+            self._gonder(
+                403,
+                "application/json; charset=utf-8",
+                json.dumps({"hata": "Güvenlik sınırı: farklı kaynaktan (cross-origin) gelen istek reddedildi."}, ensure_ascii=False).encode("utf-8"),
+            )
+            return False
+        if csrf_gerekli:
+            verilen = self.headers.get("X-CSRF-Token", "")
+            beklenen = getattr(self.server, "csrf_token", CSRF_TOKEN)
+            if not verilen or not hmac.compare_digest(verilen, beklenen):
+                self._gonder(
+                    403,
+                    "application/json; charset=utf-8",
+                    json.dumps({"hata": "Güvenlik doğrulaması başarısız (geçersiz veya eksik oturum anahtarı). Sayfayı yenileyin."}, ensure_ascii=False).encode("utf-8"),
+                )
+                return False
+        return True
+
     def do_GET(self):
+        if not self._istek_guvenli_mi(csrf_gerekli=False):
+            return
         parca = urllib.parse.urlparse(self.path)
         yol = parca.path
         if yol in ("/", "/index.html"):
@@ -118,6 +206,8 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
             self._gonder(404, "text/plain; charset=utf-8", b"Bulunamadi")
 
     def do_POST(self):
+        if not self._istek_guvenli_mi(csrf_gerekli=True):
+            return
         if self.path == "/api/yerel_llm_baslat":
             ollama_yol = shutil.which("ollama")
             if not ollama_yol:

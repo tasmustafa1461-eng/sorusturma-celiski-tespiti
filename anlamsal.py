@@ -797,14 +797,32 @@ def _yerel_adres_dogrula(url):
     """Çevrimdışı yerel LLM adresinin yalnızca bu bilgisayara (loopback) işaret ettiğini doğrular."""
     temiz = (url or VARSAYILAN_OLLAMA_URL).strip().rstrip("/")
     if not temiz.startswith(("http://", "https://")):
+        if "://" in temiz:
+            raise ValueError(
+                f"Çevrimdışı yerel LLM güvenlik sınırı: yalnız http:// veya https:// şemasına izin verilir: '{url}'"
+            )
         temiz = "http://" + temiz
     parca = urllib.parse.urlparse(temiz)
+    if parca.scheme not in ("http", "https"):
+        raise ValueError(
+            f"Çevrimdışı yerel LLM güvenlik sınırı: yalnız http:// veya https:// şemasına izin verilir: '{url}'"
+        )
+    if parca.username is not None or parca.password is not None:
+        raise ValueError(
+            f"Çevrimdışı yerel LLM güvenlik sınırı: adres içinde kullanıcı bilgisi kabul edilmez: '{url}'"
+        )
     host = (parca.hostname or "").lower()
     if host not in YEREL_HOSTLAR:
         raise ValueError(
             f"Çevrimdışı yerel LLM güvenlik sınırı: yalnız yerel adreslere (127.0.0.1, localhost, ::1) "
             f"izin verilir; verilen adres reddedildi: '{url}'"
         )
+    try:
+        port = parca.port
+    except ValueError as e:
+        raise ValueError(f"Çevrimdışı yerel LLM güvenlik sınırı: geçersiz port numarası: '{url}'") from e
+    if port is not None and not (1 <= port <= 65535):
+        raise ValueError(f"Çevrimdışı yerel LLM güvenlik sınırı: geçersiz port numarası: '{url}'")
     return temiz
 
 

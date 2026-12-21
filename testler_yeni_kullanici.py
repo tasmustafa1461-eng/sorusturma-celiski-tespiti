@@ -179,11 +179,11 @@ class TestYeniKullaniciRegresyon(unittest.TestCase):
         self.assertIn("meydan", kaynaklar["PTS Kaydı"])
         self.assertIn("ev", kaynaklar["Şüpheli"])
 
-    def test_surum_23_tutarli(self):
+    def test_surum_24_tutarli(self):
         from boru_hatti import SURUM
-        self.assertEqual(SURUM, "2.3")
+        self.assertEqual(SURUM, "2.4")
         s = analiz_et("Şüpheli: Dün evdeydim.", maskele_acik=False)
-        self.assertEqual(s["surum"], "2.3")
+        self.assertEqual(s["surum"], "2.4")
 
     def test_delil_ekfiilli_konum_marketteydi(self):
         metin = (

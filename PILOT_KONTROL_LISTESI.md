@@ -1,6 +1,6 @@
-# Temiz Windows PC Pilot Kurulum ve Doğrulama Kontrol Listesi (v2.3)
+# Temiz Windows PC Pilot Kurulum ve Doğrulama Kontrol Listesi (v2.4)
 
-**Sürüm:** `v2.3` (`a2ea569` + v2.4 semantik & yerel Ollama güncellemeleri)  
+**Sürüm:** `v2.4` (`a2ea569` + v2.4 güvenlik, semantik & yerel Ollama güncellemeleri)  
 **Tarih:** 2026-12-21  
 **Amaç:** Python kurulu olmayan, tercihen kapalı ağdaki temiz bir Windows 10/11 bilgisayarında uygulamanın kurulumunu, güvenliğini ve temel işlevlerini doğrulamak.
 
@@ -11,7 +11,7 @@
 Yönetici izni, Python veya pip **gerekmez**.
 
 ### Seçenek A — Taşınabilir Çalıştırma (Önerilen Hızlı Pilot)
-1. `dist\SorusturmaCeliskiTespiti.exe` (`8.672.353` bayt)
+1. `dist\SorusturmaCeliskiTespiti.exe` (`8.684.262` bayt)
 2. `dist\SorusturmaCeliskiTespiti.exe.sha256`
 
 ### Seçenek B — Masaüstü Uygulaması Kurulumu
@@ -22,7 +22,7 @@ Yukarıdaki iki dosyaya ek olarak:
 6. `web\uygulama.ico`
 7. `KURUMSAL_DAGITIM.md`
 
-*(Beklenen SHA-256: `bdd230dc0772c30dd7961373a51d6a6485f916746a1d04ca82b73a7a2702b4d3`)*
+*(Beklenen SHA-256: `ee39d8167c88f008643255510a02b37fac548a6165a44252142a14ec12076e92`)*
 
 ---
 
@@ -38,15 +38,15 @@ Yukarıdaki iki dosyaya ek olarak:
 - [ ] *(Seçenek B)* `Kur.bat` çalıştırılarak `%LOCALAPPDATA%\Programs\SorusturmaCeliskiTespiti\` altına kurulum yapılır:
   - [ ] Masaüstü kısayolu oluştu (`Soruşturma Çelişki Tespiti.lnk`)
   - [ ] Başlat Menüsü kısayolu oluştu
-  - [ ] **Windows Ayarlar → Uygulamalar** listesinde `Soruşturma Çelişki ve Delil Analizi (v2.3)` görünüyor
+  - [ ] **Windows Ayarlar → Uygulamalar** listesinde `Soruşturma Çelişki ve Delil Analizi (v2.4)` görünüyor
 
 ---
 
 ## 3. İşlevsel Duman Testi (10 Dakika)
 
-- [ ] **Açılış & İkon:** Kısayola çift tıklayınca konsol başlığı `Soruşturma Çelişki ve Delil Analizi (v2.3)` olarak açılıyor ve varsayılan tarayıcıda sekme ikonuyla (lacivert-altın terazi) arayüz geliyor.
+- [ ] **Açılış & İkon:** Kısayola çift tıklayınca konsol başlığı `Soruşturma Çelişki ve Delil Analizi (v2.4)` olarak açılıyor ve varsayılan tarayıcıda sekme ikonuyla (lacivert-altın terazi) arayüz geliyor.
 - [ ] **Tek-Örnek Kontrolü:** Uygulama açıkken kısayola ikinci kez tıklanınca yeni sunucu/port açmak yerine mevcut arayüz tarayıcıda açılıyor.
-- [ ] **Sağlık Ucu:** `http://127.0.0.1:8765/api/saglik` adresinde `"durum": "ok"` ve `"surum": "2.3"` dönüyor.
+- [ ] **Sağlık Ucu:** `http://127.0.0.1:8765/api/saglik` adresinde `"durum": "ok"` ve `"surum": "2.4"` dönüyor.
 - [ ] **Ağ İzolasyonu:** İnternet bağlantısı kapalıyken (uçak modu / kapalı ağ) tüm çekirdek özellikler eksiksiz çalışıyor.
 - [ ] **Örnek Dosya Testleri:**
   - [ ] `ornek_ifade.txt` → **0 çelişki, 0 risk** (tutarlı ifade, yanlış alarm yok)
