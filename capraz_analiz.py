@@ -601,8 +601,105 @@ def delil_celiskileri_bul(konusma):
             gorulen.add((sa, sb, "delil_mantik"))
             sonuc.append(mc)
 
+    # 4) Delil <-> İfade genel finansal transfer, tutar/para birimi ve telefon görüşmesi çelişkileri
+    ifade_satirlar_tum = []
+    for s in konusma:
+        rol_s = konusmaci_rolu(s["konusmaci"])
+        if rol_s in ("şüpheli", "tanık", "müşteki", "mağdur"):
+            ifade_satirlar_tum.append({
+                "sira": s["sira"],
+                "kisi_adi": s["konusmaci"],
+                "cumle": s["cumle"],
+                "zaman": None,
+                "aralik": None,
+                "butun": False,
+                "rol": rol_s,
+            })
+    _ek_delil_ifade_bul(c, delil_satirlar, ifade_satirlar_tum, ekle)
+
     sonuc.sort(key=lambda x: (x["ifade_a"]["sira"], x["ifade_b"]["sira"]))
     return sonuc
+
+
+_DELIL_TRANSFER_VAR_RE = re.compile(
+    r"\b(?:transfer\s+edildi\w*|havale\s+edildi\w*|eft\s+yapıldı\w*|para\s+transferi\s+yapıldı\w*|"
+    r"havale\s+yapıldı\w*|ödeme\s+yapıldı\w*|aktarıldı\w*)\b"
+)
+_IFADE_TRANSFER_YOK_RE = re.compile(
+    r"\b(?:(?:para\s+)?transferi?\s+yapmadım|havale\s+yapmadım|eft\s+yapmadım|"
+    r"para\s+göndermedim|havale\s+göndermedim|eft\s+göndermedim|"
+    r"(?:tl|lira|dolar|usd|euro|avro|eur|sterlin|gbp)\s+göndermedim)\b"
+)
+_DELIL_GORUSME_VAR_RE = re.compile(
+    r"\b(?:telefon\s+görüşmesi|sesli\s+görüşme|görüşme\s+gerçekleşti\w*|arama\s+kaydı)\b"
+)
+_IFADE_GORUSME_YOK_RE = re.compile(
+    r"\b(?:(?:hiç\s+)?görüşmedim|telefonla\s+görüşmedim|görüşmem\s+olmadı|hiç\s+aramadım)\b"
+)
+_ODEME_BAGLAM_RE = re.compile(
+    r"\b(?:eft|havale|transfer|ödeme\w*|ödedi\w*|ödemedi\w*|gönderdi\w*|yaptım|yapıldı\w*)\b"
+)
+_PARA_BIRIM_RE = re.compile(r"\b(tl|lira|türk lirası|dolar|usd|euro|avro|eur|sterlin|gbp)\b")
+_PARA_BIRIM_NORM = {
+    "tl": "tl", "lira": "tl", "türk lirası": "tl",
+    "dolar": "dolar", "usd": "dolar",
+    "euro": "euro", "avro": "euro", "eur": "euro",
+    "sterlin": "sterlin", "gbp": "sterlin",
+}
+
+
+def _ek_delil_ifade_bul(c, delil_veri, ifade_veri, ekle):
+    """Delil kayıtları ile şüpheli/müşteki/tanık beyanları arasındaki yüksek kesinlikli
+    finansal transfer, ödeme tutarı/para birimi ve telefon görüşmesi çelişkilerini bulur."""
+    from odeme import odeme_bilgisi
+    from on_isleme import kucult
+
+    for d in delil_veri:
+        cd = kucult(d["cumle"])
+        d_transfer = bool(_DELIL_TRANSFER_VAR_RE.search(cd))
+        d_gorusme = bool(_DELIL_GORUSME_VAR_RE.search(cd))
+        d_odeme = odeme_bilgisi(cd) if _ODEME_BAGLAM_RE.search(cd) else None
+        if not (d_transfer or d_gorusme or d_odeme):
+            continue
+        d_birimler = {_PARA_BIRIM_NORM[m.group(1)] for m in _PARA_BIRIM_RE.finditer(cd)}
+
+        for f in ifade_veri:
+            if not _zaman_cakismasi_var_mi(d, f, saat_tolerans_dk=c.SAAT_TOLERANS_DK)[0]:
+                # Birinde tarih/saat varsa ve çakışmıyorsa atla; ikisinde de yoksa devam et
+                if d.get("zaman") is not None and f.get("zaman") is not None:
+                    if not c.zaman_uyumlu(d["zaman"], f["zaman"], saat_tolerans_dk=c.SAAT_TOLERANS_DK):
+                        continue
+            cf = kucult(f["cumle"])
+
+            # 1) Delil transfer/EFT/havale <-> ifade inkârı (aynı para birimi veya genel inkâr)
+            if d_transfer:
+                m_ink = _IFADE_TRANSFER_YOK_RE.search(cf)
+                if m_ink:
+                    m_birim = _PARA_BIRIM_RE.search(m_ink.group(0))
+                    ink_birim = _PARA_BIRIM_NORM[m_birim.group(1)] if m_birim else None
+                    if not ink_birim or not d_birimler or ink_birim in d_birimler:
+                        ekle(d, f, "delil_ifade_eylem", "yüksek",
+                             f'delil-ifade çelişkisi (transfer): {d["kisi_adi"]} para transferi/EFT kaydederken {f["kisi_adi"]} göndermediğini söylüyor',
+                             "delil_transfer")
+
+            # 2) Delil telefon görüşmesi/HTS <-> ifade görüşmeme inkârı
+            if d_gorusme and _IFADE_GORUSME_YOK_RE.search(cf):
+                ekle(d, f, "delil_ifade_eylem", "yüksek",
+                     f'delil-ifade çelişkisi (telefon görüşmesi): {d["kisi_adi"]} görüşme kaydı gösterirken {f["kisi_adi"]} görüşmediğini söylüyor',
+                     "delil_gorusme")
+
+            # 3) Delil ödeme tutarı / para birimi <-> ifade farklı tutar veya para birimi
+            if d_odeme and _ODEME_BAGLAM_RE.search(cf):
+                f_odeme = odeme_bilgisi(cf)
+                if f_odeme and d_odeme["deger"] != f_odeme["deger"]:
+                    if d_odeme["birim"] != f_odeme["birim"]:
+                        ekle(d, f, "delil_ifade_eskal", "yüksek",
+                             f'delil-ifade farkı (para birimi): {d["kisi_adi"]} "{d_odeme["deger"]}", {f["kisi_adi"]} "{f_odeme["deger"]}" diyor',
+                             "delil_odeme_birim")
+                    else:
+                        ekle(d, f, "delil_ifade_eskal", "orta",
+                             f'delil-ifade farkı (tutar): {d["kisi_adi"]} "{d_odeme["deger"]}", {f["kisi_adi"]} "{f_odeme["deger"]}" diyor',
+                             "delil_odeme_tutar")
 
 
 def _saat_bicimle(deger):

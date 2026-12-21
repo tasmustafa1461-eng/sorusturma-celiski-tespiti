@@ -176,12 +176,17 @@ SATIR = re.compile(r"^\s*([^:\n]{1,40}?)\s*:\s*(.+?)\s*$")
 _ZAMAN_ONEK = re.compile(
     r"^\s*(?:\[\d{1,2}:\d{2}(?::\d{2})?\]|\(\d{1,2}:\d{2}(?::\d{2})?\)|\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-–])?)\s+"
 )
-_SAAT_KOLON = re.compile(r"(?:^|[\s(\[])\d{1,2}:\d{2}(?:$|\D)")
+_SAAT_KOLON = re.compile(r"(?:^|[\s(\[])\d{1,2}:\d[0-9Oo](?:$|\D)")
+_KONUSMACI_ZAMAN_RE = re.compile(
+    r"(?:^\s*\d{1,2}[./]\d{1,2}[./]\d{2,4}\b|\bsaat\s+\d{1,2}(?:[.:]\d{2})?\b|\d{1,2}[.:]\d[0-9Oo]\s*$)",
+    re.IGNORECASE,
+)
 
 
 def _satir_ayir(satir):
     """'Konuşmacı: cümle' satırını ayırır; baştaki '[14:20]' zaman damgasını temizler ve
-    'Saat 21:30'da ...' gibi saat ifadelerinin yanlışlıkla konuşmacı sanılmasını önler."""
+    'Saat 21:30'da ...' / '05.11.2026 saat 10.00: ...' gibi zaman ifadelerinin yanlışlıkla
+    konuşmacı sanılmasını önler."""
     temiz = _ZAMAN_ONEK.sub("", satir, count=1)
     m = SATIR.match(temiz)
     if not m:
@@ -190,12 +195,16 @@ def _satir_ayir(satir):
     if any(k in konusmaci for k, _ in _MOJIBAKE_HARITA):
         konusmaci = ocr_ve_ascii_norm(konusmaci)
     icerik = m.group(2)
-    # İki nokta işareti boşluksuz HH:MM saat ifadesinin parçasıysa (ör. "Saat 21:30'da ...") konuşmacı değildir
+    # İki nokta işareti HH:MM (veya OCR 20:0O) saat ifadesinin parçasıysa konuşmacı değildir
     kolon_idx = temiz.find(":")
     if kolon_idx > 0:
         pencere = temiz[max(0, kolon_idx - 3):kolon_idx + 4]
         if _SAAT_KOLON.search(pencere):
             return None
+    if _KONUSMACI_ZAMAN_RE.search(konusmaci):
+        return None
+    if konusmaci.count("(") > konusmaci.count(")"):
+        return None
     return konusmaci, icerik
 TOKEN = re.compile(r"(?:\[[a-zçğıöşüâîû0-9_-]+\]|[a-zçğıöşüâîû0-9]+)(?:['’][a-zçğıöşüâîû]+)?")
 
@@ -276,14 +285,60 @@ _TARIH_YORUM = re.compile(
 )
 
 # UYAP / resmî tutanak üst başlıkları (tek başına satır olarak gelirse belge rolünü belirler)
+_IFADE_EK_RE = r"(?:(?:ek|ön|on|ilk|ikinci|üçüncü|ucuncu|\d+\.)\s+)?"
 _UYAP_BASLIK_ROL = (
-    (re.compile(r"^\s*(?:şüpheli|supheli|sanık|sanik|zanlı|zanli)\s+(?:ifade|sorgu|savunma)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Şüpheli"),
-    (re.compile(r"^\s*(?:görgü\s+tanı[ğg][ıi]|gorgu\s+tanigi)\s+(?:ifade|bilgi\s+alma)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Görgü Tanığı"),
-    (re.compile(r"^\s*(?:tanık|tanik)\s+(?:ifade|bilgi\s+alma)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Tanık"),
-    (re.compile(r"^\s*(?:müşteki|musteki|şikayetçi|sikayetci)\s+(?:ifade|beyan)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Müşteki"),
-    (re.compile(r"^\s*(?:mağdur|magdur)\s+(?:ifade|beyan)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Mağdur"),
-    (re.compile(r"^\s*(?:bilgi\s+alma|ifade)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "İfade Sahibi"),
+    (re.compile(rf"^\s*(?:şüpheli|supheli|sanık|sanik|zanlı|zanli)\s+{_IFADE_EK_RE}(?:ifade|sorgu|savunma)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Şüpheli"),
+    (re.compile(rf"^\s*(?:görgü\s+tanı[ğg][ıi]|gorgu\s+tanigi)\s+{_IFADE_EK_RE}(?:ifade|bilgi\s+alma)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Görgü Tanığı"),
+    (re.compile(rf"^\s*(?:tanık|tanik)\s+{_IFADE_EK_RE}(?:ifade|bilgi\s+alma)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Tanık"),
+    (re.compile(rf"^\s*(?:müşteki|musteki|şikayetçi|sikayetci)\s+{_IFADE_EK_RE}(?:ifade|beyan)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Müşteki"),
+    (re.compile(rf"^\s*(?:mağdur|magdur)\s+{_IFADE_EK_RE}(?:ifade|beyan)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "Mağdur"),
+    (re.compile(rf"^\s*{_IFADE_EK_RE}(?:bilgi\s+alma|ifade)\s+tutana[ğg][ıi]\s*$", re.IGNORECASE), "İfade Sahibi"),
 )
+
+# Köşeli parantezli bölüm başlıkları: "[DELİL - KGYS Tutanağı]", "[ŞÜPHELİ - Murat Demir]" vb.
+_KOSELI_BASLIK_RE = re.compile(r"^\s*\[([^\]]{2,80})\]\s*$")
+_TARIH_IC_RE = re.compile(r"(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./]\d{1,2}[./]\d{4})")
+_KOSELI_ROL_DESEN = (
+    (re.compile(r"^(?:delil|tespit\s+tutana[ğg][ıi]|kgys|pts|hts|kamera|banka|kriminal|adli\s+tıp|bilirkişi|bilirkisi|olay\s+yeri|tutanak)\b", re.IGNORECASE), "Delil"),
+    (re.compile(r"^(?:şüpheli|supheli|sanık|sanik|zanlı|zanli)\b", re.IGNORECASE), "Şüpheli"),
+    (re.compile(r"^(?:görgü\s+tanı[ğg][ıi]|gorgu\s+tanigi)\b", re.IGNORECASE), "Görgü Tanığı"),
+    (re.compile(r"^(?:tanık|tanik)\b", re.IGNORECASE), "Tanık"),
+    (re.compile(r"^(?:müşteki|musteki|şikayetçi|sikayetci)\b", re.IGNORECASE), "Müşteki"),
+    (re.compile(r"^(?:mağdur|magdur)\b", re.IGNORECASE), "Mağdur"),
+)
+
+
+def _koseli_baslik_coz(satir_s):
+    """'[ROL - Detay]' satırını (rol, kisi_adi, tarih) olarak çözer; değilse None döner."""
+    m = _KOSELI_BASLIK_RE.match(satir_s)
+    if not m:
+        return None
+    ic = m.group(1).strip()
+    parcalar = re.split(r"\s*[-–:]\s*", ic, maxsplit=1)
+    sol = parcalar[0].strip()
+    sag = parcalar[1].strip() if len(parcalar) > 1 else ""
+    rol = None
+    for des, ad in _KOSELI_ROL_DESEN:
+        if des.match(sol):
+            rol = ad
+            break
+    if not rol:
+        return None
+    tarih = None
+    mt = _TARIH_IC_RE.search(sag)
+    if mt:
+        tarih = mt.group(1)
+    kisi_adi = None
+    if rol != "Delil" and sag:
+        temiz_sag = re.sub(
+            r"\s+(?:ön\s+ifadesi|ek\s+ifadesi|ilk\s+ifadesi|ifadesi|beyanı|beyani|ifade|beyan)\s*$",
+            "",
+            sag,
+            flags=re.IGNORECASE,
+        ).strip()
+        if temiz_sag and not _TARIH_IC_RE.search(temiz_sag) and len(temiz_sag) <= 50:
+            kisi_adi = temiz_sag
+    return rol, kisi_adi, tarih
 
 # UYAP üst bilgi anahtarları (konuşmacı cümlesi sayılmaz)
 _UYAP_META_ANAHTAR = frozenset({
@@ -349,6 +404,15 @@ def tutanak_oku_ayrintili(metin, varsayilan_konusmaci=None, kaynak_dosya=None, b
             m_t = _TARIH_YORUM.match(s)
             if m_t:
                 aktif_tarih = m_t.group(1).strip()
+            continue
+
+        # Köşeli parantezli bölüm başlığı ("[DELİL - KGYS]", "[ŞÜPHELİ - Murat Demir]")
+        koseli = _koseli_baslik_coz(s)
+        if koseli:
+            belge_rolu, belge_kisi_adi, k_tarih = koseli
+            if k_tarih:
+                aktif_tarih = k_tarih
+            aktif_konusmaci = _uyap_konusmaci_adi(belge_rolu, belge_kisi_adi, varsayilan_konusmaci)
             continue
 
         # UYAP belge başlığı kontrolü (yeni tutanak başladığında rolü günceller, kişiyi sıfırlar)

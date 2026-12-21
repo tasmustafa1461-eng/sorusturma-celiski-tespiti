@@ -1042,9 +1042,30 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
         yalniz_1t
         or any(sozler[j] == "kimse" and j + 1 < len(sozler) and (sozler[j + 1] in ("yok", "yoktu") or YOK.match(sozler[j + 1])) for j in range(len(sozler)))
     )
+    _REFAKAT_ESYA_HARIC = (
+        set(_SILAH_NESNE)
+        | {
+            "telefon", "telefonum", "cep", "para", "cüzdan", "cüzdanım", "anahtar", "anahtarım",
+            "kimlik", "kimliğim", "kart", "kartım", "çanta", "çantam", "belge", "evrak", "bıçak",
+            "çakı", "silah", "tabanca", "gözlük", "şemsiye", "defter", "kalem", "ilaç", "kitap",
+        }
+    )
+    _REFAKAT_KISI_IPUCU = (
+        "kimse", "biri", "birisi", "arkadaş", "kuzen", "eş", "kardeş", "abi", "ağabey", "abla",
+        "anne", "baba", "oğul", "oğlum", "kız", "kızım", "çocuk", "çocuğum", "kişi", "şahıs",
+        "adam", "kadın", "misafir", "komşu", "sevgili", "nişanlı", "patron", "müdür", "ortak",
+    )
+    _yanimda_var = (
+        "yanımda" in sozler
+        and any(x in ("vardı", "var", "oturuyordu", "duruyordu") for x in sozler)
+        and (
+            any(k in sozler or any(s.startswith(k) for s in sozler) for k in _REFAKAT_KISI_IPUCU)
+            or not any(s in _REFAKAT_ESYA_HARIC or govde(s) in _REFAKAT_ESYA_HARIC for s in sozler)
+        )
+    )
     birlikte_1t = (
         any(k in ("birlikteydik", "beraberdik", "birlikteydim", "beraberdim") for k in sozler)
-        or ("yanımda" in sozler and any(x in ("vardı", "var", "oturuyordu", "duruyordu") for x in sozler))
+        or _yanimda_var
         or (any(k in ("birlikte", "beraber") for k in sozler) and not any(x in ("değil", "değildim", "yoktu") for x in sozler))
         or (
             any(k in ("bizde", "evimizde", "bende", "evimde") for k in sozler)
@@ -1993,6 +2014,14 @@ def celiskileri_bul(konusma):
                     for a in ol_l:
                         for b in om_l:
                             _cift_degerlendir(anahtar, a, b)
+                # Üst kavram silah/kesici alet eşleşmesi ("kesici alet yoktu" <-> "çakı/bıçak vardı")
+                if tur == "durum" and "silah:kesici alet" in anahtarlara:
+                    ust_om = anahtarlara["silah:kesici alet"][1]
+                    for s_anahtar in _KESICI_ALET_ANAHTARLAR:
+                        if s_anahtar in anahtarlara:
+                            for a in anahtarlara[s_anahtar][0]:
+                                for b in ust_om:
+                                    _cift_degerlendir(anahtar, a, b)
             else:
                 for a, b in combinations(alt_liste, 2):
                     _cift_degerlendir(anahtar, a, b)
