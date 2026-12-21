@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 *.pdf
 !docs/Sorusturma_Celiski_Tespiti_Sistem_Analizi_ve_Tasarimi.pdf
+!docs/Sorusturma_Celiski_Tespiti_Sunum.pdf
 *.zip
 .env
 build/
