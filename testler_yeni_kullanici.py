@@ -195,6 +195,22 @@ class TestYeniKullaniciRegresyon(unittest.TestCase):
         self.assertIn("market", s["delil_ifade"][0]["gerekce"])
         self.assertIn("ev", s["delil_ifade"][0]["gerekce"])
 
+    def test_saat_dakika_kisi_sayisi_sanilmaz(self):
+        from celiski import iddialari_cikar
+        for cumle in (
+            "Dün saat 22:15'te şahıs marketteydi.",
+            "Dün saat 21.15'te genç şahıs dışarı çıktı.",
+            "Dün saat 15'te kişi olay yerindeydi.",
+        ):
+            ks = [i["deger"] for i in iddialari_cikar(cumle) if i.get("anahtar") == "kisi_sayisi"]
+            self.assertEqual(ks, [], f"Saat ifadesi kişi sayısı sanılmamalı: {cumle} -> {ks}")
+
+        # Gerçek kişi sayıları korunmalı
+        ks_3 = [i["deger"] for i in iddialari_cikar("Dün saat 22:15'te 3 kişi bankaya girdi.") if i.get("anahtar") == "kisi_sayisi"]
+        self.assertEqual(ks_3, ["3"])
+        ks_15 = [i["deger"] for i in iddialari_cikar("Olay yerinde 15 kişi vardı.") if i.get("anahtar") == "kisi_sayisi"]
+        self.assertEqual(ks_15, ["15"])
+
 
 if __name__ == "__main__":
     unittest.main()

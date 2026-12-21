@@ -1190,6 +1190,12 @@ def _ek_iddialar_cikar(kel, ortak, cumle_kucuk=""):
 
     # 9) Soruşturma — Eşkal: Kişi sayısı ("iki kişiydiler", "2 maskeli kişi" <-> "dört kişiydiler")
     for j in range(len(sozler) - 1):
+        # Saat/tarih parçası ("22:15'te şahıs", "21.15'te genç şahıs", "saat 15'te kişi") kişi sayısı değildir;
+        # ancak "22:15'te 3 kişi" gibi ekli dakikadan hemen sonra gelen gerçek sayı korunur.
+        onceki = sozler[j - 1] if j > 0 else ""
+        onceki_ek = kel[j - 1][1] if j > 0 else ""
+        if kel[j][1] or (onceki and ((onceki.isdigit() and not onceki_ek) or onceki in ("saat", "tarih"))):
+            continue
         sonraki = sozler[j + 1]
         ucuncu = sozler[j + 2] if j + 2 < len(sozler) else ""
         kisi_sonra = sonraki.startswith(("kişi", "şahıs")) or (
