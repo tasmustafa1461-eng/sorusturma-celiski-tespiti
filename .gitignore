@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 .venv/
 *.pdf
+!docs/Sorusturma_Celiski_Tespiti_Sistem_Analizi_ve_Tasarimi.pdf
 *.zip
 .env
 build/
