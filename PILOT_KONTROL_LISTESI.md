@@ -1,6 +1,6 @@
 # Temiz Windows PC Pilot Kurulum ve Doğrulama Kontrol Listesi (v2.3)
 
-**Sürüm:** `v2.3` (`7f5c890`)  
+**Sürüm:** `v2.3` (`bcec944`)  
 **Tarih:** 2026-12-21  
 **Amaç:** Python kurulu olmayan, tercihen kapalı ağdaki temiz bir Windows 10/11 bilgisayarında uygulamanın kurulumunu, güvenliğini ve temel işlevlerini doğrulamak.
 
@@ -11,7 +11,7 @@
 Yönetici izni, Python veya pip **gerekmez**.
 
 ### Seçenek A — Taşınabilir Çalıştırma (Önerilen Hızlı Pilot)
-1. `dist\SorusturmaCeliskiTespiti.exe` (`8.657.361` bayt)
+1. `dist\SorusturmaCeliskiTespiti.exe` (`8.656.571` bayt)
 2. `dist\SorusturmaCeliskiTespiti.exe.sha256`
 
 ### Seçenek B — Masaüstü Uygulaması Kurulumu
@@ -22,7 +22,7 @@ Yukarıdaki iki dosyaya ek olarak:
 6. `web\uygulama.ico`
 7. `KURUMSAL_DAGITIM.md`
 
-*(Beklenen SHA-256: `2558ba6a53685dbecb420664612e2d6279b835a38ac8654db7245273901711bf`)*
+*(Beklenen SHA-256: `e984b218d05d3d46be3e9572d1e42b9ae0caba71d9fc7b72a9fff3b38445c9a5`)*
 
 ---
 
