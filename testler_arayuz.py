@@ -201,13 +201,15 @@ class TestYerelArayuz(unittest.TestCase):
         t = threading.Thread(target=sunucu.serve_forever, daemon=True)
         t.start()
         try:
-            # Dinamik sürüm ve favicon 204
+            # Dinamik sürüm ve favicon (uygulama.ico varsa 200 image/x-icon)
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as r:
                 sayfa = r.read().decode("utf-8")
                 self.assertIn(f"v{arayuz.SURUM}", sayfa)
                 self.assertNotIn("__SURUM__", sayfa)
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/favicon.ico", timeout=5) as r:
-                self.assertEqual(r.status, 204)
+                self.assertEqual(r.status, 200)
+                self.assertEqual(r.headers.get("Content-Type"), "image/x-icon")
+                self.assertGreater(len(r.read()), 0)
 
             # cp1254 .txt okuma + kodlama uyarısı
             cp_bytes = "Şüpheli: Dün akşam evdeydim.".encode("cp1254")

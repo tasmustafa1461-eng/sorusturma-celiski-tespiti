@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import urllib.parse
+import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -34,6 +35,7 @@ Tek başımaydım, maske takmadım ve yanımda bıçak yoktu.
 Herhangi bir suretle silah yoktu."""
 
 _WEB_SABLON_YOLU = os.path.join(kaynak_klasoru(), "web", "index.html")
+_IKON_YOLU = os.path.join(kaynak_klasoru(), "web", "uygulama.ico")
 _AZAMI_ISTEK_BAYT = 60 * 1024 * 1024  # base64 ile ~45 MB dosya
 
 
@@ -102,7 +104,12 @@ class ArayuzIsleyici(BaseHTTPRequestHandler):
             veri = json.dumps(bilgi, ensure_ascii=False).encode("utf-8")
             self._gonder(200, "application/json; charset=utf-8", veri)
         elif yol == "/favicon.ico":
-            self._gonder(204, "image/x-icon", b"")
+            if os.path.isfile(_IKON_YOLU):
+                with open(_IKON_YOLU, "rb") as f:
+                    ikon = f.read()
+                self._gonder(200, "image/x-icon", ikon, {"Cache-Control": "max-age=86400"})
+            else:
+                self._gonder(204, "image/x-icon", b"")
         else:
             self._gonder(404, "text/plain; charset=utf-8", b"Bulunamadi")
 
@@ -214,6 +221,28 @@ def sunucu_olustur(port=8765, deneme=20):
     raise son_hata
 
 
+def _mevcut_sunucu_var_mi(port):
+    """Belirtilen yerel portta çalışan bir Çelişki Tespiti arayüzü varsa True döndürür."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/saglik", timeout=0.6) as yanit:
+            if yanit.status != 200:
+                return False
+            veri = json.loads(yanit.read().decode("utf-8"))
+            return isinstance(veri, dict) and veri.get("durum") == "ok" and "surum" in veri
+    except Exception:
+        return False
+
+
+def _konsol_basligi_ayarla(baslik):
+    """Windows konsol pencere başlığını güvenli biçimde günceller."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetConsoleTitleW(baslik)
+        except Exception:
+            pass
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     port = 8765
@@ -228,6 +257,15 @@ def main(argv=None):
             sys.exit(f"Hata: Geçersiz port numarası: '{argv[idx + 1]}'.")
         if not (1 <= port <= 65535):
             sys.exit(f"Hata: Port numarası 1 ile 65535 arasında olmalıdır (verilen: {port}).")
+
+    _konsol_basligi_ayarla(f"Soruşturma Çelişki ve Delil Analizi (v{SURUM})")
+
+    if tarayici_ac and _mevcut_sunucu_var_mi(port):
+        url = f"http://127.0.0.1:{port}"
+        print(f"Uygulama zaten çalışıyor: {url}")
+        print("Tarayıcı penceresi açılıyor...")
+        webbrowser.open(url)
+        return
 
     sunucu, secilen_port = sunucu_olustur(port=port)
     url = f"http://127.0.0.1:{secilen_port}"

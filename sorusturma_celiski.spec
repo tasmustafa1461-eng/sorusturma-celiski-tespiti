@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec — Sorusturma Celiski Tespiti (v2.1, saf Python, tek dosya tasinabilir .exe).
+"""PyInstaller spec — Sorusturma Celiski Tespiti (v2.3, saf Python, tek dosya tasinabilir .exe).
 
 Kullanim:
     pyinstaller --clean sorusturma_celiski.spec
@@ -13,6 +13,7 @@ a = Analysis(
     binaries=[],
     datas=[
         ("web/index.html", "web"),
+        ("web/uygulama.ico", "web"),
         ("bilgi_tabani.json", "."),
         ("ornek_ifade.txt", "."),
         ("veri/risk_veri_v1.csv", "veri"),
@@ -57,6 +58,7 @@ exe = EXE(
     a.datas,
     [],
     name="SorusturmaCeliskiTespiti",
+    icon="web/uygulama.ico",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
