@@ -181,9 +181,9 @@ class TestYeniKullaniciRegresyon(unittest.TestCase):
 
     def test_surum_24_tutarli(self):
         from boru_hatti import SURUM
-        self.assertEqual(SURUM, "2.4")
+        self.assertEqual(SURUM, "2.4.2")
         s = analiz_et("Şüpheli: Dün evdeydim.", maskele_acik=False)
-        self.assertEqual(s["surum"], "2.4")
+        self.assertEqual(s["surum"], "2.4.2")
 
     def test_delil_ekfiilli_konum_marketteydi(self):
         metin = (
