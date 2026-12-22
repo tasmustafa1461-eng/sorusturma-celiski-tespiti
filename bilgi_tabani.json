@@ -27,17 +27,17 @@
       "gerekce": "kurak / karsız ortam beyanı"
     },
     {
-      "ifade": ["elektrikler kesik", "elektrik kesik", "elektrik yok", "elektrikler gitti", "elektrik kesildi", "elektrik kesintisi"],
+      "ifade": ["elektrikler kesik", "elektrik kesik", "elektrik yok", "elektrikler gitti", "elektrik kesildi", "elektrik kesintisi", "elektriğimiz kesik", "elektriğimiz tamamen kesik", "elektriğimiz gitti", "elektriğimiz kesildi"],
       "etki": {"elektrik": false},
       "gerekce": "elektrik kesintisi beyanı"
     },
     {
-      "ifade": ["internet yok", "internet kesik", "internetim yok", "internetsiz", "internet gitti", "bağlantı yok"],
+      "ifade": ["internet yok", "internet kesik", "internetim yok", "internetsiz", "internet gitti", "bağlantı yok", "internetimiz yok", "internetimiz kesik"],
       "etki": {"internet": false},
       "gerekce": "internet bağlantısı yok beyanı"
     },
     {
-      "ifade": ["sular kesik", "su kesik", "su yok", "sular gitti", "su kesildi"],
+      "ifade": ["sular kesik", "su kesik", "su yok", "sular gitti", "su kesildi", "suyumuz kesik", "sularımız kesik"],
       "etki": {"su": false},
       "gerekce": "su kesintisi beyanı"
     },

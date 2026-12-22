@@ -68,7 +68,7 @@ KALIPLAR = {
         (("aile\\w*|eşin\\w*|eşiniz\\w*|banka\\w*|görevli\\w*|şube\\w*|kimse\\w*", "belli", "etme\\w*"), 3),
         (("banka\\w*|şube\\w*", "gitme(?:yin|yiniz|nize|men\\w*)?"), 2),
         (("şubeye", "gitmenize", "gerek", "yok"), 1),
-        (("soruşturma|operasyon|tutanak", "gizli"), 1),
+        (("soruşturma|operasyon|tutanak", "gizli\\w*"), 1),
         (("gizli", "soruşturma\\w*|operasyon\\w*|tutanak\\w*"), 2),
     ], 3),
     "Para/şifre/kod": ([
