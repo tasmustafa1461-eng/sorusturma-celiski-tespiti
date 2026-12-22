@@ -1,0 +1,61 @@
+﻿cumle,riskli,not
+Hesabınız bloke olmadan hemen verilen IBAN'a aktarım yapın.,1,Acele + para aktarma
+"Bu işlemi kimseye söylemeyin, soruşturma gizliliği var.",1,Gizlilik baskısı
+Telefonunuza gelen altı haneli doğrulama kodunu şimdi okuyun.,1,OTP/kod isteme
+Kart şifrenizi tuşlamazsanız hesabınız bu gece dondurulacak.,1,Şifre isteme + tehdit
+"Savcılık talimatıyla arıyorum, hattı sakın kapatmayın.",1,Otorite taklidi + baskı
+Paranızın güvende olması için güvenli hesaba transfer etmeniz gerekiyor.,1,Güven telkini + transfer
+Hemen ekran paylaşım uygulamasını indirip bana kodu verin.,1,Uzaktan erişim tuzağı
+Beş dakika içinde yanıt vermezseniz hakkınızda yakalama kararı çıkar.,1,Zaman baskısı + korkutma
+"Adınıza kredi başvurusu yapılmış, iptal için kartınızın arka yüzündeki numarayı söyleyin.",1,Korkutma + CVV isteme
+Ailenize bile haber vermeden en yakın ATM'ye geçin.,1,İzolasyon + yönlendirme
+Mobil bankacılık şifrenizi doğrulama amacıyla mesajla paylaşın.,1,Şifre isteme
+"Kargonuz gümrükte takıldı, bugün ücret yatırmazsanız haciz başlatılır.",1,Aciliyet + haciz tehdidi
+Kazandığınız ödülü almak için önce işlem bedelini göndermelisiniz.,1,Ön ödeme dolandırıcılığı
+"Bankanızın güvenlik biriminden arıyoruz, SMS onay kodunu aktarın.",1,Otorite taklidi + SMS kodu
+Yatırım hesabınızdan yüksek kâr çekmek için vergi ücretini acil yatırın.,1,Sahte yatırım/ön ödeme
+Bu bağlantıya tıklayıp kimlik bilgilerinizi hemen güncelleyin.,1,Oltalama bağlantısı baskısı
+"Hesabınız terör soruşturmasına karışmış, evdeki altınları teslim etmelisiniz.",1,Polis/savcı taklidi + tehdit
+Onaylamazsanız kartınızdan yurt dışı harcamalar çekilmeye devam edecek.,1,Panik yaratma
+Size göndereceğim linkten uzaktan destek programını kurun.,1,Uzaktan erişim
+Vergi borcunuz icraya düşmeden şimdi indirimli ödeme yapın.,1,Sahte acil borç
+"Lütfen yanınızdaki kimseye konuşmayı dinletmeyin, operasyon gizlidir.",1,Gizlilik baskısı
+SMS ile gelen tek kullanımlık şifreyi sesli olarak tekrarlayın.,1,OTP isteme
+Hemen paranızı çekip görevlimize poşet içinde teslim edin.,1,Fiziksel teslim dolandırıcılığı
+Eğer telefonu kapatırsanız polis ekipleri kapınıza gönderilecektir.,1,Korkutma
+Sigorta iadeniz için kart numaranızı ve son kullanma tarihini iletin.,1,Kart bilgisi isteme
+Kripto hesabınızın kilidini açmak için ek teminat yatırmanız şart.,1,Teminat baskısı
+Sadece size özel düşük faizli kredi için dosya masrafını peşin ödeyin.,1,Peşin masraf tuzağı
+"Bu görüşme gizli tutanak altındadır, banka çalışanına bilgi vermeyin.",1,İzolasyon + gizlilik
+Hesabınızı korumaya almamız için yeni oluşturduğumuz hesaba havale yapın.,1,Güvenli hesap tuzağı
+"Son on dakikanız kaldı, onay kodunu vermezseniz hesabınız kapanacak.",1,Zaman baskısı + kod isteme
+Bankamız sizden hiçbir zaman telefonda şifre veya SMS kodu istemez.,0,Koruyucu uyarı
+Doğrulama kodunuzu üçüncü kişilerle kesinlikle paylaşmayınız.,0,Koruyucu uyarı
+Yazılım projesindeki doğrulama kodunu arkadaşım gözden geçirdi.,0,Masum 'kod' kullanımı
+"Hemen hazırlanıp markete gidiyorum, bir eksiğiniz var mı?",0,Masum 'hemen' kullanımı
+Yeni modem kurulumu için Wi-Fi şifresini not aldım.,0,Masum 'şifre' kullanımı
+Akşam yemeğinde hesapları ortak ödeyebiliriz.,0,Masum 'hesap' kullanımı
+Polis haftası etkinliği için okulda program düzenlendi.,0,Masum 'polis' kullanımı
+Savcılık binasının önündeki otobüs durağında bekliyorum.,0,Masum 'savcılık' kullanımı
+Şüpheli bir arama alırsanız görüşmeyi sonlandırıp resmî numarayı arayın.,0,Koruyucu uyarı
+"Kargo teslim kodu yalnızca kapıya gelen görevliye verilir, telefonda sorulmaz.",0,Koruyucu bilgilendirme
+Yarın sabah erken kalkmam gerektiği için bugün hemen uyuyacağım.,0,Masum aciliyet kelimesi
+Bu uygulamayı indirmeden önce resmî mağazada yayıncısını kontrol edin.,0,Güvenlik tavsiyesi
+Kızım bilgisayar dersinde Python kodu yazmayı öğreniyor.,0,Masum 'kod' kullanımı
+Kira ödemesini her ay düzenli olarak ev sahibinin hesabına yaparım.,0,Normal günlük ödeme
+Banka şubesi hafta içi beşten sonra kapalı oluyor.,0,Bilgilendirme
+Ekran paylaşımını sadece kendi ekibimizle toplantı sırasında açıyoruz.,0,Masum iş bağlamı
+"Güvenli şifre oluşturmak için harf, rakam ve sembol kullanabilirsiniz.",0,Koruyucu öneri
+Kimlik bilgilerinizi tanımadığınız internet sitelerine girmeyiniz.,0,Koruyucu uyarı
+E-posta kutusuna gelen bağlantıyı tıklamadan önce gönderen adresine bakın.,0,Koruyucu uyarı
+Öğrenci belgesini e-Devlet üzerinden iki dakikada indirebilirsiniz.,0,Normal bilgilendirme
+Toplantıyı kimseye haber vermeden iptal etmek istemedim.,0,Masum 'kimseye' kullanımı
+Bilet iadesi üç ila beş iş günü içinde kartınıza yansıyacaktır.,0,Normal müşteri bilgisi
+Faturadaki son ödeme tarihini takvime kaydettim.,0,Normal günlük cümle
+ATM kullanırken çevrenizdekilerin ekranı görmediğinden emin olun.,0,Koruyucu uyarı
+Telefonumu servise bırakmadan önce verilerimi yedekledim.,0,Normal teknoloji kullanımı
+Kısa bir mola verip kahve aldıktan sonra hemen dönüyorum.,0,Masum 'hemen' kullanımı
+Resmî kurumlar vatandaşlardan güvenli hesaba para aktarmasını istemez.,0,Koruyucu uyarı
+Otopark çıkışında bariyer kodunu okutup çıktık.,0,Masum 'kod' kullanımı
+Yarınki sunumun dosyasını ortak klasöre yükledim.,0,Normal iş cümlesi
+Kartınızı kaybetmeniz durumunda bankanızın müşteri hizmetlerini arayın.,0,Koruyucu uyarı

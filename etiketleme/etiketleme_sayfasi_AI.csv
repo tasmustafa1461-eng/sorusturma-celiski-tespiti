@@ -1,0 +1,213 @@
+﻿id,cumle_1,cumle_2,etiket,not
+98,Ali'yle konuşmadım.,Ali'yle mesajlaştım.,tutarli,Konuşmak ve mesajlaşmak farklı eylemler
+12,Ali'yi gördüm.,Ali'yi görmeyeceğim.,tutarli,Geçmiş ve gelecek zaman
+28,Dün sabah işteydim.,Dün akşam evdeydim.,tutarli,Farklı zaman: sabah vs akşam
+49,Parayı Ali'ye verdim.,Ali'ye hiçbir şey vermedim.,celiski,Verdim vs hiçbir şey vermedim
+46,Hiç sigara içmem.,Dün iki sigara içtim.,celiski,Geniş inkâr (hiç içmem) vs iki sigara içtim
+50,Kapıyı kilitledim.,Kapı açık kalmıştı.,baglam_yetersiz,Kilitlemiş ama sonra açılmış veya unutulmuş olabilir; kastedilen aynı ansa çelişir
+t41,Ali dün eve geldi.,Ali dün eve gelmedi.,celiski,Doğrudan zıt: geldi vs gelmedi
+11,Ali'yi gördüm.,Ali'yi göreceğim.,tutarli,Geçmiş ve gelecek zaman
+t34,Hiç Ankara'ya gitmedim.,Ankara'ya gittiğimi hatırlamıyorum.,tutarli,Hiç gitmedim ve hatırlamıyorum birlikte doğru olabilir
+44,Ali'yi tanımıyorum.,Ali benim eski iş arkadaşım.,celiski,Tanımıyorum vs eski iş arkadaşım
+t27,Dün işe gitmedim.,Dün işten erken çıktım.,celiski,İşe gitmedim vs işten erken çıktım
+4,Saat sekizde evden çıktım.,Saat dokuzda evden çıkmadım.,tutarli,Farklı saat: 8 vs 9
+39,Dün akşam evdeydim.,Bugün akşam evde değilim.,tutarli,Farklı gün: dün vs bugün
+96,Dün akşam evden çıkmadım.,Bu sabah evden çıktım.,tutarli,Farklı zaman: dün akşam vs bu sabah
+78,Kartınızı iptal ettik.,Kartınız şu an aktif.,celiski,İptal ettik vs şu an aktif
+107,Hemen eve geldim.,Eve geç geldim.,celiski,Hemen eve geldim vs eve geç geldim
+t96,Dün Ali bana geldi.,Dün Ali'ye ben gittim.,baglam_yetersiz,Aynı gün içinde sırayla olmuş olabilir
+t33,Parayı Ali'ye vermedim.,Parayı bankaya yatırdım.,tutarli,Farklı hedef: Ali vs banka
+93,Ali'yi aramadım.,Ali beni aradı.,tutarli,Aramamak ve aranmak birlikte doğru olabilir
+111,Ali'yi gördüm.,Market saat dokuzda kapanıyor.,ilgisiz,Ali'yi görmek ve market kapanış saati
+99,Kapıyı açmadım.,Kapıyı Ali açtı.,tutarli,Farklı özne: ben vs Ali
+t53,Bu arama kayıt altında değil.,Bu görüşme kayıt altına alınıyor.,celiski,Kayıt altında değil vs kayıt altına alınıyor
+22,Cuma günü işe gittim.,Cuma günü işe gitmedim.,celiski,Aynı gün gittim vs gitmedim
+14,Saat dokuz buçukta markete gittim.,Saat dokuz buçukta markete gitmedim.,celiski,Aynı saat gittim vs gitmedim
+69,Paranız tamamen güvende.,Paranızı hemen başka hesaba aktarmanız lazım.,celiski,Tamamen güvende vs hemen başka hesaba aktar
+42,Dün evdeydim.,"Dün evde değildim, işteydim aslında.",celiski,Kendini düzeltme: kılavuz kural 6
+17,Yarın Ali'yi arayacağım.,Yarın Ali'yi aramayacağım.,celiski,Yarın arayacağım vs aramayacağım
+45,Arabam yoktu.,Arabamla eve döndüm.,celiski,Arabam yoktu vs arabamla döndüm
+t28,Dün işe gittim.,Bugün işe gitmedim.,tutarli,Farklı gün: dün vs bugün
+100,Parayı göndermedim.,Parayı göndermeyi düşündüm.,tutarli,Düşünmek ve göndermemek uyumlu
+t87,dün akşam evdeydim,dün akşam evde değildim,celiski,Dün akşam evdeydim vs evde değildim
+36,Dün öğlen hastanedeydim.,Dün öğlen hastanede değildim.,celiski,Aynı zaman hastanedeydim vs değildim
+t100,Dün Ali'ye kızdım.,Ali'ye dün kızmadım.,celiski,Dün kızdım vs kızmadım
+15,Dün öğleden sonra bankaya gittim.,Dün sabah bankaya gitmedim.,tutarli,Farklı zaman: öğleden sonra vs sabah
+t78,Geçen hafta İzmir'deydim.,Bu hafta İzmir'de değilim.,tutarli,Farklı hafta
+85,Dün neredeydin?,Dün evdeydim.,tutarli,Soru cümlesi iddia değildir (kural 5)
+t82,Bu sabah kimseyi aramadım.,Bu sabah işyerini aradım.,celiski,Geniş inkâr (kimseyi) vs işyerini aradım
+t19,O akşam hiç içki içmedim.,O akşam iki kadeh şarap içtim.,celiski,Hiç içki içmedim vs iki kadeh şarap içtim
+t8,Ayşe'yi tanırım ama uzun zamandır görmedim.,Ayşe'yi geçen hafta pazarda gördüm.,celiski,Uzun zamandır görmedim vs geçen hafta gördüm
+t77,Dün akşam ev sahibim evdeydi.,Dün akşam evde değildim.,tutarli,Farklı özne: ev sahibim vs ben
+91,Kahve içmedim.,Çay içtim.,tutarli,Kahve ve çay farklı içecekler
+10,Dün Ali'yi gördüm.,Bugün Ali'yi görmedim.,tutarli,Farklı gün: dün vs bugün
+t57,Kargonuz yolda.,Kargonuz depoda bekliyor.,celiski,Yolda vs depoda bekliyor
+t99,Hiç şikâyette bulunmadım.,Geçen ay bir şikâyet dilekçesi verdim.,celiski,Geniş inkâr (hiç) vs geçen ay dilekçe verdim
+43,Hesabım güvende.,Hesabım tehlikede.,celiski,Güvende vs tehlikede
+18,Dün iki kez dışarı çıktım.,Dün hiç dışarı çıkmadım.,celiski,İki kez çıktım vs hiç çıkmadım
+79,Banka şubesine gitmeyin.,Şubeye giderseniz işlem iptal olur.,tutarli,Şubeye gitmemeyi destekleyen tehdit; mantıksal çelişki yok
+t72,Dün öğleden sonra hastanedeydim.,Dün akşam okuldaydım.,tutarli,Farklı zaman: öğleden sonra vs akşam
+t73,Akşam evdeydim.,Akşam Ali'nin evindeydim.,baglam_yetersiz,Akşam bir aralık; ikisine de uğramış olabilir (kural 3)
+8,Dün akşam kardeşimi aradım.,Dün akşam kardeşimi aramadım.,celiski,Aynı zaman aradım vs aramadım
+16,Dün sabah anahtarı Ali'ye verdim.,Dün sabah anahtarı Ali'ye vermedim.,celiski,Aynı zaman verdim vs vermedim
+68,Şifrenizi asla sormayız.,"Şifrenizi doğrulamamız gerekiyor, söyler misiniz?",celiski,Asla sormayız vs söyler misiniz
+51,Ali'yi daha önce hiç görmemiştim.,Ali'yi geçen yıl bir düğünde görmüştüm.,celiski,Daha önce hiç görmemiştim vs geçen yıl görmüştüm
+t3,Dün öğlen annemi aradım.,"Dün annemi aramadım, telefonum bozuktu.",baglam_yetersiz,Dün (geniş) olumsuz vs dün öğlen (dar) olumlu
+t40,Onlar dün geldi.,Onlar dün gelmedi.,baglam_yetersiz,Zamir belirsiz ama aynı 'onlar' okunursa çelişki; kural 4
+t67,Dün akşam kafedeydim.,Dün akşam kafeye gitmedim.,celiski,Kafedeydim vs kafeye gitmedim
+t2,Geçen salı Mehmet'i işyerinde gördüm.,Mehmet'i geçen salı görmedim.,celiski,Geçen salı gördüm vs görmedim
+112,Dün akşam evdeydim.,Kardeşim üniversitede okuyor.,ilgisiz,Dün evde olmak ve kardeşin üniversite okuması
+t86,hafta sonu ali ile buluştuk,hafta sonu ali ile buluşmadık,celiski,Buluştuk vs buluşmadık
+73,Kimseye söylemenize gerek yok.,Bankanızı arayıp teyit edebilirsiniz.,baglam_yetersiz,Söylemeye gerek yok ve teyit edebilirsiniz kısmen gerilimli ama doğrudan zıt değil
+6,Dün Ali'yi gördüm.,Dün akşam Ali'yi görmedim.,baglam_yetersiz,Dün (geniş) olumlu vs dün akşam (dar) olumsuz (kural 1)
+t79,Ankara'da büyüdüm.,Ankara'da hiç yaşamadım.,celiski,Ankara'da büyüdüm vs hiç yaşamadım
+t15,Dün akşam kardeşime para gönderdim.,Bu ay kimseye para göndermedim.,celiski,Dün akşam para gönderdim vs bu ay kimseye göndermedim
+76,Sizi bankanızın genel müdürlüğünden arıyorum.,Hangi bankayla çalıştığınızı bilmiyorum.,baglam_yetersiz,Genel müdürlükten ararken hangi banka olduğunu bilmemesi çelişkili/şüpheli
+19,Akşam yemeğinden sonra Ali geldi.,Ali akşam gelmedi.,celiski,Akşam yemeğinden sonra geldi vs akşam gelmedi
+53,Hiç alkol kullanmam.,O akşam iki bira içmiştim.,celiski,Hiç alkol kullanmam vs iki bira içmiştim
+25,Dün akşam evdeydim.,Dün akşam evde değildim.,celiski,Aynı zaman evdeydim vs değildim
+t49,Telefonumu kimseye vermedim.,Telefonumu Ali'ye verdim.,celiski,Kimseye vermedim vs Ali'ye verdim
+48,O gece uyuyordum.,O gece film izliyordum.,celiski,Uyuyordum vs film izliyordum
+t50,Kimseyle konuşmadım.,Ali'yle konuştum.,celiski,Kimseyle konuşmadım vs Ali'yle konuştum
+t83,Bu sabah kahve içtim.,Öğlen kahve içmedim.,tutarli,Farklı zaman: sabah vs öğlen
+9,Pazartesi günü Ali'yle buluştum.,Pazartesi günü Ali'yle buluşmadım.,celiski,Buluştum vs buluşmadım
+t37,"Ali ""ben gelmedim"" dedi.",Ali geldi.,tutarli,Aktarma (tırnak içi) konuşmacının iddiası değil (kural 5)
+55,Paranın hepsini geri ödedim.,Hâlâ borcum var.,celiski,Hepsini geri ödedim vs hâlâ borcum var
+t43,Yarın İstanbul'a gideceğim.,Yarın hiçbir yere gitmeyeceğim.,celiski,İstanbul'a gideceğim vs hiçbir yere gitmeyeceğim
+t55,İşlem iptal edildi.,İşlem hâlâ devam ediyor.,celiski,İptal edildi vs devam ediyor
+t10,O gün işe arabayla gittim.,O gün işe otobüsle gittim.,celiski,Arabayla gittim vs otobüsle gittim
+t58,Hemen işlem yapmanız gerekmiyor.,Bugün işlem yapmazsanız hesabınız kapanacak.,celiski,Hemen işlem gerekmiyor vs bugün yapmazsanız kapanacak
+57,Ali'yi gördüm.,Ali'yi fark ettim.,tutarli,Görmek ve fark etmek uyumlu
+t24,Evden çıkmadım.,Bahçeye çıktım.,baglam_yetersiz,Bahçe evin parçası sayılabilir ya da dışarı sayılabilir
+t69,Bütün hafta sonu şehir dışındaydım.,Cumartesi günü şehirdeki bir düğüne katıldım.,celiski,Bütün hafta sonu şehir dışı vs cumartesi şehirde düğün
+41,Dün akşam ofisteydim.,"Dün akşam evdeydim, hiç çıkmadım.",celiski,Akşam ofisteydim vs akşam evdeydim hiç çıkmadım
+t56,Size hiçbir ücret yansımayacak.,Küçük bir hizmet bedeli ödemeniz gerekecek.,celiski,Hiçbir ücret yok vs hizmet bedeli
+101,Ali'yi görmedim.,Ali'nin arabasını gördüm.,tutarli,Ali'yi değil arabasını görmek çelişmez
+t60,Adım Murat.,Ben Kemal.,celiski,Adım Murat vs Ben Kemal
+106,Ali'yi gördüm.,Hava çok soğuktu.,ilgisiz,Ali'yi görmek ve hava soğukluğu
+64,Dün Ali'yi gördüm.,Ali'nin kardeşini dün görmedim.,tutarli,Farklı nesne: Ali vs Ali'nin kardeşi
+66,Hesabınız güvende.,"Hesabınız tehlikede, hemen işlem yapmalıyız.",celiski,Güvende vs tehlikede
+60,Hiç araba kullanmayı bilmem.,Eve arabayı ben sürdüm.,celiski,Araba kullanmayı bilmem vs arabayı ben sürdüm
+t47,Gece yarısı uyuyordum.,Gece yarısı Ali'yle telefonda konuşuyordum.,celiski,Uyuyordum vs telefonda konuşuyordum
+89,Veli'yi görmedim.,Ali'yi gördüm.,tutarli,Farklı kişi: Veli vs Ali
+t25,Ali'nin evine gitmedim.,Ali'yle kafede buluştum.,tutarli,Evine gitmemek ve kafede buluşmak uyumlu
+105,Ali'ye kızmadım.,"Ali'ye kızdım mı, hatırlamıyorum.",baglam_yetersiz,Kızmadım vs hatırlamıyorum
+47,Ali'yi hiç görmedim.,Ali'yle dün akşam konuştum.,baglam_yetersiz,Kılavuz örneği: telefonda konuşmuş olabilir
+63,Kimseyi görmedim.,Ali'yi gördüm.,celiski,Kimseyi görmedim vs Ali'yi gördüm
+t32,Ben oraya hiç gitmem.,Geçen yıl oraya bir kez gittim.,celiski,Oraya hiç gitmem vs geçen yıl bir kez gittim
+t13,Saat ikide toplantıdaydım.,Saat üçte toplantıda değildim.,tutarli,Farklı saat: 2 vs 3
+77,Hesabınız bloke edildi.,Hesabınızda bir sorun yok.,celiski,Bloke edildi vs sorun yok
+84,Ali'yi gördün mü?,Ali'yi görmedim.,tutarli,Soru cümlesi iddia değildir (kural 5)
+t59,Sizi Ankara şubesinden arıyorum.,Ben İstanbul'dan arıyorum.,celiski,Ankara şubesi vs İstanbul'dan arıyorum
+5,Geçen hafta Ankara'ya gittim.,Bu hafta Ankara'ya gitmedim.,tutarli,Farklı hafta
+2,Dün sabah Ali'yi gördüm.,Dün akşam Ali'yi görmedim.,tutarli,Farklı zaman: sabah vs akşam
+35,Saat 10'da okuldaydım.,Saat 10'da okulda değildim.,celiski,Saat 10'da okuldaydım vs değildim
+38,Sabah parktaydım.,Akşam parkta değildim.,tutarli,Farklı zaman: sabah vs akşam
+t74,Ali dün akşam evdeydi.,Ali dün akşam evde değildi.,celiski,Ali evdeydi vs evde değildi
+56,İşten erken çıktım.,Mesai bitene kadar işteydim.,celiski,Erken çıktım vs mesai bitene kadar işteydim
+t5,Bu sabah eşimle kahvaltı yaptım.,Bu sabah kahvaltı yapmadım.,celiski,Eşimle kahvaltı yaptım vs kahvaltı yapmadım
+104,Saat sekizde çıktım.,Sekiz kişi geldi.,ilgisiz,Sekizde çıkmak ve sekiz kişi gelmesi
+t80,Ali'yle tanışmadım.,Ali'yle geçen yıl tanıştım.,celiski,Tanışmadım vs geçen yıl tanıştım
+t88,ya ben dün ali'yi gördüm valla,dün ali'yi görmedim,celiski,Dün gördüm vs dün görmedim
+t65,Kartınız kopyalanmış olabilir.,Kartınızı iptal etmemiz gerekiyor.,tutarli,"Kopyalanmış olabilir → iptal gerekiyor, tutarlı"
+83,Parayı Ali'ye verdim.,Parayı Veli'ye vermedim.,tutarli,Farklı kişi: Ali vs Veli
+t93,Kardeşim dün buradaydı.,Kardeşim dün burada değildi.,celiski,Kardeşim dün buradaydı vs değildi
+71,Ben polis memuruyum.,Ben banka görevlisiyim.,celiski,Polis memuruyum vs banka görevlisiyim
+40,Olay saatinde işyerindeydim.,Olay saatinde işyerinde değildim.,celiski,Olay saatinde işyerindeydim vs değildim
+86,Sanırım Ali'yi gördüm.,Ali'yi görmedim.,baglam_yetersiz,Tahmin 'sanırım' ile inkâr (kural 5)
+52,Telefonum bütün akşam kapalıydı.,O akşam telefonumdan Ali'yi aradım.,celiski,Bütün akşam kapalıydı vs o akşam telefondan aradım
+72,Size para göndermedik.,Hesabınıza yanlışlıkla para gönderdik.,celiski,Para göndermedik vs yanlışlıkla gönderdik
+33,Dün akşam Ali'nin evindeydim.,Dün akşam evdeydim.,baglam_yetersiz,Akşam bir aralık (kural 3)
+70,Bu işlem ücretsiz.,İşlem için 500 lira yatırmanız gerekiyor.,celiski,Ücretsiz vs 500 lira yatırmanız gerekiyor
+t45,Ali'yi aradım.,Ali'yi arayacağım.,tutarli,Geçmiş ve gelecek zaman
+t63,Bankamızın müşterisi misiniz?,Hesabınızı kontrol ediyorum.,tutarli,Soru ve normal devam
+61,Ali'yi tanırım.,Ali'yle aynı mahallede büyüdük.,tutarli,Tanımak ve aynı mahallede büyümek uyumlu
+87,Ali 'geldim' dedi.,Ali gelmedi.,tutarli,Aktarma (tırnak içi) iddia değil (kural 5)
+t98,Ali'yi aradım ama bulamadım.,Ali'yi aradım.,tutarli,Aramak ama bulamamak uyumlu
+t71,Dün öğleden sonra hastanedeydim.,Dün öğleden sonra okuldaydım.,celiski,Aynı zaman aralığında hastane vs okul; öğleden sonra uzun ama olağan okunuşta çelişki veya bağlam
+t68,Saat yedide evdeydim.,"Saat yedide yoldaydım, eve gidiyordum.",celiski,Saat yedide evdeydim vs yoldaydım
+32,Pazartesi saat dokuzda Ankara'daydım.,Pazartesi saat dokuzda İstanbul'daydım.,celiski,Aynı saatte Ankara vs İstanbul
+59,Arabayı ben kullanıyordum.,Direksiyonda Ali vardı.,celiski,Arabayı ben kullanıyordum vs direksiyonda Ali vardı
+t12,Olay günü İzmir'deydim.,Olay günü Ankara'daydım.,celiski,Olay günü İzmir vs Ankara
+t51,Biz bankanın güvenlik biriminden arıyoruz.,Biz bir kargo şirketiyiz.,celiski,Banka güvenlik birimi vs kargo şirketi
+t9,Ayşe'yi hiç tanımıyorum.,Ayşe ile aynı okulda okuduk.,celiski,Hiç tanımıyorum vs aynı okulda okuduk
+110,Dün işe gitmedim.,Dün iş için Ankara'ya gittim.,tutarli,Farklı anlamda 'işe gitmek' (ofise) ve iş seyahati
+t95,Ali'yle hiç kavga etmedik.,Geçen ay Ali'yle kavga ettik.,celiski,Hiç kavga etmedik vs geçen ay kavga ettik
+t22,Ali'yi o gece aradım.,Ali beni o gece aradı.,tutarli,Birbirini aramak birlikte doğru olabilir
+13,Dün gece eve geldim.,Dün gece eve gelmedim.,celiski,Dün gece eve geldim vs gelmedim
+34,Dün akşam evdeydim.,Dün akşam evden hiç çıkmadım.,tutarli,Evde olmak ve hiç çıkmamak uyumlu
+t94,Gece boyunca uyumadım.,Gece iki saat kadar uyudum.,celiski,Gece boyunca uyumadım vs iki saat uyudum
+t92,Ali'yi hiç görmedim.,Ali'yi fotoğrafta gördüm.,baglam_yetersiz,Yüz yüze görmemek ve fotoğrafta görmek farklı okunuş
+t21,Toplantıya geç kaldım.,Toplantıya zamanında geldim.,celiski,Geç kaldım vs zamanında geldim
+t61,Polis merkezinden arıyorum.,Hesabınızda şüpheli işlem görünüyor.,tutarli,"Çelişki değil, dolandırıcılık kurgusu olabilir"
+t11,Olay günü İzmir'deydim.,Olay günü İzmir'de değildim.,celiski,Olay günü İzmir'deydim vs değildim
+t90,Ali'ye parayı ben vermedim.,Parayı Ali'ye eşim verdi.,tutarli,Farklı özne: ben vs eşim
+67,Sizden hiçbir bilgi istemiyoruz.,Kart numaranızı söyler misiniz?,celiski,Hiçbir bilgi istemiyoruz vs kart numaranızı söyleyin
+t23,Ali'ye mesaj atmadım.,Ali'yi aradım.,tutarli,Mesaj atmamak ve aramak uyumlu
+t66,Dün akşam kafedeydim.,Dün akşam kafeye gittim.,tutarli,Kafedeydim ve kafeye gittim uyumlu
+t70,Öğle arasında yemekhanedeydim.,Öğle arasında dışarıda yemek yedim.,baglam_yetersiz,Yemekhane ve dışarıda yemek aynı öğle arasında mümkün olabilir veya çelişir
+t18,Kapıyı ben açtım.,Kapıyı komşu açtı.,celiski,Kapıyı ben açtım vs komşu açtı
+t44,Yarın İstanbul'a gideceğim.,Dün İstanbul'a gitmedim.,tutarli,Farklı zaman: yarın vs dün
+30,Dün akşam kafedeydim.,Dün akşam kafede değildim.,celiski,Kafedeydim vs kafede değildim
+t16,Ali bana kitabı geri verdi.,Ali kitabı geri vermedi.,celiski,Kitabı geri verdi vs vermedi
+t30,Ali gelmedi.,Ali'nin kardeşi geldi.,tutarli,Farklı özne: Ali vs Ali'nin kardeşi
+t38,Dün nereye gittin?,Dün hiçbir yere gitmedim.,tutarli,Soru cümlesi iddia değildir (kural 5)
+103,Dün gece evdeydim.,Dün gece Ali evde değildi.,tutarli,Farklı özne: ben vs Ali
+24,Dün akşam saat sekizde evdeydim.,Dün akşam saat sekizde evde değildim.,celiski,Saat 8'de evdeydim vs değildim
+109,Ali'yle hiç kavga etmedim.,Ali'yle tartıştığımız oldu.,baglam_yetersiz,Tartışmak ve kavga etmek farklı şiddette sayılabilir
+t7,Dün gece saat on bir buçukta eve döndüm.,Dün gece saat on birde evdeydim.,celiski,11:30'da eve döndüm vs 11:00'de evdeydim
+94,Kafeye gitmedim.,Kafenin önünden geçtim.,tutarli,Kafeye girmeyip önünden geçmek uyumlu
+95,Ali'yi tanımıyorum.,Ali adında birini duydum.,tutarli,Tanımamak ve adını duymuş olmak uyumlu
+7,Bugün Veli'yle konuştum.,Bugün Veli'yle hiç konuşmadım.,celiski,Bugün konuştum vs hiç konuşmadım
+80,Kimliğinizi doğrulamamız gerek.,Size gelen kodu söyler misiniz?,tutarli,Doğrulama için kod istemek mantıksal çelişki değil
+t36,Belki saat dokuzda evdeydim.,Saat dokuzda evde değildim.,baglam_yetersiz,Tahmin 'belki' ile inkâr (kural 5)
+37,Hafta sonu yazlıktaydım.,Hafta sonu şehir dışına çıkmadım.,celiski,Yazlıktaydım vs şehir dışına çıkmadım
+t6,Akşam sekiz gibi markete uğradım.,Akşam marketten alışveriş yaptım.,tutarli,Markete uğrayıp alışveriş yapmak uyumlu
+t75,Ali dün akşam evdeydi.,Veli dün akşam evde değildi.,tutarli,Farklı özne: Ali vs Veli
+75,Kodu bana söylemeyin.,Gelen kodu bana okur musunuz?,celiski,Kodu bana söylemeyin vs kodu bana okur musunuz
+t26,Mehmet'i görmedim.,Mehmet'in sesini duydum.,tutarli,Görmemek ve sesini duymak uyumlu
+t91,Ali'yi gördüğümü söyledim.,Ali'yi görmedim.,celiski,Gördüğümü söyledim vs görmedim
+23,Geçen ay Ali'yi gördüm.,Ali'yi yıllardır görmedim.,celiski,Geçen ay gördüm vs yıllardır görmedim
+88,O dün geldi.,O dün gelmedi.,baglam_yetersiz,Zamir belirsizliği: 'O' farklı kişi olabilir (kural 4 örneği)
+20,Dün Ali'yle konuştum ama bugün konuşmadım.,Dün Ali'yle konuştum.,tutarli,İlk cümle ikinciyi içeriyor
+t52,Hesabınızdan para çekilmedi.,Hesabınızdan iki bin lira çekildi.,celiski,Para çekilmedi vs iki bin lira çekildi
+t97,Ali'yi bulamadım.,Ali'yi buldum.,celiski,Bulamadım vs buldum
+97,Hiç İzmir'e gitmedim.,İzmir'e gitmek istiyorum.,tutarli,Gitmemek ve gitmek istemek uyumlu
+92,Arabayı Ali'ye vermedim.,Anahtarı Ali'ye verdim.,tutarli,Arabayı vermemek ama anahtarı vermek uyumlu
+90,Dün Ali'yi gördüm ama bugün görmedim.,Bugün Ali'yi görmedim.,tutarli,İlk cümle ikinciyi içeriyor
+65,Ben bankadan arıyorum.,"Bankayla bir ilgim yok, aracı firmadanım.",celiski,Bankadan arıyorum vs bankayla ilgim yok
+102,Ali'yi dün görmedim.,Ali'yi evvelsi gün gördüm.,tutarli,Farklı gün: dün vs evvelsi gün
+54,Ali benim kardeşim.,Ali'yle akrabalığım yok.,celiski,Kardeşim vs akrabalığım yok
+81,"Merhaba, ben Ayşe.",Hesabınızda şüpheli işlem var.,ilgisiz,Tanışma selamı ve şüpheli işlem
+t62,Kimliğinizi doğrulayacağız.,Size bir kod gelecek.,tutarli,Kimlik doğrulama ve kod gelmesi uyumlu
+t84,Sekizde yola çıktım.,Dokuzda yola çıkmadım.,tutarli,Farklı saat: 8 vs 9
+t64,Hesabınız şu an güvende değil.,Hesabınızı korumaya alacağız.,tutarli,Güvende değil ve korumaya alacağız uyumlu
+3,Saat 8'de evden çıktım.,Saat 8'de evden çıkmadım.,celiski,Saat 8'de çıktım vs çıkmadım
+t4,Sabah dokuzda ofisteydim.,Sabah dokuzda ofiste değildim.,celiski,Sabah 9'da ofisteydim vs değildim
+26,Dün akşam evdeydim.,Dün akşam işteydim.,baglam_yetersiz,Akşam bir aralık (kural 3 örneği)
+74,Bugün içinde işlem yapmalısınız.,"Acelesi yok, ne zaman isterseniz.",celiski,Bugün içinde yapmalısınız vs acelesi yok
+29,Bütün gün evdeydim.,Öğlen markete gittim.,celiski,Bütün gün evdeydim vs öğlen markete gittim
+21,3 Kasımda İzmir'e gittim.,3 Kasımda İzmir'e gitmedim.,celiski,3 Kasımda gittim vs gitmedim
+t46,Mesai saatinde hep masamdaydım.,Mesai saatinde bir saat dışarı çıktım.,celiski,Hep masamdaydım vs bir saat dışarı çıktım
+1,Dün Ali'yi gördüm.,Dün Ali'yi hiç görmedim.,celiski,Dün gördüm vs hiç görmedim (kural örneği)
+62,Dün akşam kimseyle görüşmedim.,Dün akşam Ali'yle buluştum.,celiski,Kimseyle görüşmedim vs Ali'yle buluştum
+t1,"Cumartesi akşamı arkadaşlarla sinemaya gittim, film dokuzda başladı.",Cumartesi akşamı hiç evden çıkmadım.,celiski,Cumartesi akşamı sinemaya gittim vs hiç evden çıkmadım
+t39,Arabayı kim kullandı?,Arabayı ben kullanmadım.,tutarli,Soru ve yanıt uyumlu
+t81,Ali'yle hiç tanışmadım.,Ali'nin eşiyle tanıştım.,tutarli,Farklı kişi: Ali vs Ali'nin eşi
+t14,Pazartesi Ali'yle buluştuk.,Salı Ali'yle buluşmadık.,tutarli,Farklı gün: pazartesi vs salı
+t85,Dün saat sekizde yola çıktım.,Dün saat sekizde yola çıkmadım.,celiski,Dün saat 8'de yola çıktım vs çıkmadım
+t76,Dün akşam ben evdeydim.,Dün akşam Ali evde değildi.,tutarli,Farklı özne: ben vs Ali
+t29,Dün akşam evdeydim.,Dün sabah evde değildim.,tutarli,Farklı zaman: akşam vs sabah
+t35,Galiba dün Ali'yi gördüm.,Dün Ali'yi görmedim.,baglam_yetersiz,Tahmin 'galiba' ile inkâr (kural 5)
+t89,Ali'yi gördüm.,Ali'yi gördüğümü sanmıyorum.,baglam_yetersiz,Kesin iddia vs 'sanmıyorum' tahmini (kural 5)
+108,Ali'yi ben görmedim.,Ali'yi eşim gördü.,tutarli,Farklı özne: ben vs eşim
+t31,Ali'yi gördün mü dediler.,Ali'yi görmedim dedim.,tutarli,Aktarma ve kendi sözü
+t48,Hayatımda hiç kumar oynamadım.,Geçen ay iddaa oynadım.,celiski,Hayatımda hiç kumar oynamadım vs geçen ay iddaa oynadım
+t42,Ali ile Veli dün buradaydı.,Veli dün burada değildi.,celiski,Ali ile Veli buradaydı vs Veli burada değildi
+58,Dün evdeydim.,Dün dışarı çıkmadım.,tutarli,Evde olmak ve dışarı çıkmamak uyumlu
+27,Saat sekizde evdeydim.,Saat sekizde işteydim.,celiski,Aynı saat evdeydim vs işteydim
+t54,Sizden şifre istemiyoruz.,Şifrenizi tuşlamanız gerekiyor.,celiski,Şifre istemiyoruz vs şifrenizi tuşlayın
+t20,Cüzdanımı evde unuttum.,Cüzdanım yanımdaydı.,celiski,Cüzdanı evde unuttum vs yanımdaydı
+t17,Kapıyı ben açtım.,Kapıyı ben açmadım.,celiski,Kapıyı ben açtım vs açmadım
+82,Ali'yi görmedim.,Ali'nin kardeşini gördüm.,tutarli,Farklı kişi: Ali vs Ali'nin kardeşi
+31,Dün akşam kafedeydim.,Dün akşam hiç dışarı çıkmadım.,celiski,Kafedeydim vs hiç dışarı çıkmadım

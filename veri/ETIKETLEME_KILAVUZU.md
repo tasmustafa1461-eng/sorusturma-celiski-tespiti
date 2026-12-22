@@ -71,3 +71,14 @@ Veri setini ve kuralları aynı kişi (yapay zekâ) yazdı. Ölçüm bu yüzden 
 v0.2'de ikinci bir kişinin veriyi bağımsız etiketlemesi ve uyumun Cohen's kappa ile ölçülmesi
 (`kappa.py`) planlanıyor. Kappa 0,6'nın altındaysa model eğitilmeden önce bu kılavuz
 düzeltilir.
+
+### AI kör geçiş notu (2026-12-22)
+
+212 çiftlik etiketleme sayfası üzerinde yapılan **yapay zekâ kör geçişinde** (`etiketleme_sayfasi_AI.csv`,
+bağımsız insan etiketlemesi yerine geçmez) 4 sınıfta `κ = 0,87` (`%92,5` ham uyum), 3 sınıfta
+`κ = 0,89` (`%93,4`) ölçülmüştür. 16 anlaşmazlığın analizi, mevcut kılavuz ile veri seti
+arasında şu **3 net gerilimi** ortaya çıkarmıştır:
+
+- **Kural 3 (Aralık) gerilimi (`#t70`, `#t73`):** *"Öğle arasında yemekhanedeydim / dışarıda yemek yedim"* ve *"Akşam evdeydim / Ali'nin evindeydim"* çiftleri kaynak veride `celiski` etiketlidir; ancak 3. kural aynı geniş zaman aralığını `baglam_yetersiz` olarak tanımlar.
+- **Kural 5 (Tahmin) gerilimi (`#t89`):** *"Ali'yi gördüm / Ali'yi gördüğümü sanmıyorum"* çifti kaynak veride `celiski` etiketlidir; ancak 5. kural tahmin ile inkârı `baglam_yetersiz` olarak tanımlar.
+- **Kural 1 (Geniş inkâr) teyidi (`#t3`):** *"Dün öğlen annemi aradım / Dün annemi aramadım"* çiftinde *"dün"* kapsamı *"dün öğlen"*i içerdiğinden etiket `celiski` olmalıdır.

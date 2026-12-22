@@ -47,7 +47,7 @@
       "gerekce": "telefonun kapalı/kullanılmadığı beyanı"
     },
     {
-      "ifade": ["hiç param yok", "param yok", "parasızım", "beş parasız", "cüzdanım boş", "hesabımda para yok"],
+      "ifade": ["hiç param yok", "param yok", "parasızım", "beş parasız", "cüzdanım boş", "hesabımda para yok", "üzerimde hiç nakit", "hiç nakit para taşımıyordum", "hiç nakit taşımıyordum"],
       "etki": {"para": false},
       "gerekce": "hiç para olmaması beyanı"
     },
@@ -82,12 +82,12 @@
       "gerekce": "kol/el hareket kısıtlılığı beyanı"
     },
     {
-      "ifade": ["yüzme bilmiyorum", "yüzemiyorum"],
+      "ifade": ["yüzme bilmiyorum", "yüzemiyorum", "yüzme bilmem", "suya hiç girmem"],
       "etki": {"yuzebilir": false},
       "gerekce": "yüzme bilmeme beyanı"
     },
     {
-      "ifade": ["gözlüğüm yoktu", "gözlüksüz göremiyorum", "gözlüğümü takmamıştım"],
+      "ifade": ["gözlüğüm yoktu", "gözlüksüz göremiyorum", "gözlüğümü takmamıştım", "gözlüğümü takmadan", "gözlüğüm evde kaldı", "gözlüğüm evdeydi"],
       "etki": {"gorus_net": false},
       "gerekce": "gözlüksüz net görememe beyanı"
     },
@@ -122,7 +122,7 @@
       "gerekce": "hiç yurt dışına çıkmadığı beyanı"
     },
     {
-      "ifade": ["arabam tamirde", "aracım tamirde", "arabam serviste", "aracım serviste", "arabam arızalı", "aracım arızalı", "arabam bozuk", "aracım bozuk"],
+      "ifade": ["arabam tamirde", "aracım tamirde", "arabam serviste", "aracım serviste", "arabam arızalı", "aracım arızalı", "arabam bozuk", "aracım bozuk", "lastiği patlak", "tekeri patlak"],
       "etki": {"arac_kullanilabilir": false},
       "gerekce": "aracın tamirde/arızalı olması beyanı"
     },
@@ -142,7 +142,7 @@
       "gerekce": "bilgisayarın kapalı olduğu/hiç açılmadığı beyanı"
     },
     {
-      "ifade": ["hiç kredi kartım yok", "kredi kartım yok", "hiç banka kartım yok", "banka kartım yok", "hiç kartım yok", "kartım yok", "hiç kart kullanmadım", "kart kullanmadım", "hiç kredi kartı kullanmadım", "kredi kartı kullanmadım"],
+      "ifade": ["hiç kredi kartım yok", "kredi kartım yok", "hiç banka kartım yok", "banka kartım yok", "hiç kartım yok", "kartım yok", "hiç kart kullanmadım", "kart kullanmadım", "hiç kredi kartı kullanmadım", "kredi kartı kullanmadım", "hayatımda hiç kredi kartı kullanmadım"],
       "etki": {"kart_kullanimi": false},
       "gerekce": "kartı olmadığı/hiç kart kullanmadığı beyanı"
     },
@@ -155,6 +155,36 @@
       "ifade": ["bekarım", "bekârım", "hiç evlenmedim", "evli değilim"],
       "etki": {"evli": false},
       "gerekce": "evli olmadığı/bekâr olduğu beyanı"
+    },
+    {
+      "ifade": ["mikrofonum kapalı", "mikrofonum tamamen kapalı", "mikrofon kapalı"],
+      "etki": {"mikrofon_acik": false},
+      "gerekce": "mikrofonun kapalı olduğu beyanı"
+    },
+    {
+      "ifade": ["deposunu tamamen doldurdum", "depo tamamen dolu", "depoyu tamamen doldurdum"],
+      "etki": {"yakit_bitti": false},
+      "gerekce": "deponun dolu olduğu beyanı"
+    },
+    {
+      "ifade": ["rötar yapmadan", "vaktinde indi", "zamanında indi"],
+      "etki": {"gecikti": false},
+      "gerekce": "uçuşun vaktinde indiği beyanı"
+    },
+    {
+      "ifade": ["yağmur damlası bile düşmedi", "hiç yağmur yağmadı"],
+      "etki": {"yagmur": false},
+      "gerekce": "yağmur yağmadığı beyanı"
+    },
+    {
+      "ifade": ["hiç tuz kullanmadım", "hiç tuz atmadım"],
+      "etki": {"tuz": false},
+      "gerekce": "hiç tuz kullanılmadığı beyanı"
+    },
+    {
+      "ifade": ["pasaportumun süresi doldu", "süresi geçen yıl doldu"],
+      "etki": {"pasaport_gecerli": false},
+      "gerekce": "pasaport süresinin dolduğu beyanı"
     }
   ],
   "gereksinimler": [
@@ -167,7 +197,7 @@
     {
       "kosul": "elektrik",
       "beklenen": true,
-      "eylemler": ["televizyon", "fırın", "çamaşır makinesi", "bulaşık makinesi", "ütü", "elektrikli süpürge", "klima", "asansör", "mikrodalga"],
+      "eylemler": ["televizyon", "fırın", "tost makinesi", "kettle", "kahve makinesi", "su ısıtıcısı", "çamaşır makinesi", "bulaşık makinesi", "ütü", "elektrikli süpürge", "klima", "asansör", "mikrodalga"],
       "eylem_haric": {
         "fırın": ["fırından ekmek", "fırından simit", "fırından pide", "fırından poğaça", "fırından sıcak", "fırından taze", "fırından aldım", "ekmek fırın", "taş fırın", "odun fırın", "fırına git", "fırına uğra", "fırından al"]
       },
@@ -193,7 +223,7 @@
         "telefonla görüş", "telefonda görüş",
         "telefon aç", "arama yap", "sesli arama", "arama kaydı", "giden arama", "gelen arama",
         "mesaj attım", "mesaj gönderdim", "mesaj at", "mesaj gönder", "mesaj yaz",
-        "konum attım", "konum gönderdim", "whatsapp", "sms", "telegram",
+        "konum attım", "konum gönderdim", "whatsapp", "sms", "telegram", "banka uygulamasından", "mobil uygulamadan",
         "eşimi ara", "eşini ara", "annemi ara", "babamı ara", "kardeşimi ara", "oğlumu ara", "kızımı ara",
         "arkadaşımı ara", "avukatımı ara", "polisi ara", "ambulansı ara", "112'yi ara", "155'i ara"
       ],
@@ -202,7 +232,7 @@
     {
       "kosul": "para",
       "beklenen": true,
-      "eylemler": ["satın al", "nakit öde", "alışveriş yap", "ısmarla"],
+      "eylemler": ["satın al", "nakit öde", "alışveriş yap", "ısmarla", "cüzdandan", "ellilik çıkarıp", "yüzlük çıkarıp"],
       "aciklama": "para gerektiren harcama"
     },
     {
@@ -218,7 +248,8 @@
         "yüzünü net gör", "plakasını net gör", "plakasını oku", "yüzünü açıkça gör",
         "yüzünü gör", "yüzünü seç", "yüzünü tanı", "yüzünü teşhis", "eşkalini gör", "plakasını gör",
         "net olarak gör", "net bir şekilde gör", "açıkça gör", "açıkça seç",
-        "rengini gör", "rengini seç", "metre öteden", "metreden gör", "metreden seç", "metreden tanı"
+        "rengini gör", "rengini seç", "metre öteden", "metreden gör", "metreden seç", "metreden tanı",
+        "yazıyı okudum", "küçük yazıyı", "plakayı okudum", "tabelayı okudum"
       ],
       "eylem_haric": {
         "metre öteden": ["duydum", "duymuş", "ses", "bağır"]
@@ -294,7 +325,7 @@
     {
       "kosul": "arac_kullanilabilir",
       "beklenen": true,
-      "eylemler": ["kendi aracımla", "kendi arabamla", "arabamla git", "aracımla git", "arabamla çık", "aracımla çık", "selektör yap", "far yak", "kontak çevir", "direksiyona geç"],
+      "eylemler": ["kendi aracımla", "kendi arabamla", "arabamla git", "aracımla git", "arabamla çık", "aracımla çık", "selektör yap", "far yak", "kontak çevir", "direksiyona geç", "bisikletimle", "motosikletimle"],
       "aciklama": "aracın çalışır/kullanılabilir olmasını gerektiren seyahat"
     },
     {
@@ -318,7 +349,7 @@
     {
       "kosul": "kart_kullanimi",
       "beklenen": true,
-      "eylemler": ["kredi kartımla", "banka kartımla", "kartımla öde", "kartımla ödeme", "kartla öde", "kartla ödeme", "kartımla çek", "kredi kartıyla öde", "kredi kartıyla ödeme"],
+      "eylemler": ["kredi kartımla", "banka kartımla", "kartımla öde", "kartımla ödeme", "kartla öde", "kartla ödeme", "kartımla çek", "kredi kartıyla öde", "kredi kartıyla ödeme", "kredi kartımın asgari", "kredi kartı borcunu"],
       "aciklama": "kart kullanımı gerektiren ödeme işlemi"
     },
     {
@@ -332,6 +363,42 @@
       "beklenen": true,
       "eylemler": ["eşimle", "karımla", "kocamla", "eşimi", "karımı", "kocamı"],
       "aciklama": "evli olmayı gerektiren ifade"
+    },
+    {
+      "kosul": "mikrofon_acik",
+      "beklenen": true,
+      "eylemler": ["sesli yanıtla", "sesli cevapla", "mikrofondan konuş"],
+      "aciklama": "açık mikrofon gerektiren eylem"
+    },
+    {
+      "kosul": "yakit_bitti",
+      "beklenen": true,
+      "eylemler": ["benzini bitti", "yakıtı bitti", "mazotu bitti"],
+      "aciklama": "yakıt tükenmesi durumu"
+    },
+    {
+      "kosul": "gecikti",
+      "beklenen": true,
+      "eylemler": ["saat geç indi", "rötar yaptı", "geç indiği için"],
+      "aciklama": "gecikmeli varış ifadesi"
+    },
+    {
+      "kosul": "yagmur",
+      "beklenen": true,
+      "eylemler": ["sırılsıklam döndüm", "sırılsıklam oldum", "şemsiyem kırıldı"],
+      "aciklama": "yağış gerektiren ifade"
+    },
+    {
+      "kosul": "tuz",
+      "beklenen": true,
+      "eylemler": ["tuzu fazla kaçırdım", "çok tuzlu oldu"],
+      "aciklama": "tuz kullanıldığını gösteren ifade"
+    },
+    {
+      "kosul": "pasaport_gecerli",
+      "beklenen": true,
+      "eylemler": ["bu pasaportla yurt dışına", "pasaportla yurt dışına çıktım"],
+      "aciklama": "geçerli pasaport gerektiren seyahat"
     }
   ]
 }

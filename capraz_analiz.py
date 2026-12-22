@@ -971,53 +971,85 @@ def _genel_sorusturma_ekle(konusma, sonuc):
                           f'tanık-şüpheli ortam/hava çelişkisi: {st["konusmaci"]} ve {ss["konusmaci"]} aynı olay anı için zıt hava/zemin durumu tarif ediyor (yağışlı/ıslak ↔ açık/kupkuru)')
 
     # 3) KENDİ-İÇİ (çoklu ifade / aşamalı ifade kayması ve örtük ön-koşul) kontrolleri
-    for i in range(len(hazir)):
-        sa, ta, rol_a, ka = hazir[i]
+    # Her satırın regex sonuçlarını O(N) olarak bir kez hesapla (O(N²) döngüde tekrar arama yapma)
+    ozellikler = []
+    for sa, ta, rol_a, ka in hazir:
         if rol_a == "delil":
+            ozellikler.append(None)
             continue
+        m_zd = _ZARF_DOKUNMADIM_RE.search(ta)
+        m_za = _ZARF_ALDIM_RE.search(ta)
+        k_zd = _GENEL_ARAC_KOK_RE.match(m_zd.group(1)).group(1) if (m_zd and _GENEL_ARAC_KOK_RE.match(m_zd.group(1))) else None
+        k_za = _GENEL_ARAC_KOK_RE.match(m_za.group(1)).group(1) if (m_za and _GENEL_ARAC_KOK_RE.match(m_za.group(1))) else None
+        m_uk = _UZUV_KISIT_RE.search(ta)
+        m_ue = _UZUV_EYLEM_RE.search(ta)
+        m_ka = _KAP_ACMADIM_RE.search(ta)
+        m_ki = _KAP_ICERIK_RE.search(ta)
+        m_dy = _DIL_BILMEM_RE.search(ta)
+        m_do = _DIL_OKU_RE.search(ta)
+        cevirisiz_dil = m_do if (m_do and not _CEVIRI_DESTEK_RE.search(ta)) else None
+        ozellikler.append({
+            "tanima_yok": bool(_TANIMA_YOK_RE.search(ta)),
+            "tanima_var": bool(_TANIMA_VAR_RE.search(ta)),
+            "ev_girmedim": bool(_EV_GIRMEDIM_RE.search(ta)),
+            "ev_girdim": bool(_EV_GIRDIM_RE.search(ta)),
+            "temas_yok": bool(_TEMAS_YOK_RE.search(ta)),
+            "temas_var": bool(_TEMAS_VAR_IFADE_RE.search(ta)),
+            "k_zd": k_zd,
+            "k_za": k_za,
+            "m_uk": m_uk,
+            "m_ue": m_ue,
+            "m_ka": m_ka,
+            "m_ki": m_ki,
+            "m_dy": m_dy,
+            "m_do": cevirisiz_dil,
+            "aktif": any((
+                _TANIMA_YOK_RE.search(ta), _TANIMA_VAR_RE.search(ta),
+                _EV_GIRMEDIM_RE.search(ta), _EV_GIRDIM_RE.search(ta),
+                _TEMAS_YOK_RE.search(ta), _TEMAS_VAR_IFADE_RE.search(ta),
+                k_zd, k_za, m_uk, m_ue, m_ka, m_ki, m_dy, cevirisiz_dil,
+            )),
+        })
+
+    for i in range(len(hazir)):
+        oa = ozellikler[i]
+        if not oa or not oa["aktif"]:
+            continue
+        sa, _, _, ka = hazir[i]
         for j in range(i + 1, len(hazir)):
-            sb, tb, _, kb = hazir[j]
+            ob = ozellikler[j]
+            if not ob or not ob["aktif"]:
+                continue
+            sb, _, _, kb = hazir[j]
             if ka != kb:
                 continue
-            if (_TANIMA_YOK_RE.search(ta) and _TANIMA_VAR_RE.search(tb)) or (_TANIMA_YOK_RE.search(tb) and _TANIMA_VAR_RE.search(ta)):
+            if (oa["tanima_yok"] and ob["tanima_var"]) or (ob["tanima_yok"] and oa["tanima_var"]):
                 ekle_yeni("kendi_ici", sa, sb, "tanima_kaymasi", "yüksek",
                           "aynı kişinin ifadelerinde tanıma düzeyi değişiyor (tanımıyorum/ilk kez gördüm ↔ tanırım/ticari ilişki)", "olası tutarsızlık")
-            if (_EV_GIRMEDIM_RE.search(ta) and _EV_GIRDIM_RE.search(tb)) or (_EV_GIRMEDIM_RE.search(tb) and _EV_GIRDIM_RE.search(ta)):
+            if (oa["ev_girmedim"] and ob["ev_girdim"]) or (ob["ev_girmedim"] and oa["ev_girdim"]):
                 ekle_yeni("kendi_ici", sa, sb, "yer", "yüksek",
                           "aynı kişinin ifadelerinde eve/iş yerine gitme-girme çelişkisi var (hiç gitmedim/girmedim ↔ girip/girdim)", "olası tutarsızlık")
-            if (_TEMAS_YOK_RE.search(ta) and _TEMAS_VAR_IFADE_RE.search(tb)) or (_TEMAS_YOK_RE.search(tb) and _TEMAS_VAR_IFADE_RE.search(ta)):
+            if (oa["temas_yok"] and ob["temas_var"]) or (ob["temas_yok"] and oa["temas_var"]):
                 ekle_yeni("kendi_ici", sa, sb, "eylem", "yüksek",
                           "aynı kişinin ifadelerinde fiziksel temas çelişkisi var (temas olmadı/el kaldırmadım ↔ ittim/vurdum)", "olası tutarsızlık")
-            m_y1, m_v1 = _ZARF_DOKUNMADIM_RE.search(ta), _ZARF_ALDIM_RE.search(tb)
-            m_y2, m_v2 = _ZARF_DOKUNMADIM_RE.search(tb), _ZARF_ALDIM_RE.search(ta)
-            for my, mv in ((m_y1, m_v1), (m_y2, m_v2)):
-                if my and mv:
-                    k1 = _GENEL_ARAC_KOK_RE.match(my.group(1))
-                    k2 = _GENEL_ARAC_KOK_RE.match(mv.group(1))
-                    if k1 and k2 and k1.group(1) == k2.group(1):
-                        ekle_yeni("kendi_ici", sa, sb, "eylem", "yüksek",
-                                  f'aynı kişinin ifadelerinde "{k1.group(1)}" nesnesine dair çelişki var (dokunmadım/almadım ↔ aldım/açtım)', "olası tutarsızlık")
-            # Fiziksel engel / uzuv kısıtı <-> aynı taraf uzvuyla eylem
-            for tk, te in ((ta, tb), (tb, ta)):
-                mk = _UZUV_KISIT_RE.search(tk)
-                me = _UZUV_EYLEM_RE.search(te)
+            if oa["k_zd"] and ob["k_za"] and oa["k_zd"] == ob["k_za"]:
+                ekle_yeni("kendi_ici", sa, sb, "eylem", "yüksek",
+                          f'aynı kişinin ifadelerinde "{oa["k_zd"]}" nesnesine dair çelişki var (dokunmadım/almadım ↔ aldım/açtım)', "olası tutarsızlık")
+            if ob["k_zd"] and oa["k_za"] and ob["k_zd"] == oa["k_za"]:
+                ekle_yeni("kendi_ici", sa, sb, "eylem", "yüksek",
+                          f'aynı kişinin ifadelerinde "{ob["k_zd"]}" nesnesine dair çelişki var (dokunmadım/almadım ↔ aldım/açtım)', "olası tutarsızlık")
+            for mk, me in ((oa["m_uk"], ob["m_ue"]), (ob["m_uk"], oa["m_ue"])):
                 if mk and me:
                     taraf_k, taraf_e = mk.group(1), me.group(1)
                     if not (taraf_k and taraf_e and taraf_k != taraf_e):
                         ekle_yeni("kendi_ici", sa, sb, "fiziksel_imkansizlik", "yüksek",
                                   f'fiziksel kısıt çelişkisi: aynı kişinin "{mk.group(0)}" beyanı ile "{me.group(0)}" eylemi çelişiyor', "olası tutarsızlık")
-            # Kapalı kap/zarf açmama <-> içindeki detayı bilme
-            for tk, te in ((ta, tb), (tb, ta)):
-                ma = _KAP_ACMADIM_RE.search(tk)
-                mi = _KAP_ICERIK_RE.search(te)
+            for ma, mi in ((oa["m_ka"], ob["m_ki"]), (ob["m_ka"], oa["m_ki"])):
                 if ma and mi and ma.group(1) == mi.group(1):
                     ekle_yeni("kendi_ici", sa, sb, "onkosul_ihlali", "yüksek",
                               f'ön-koşul çelişkisi: "{ma.group(1)}" açılmadığı/bakılmadığı hâlde içindeki ayrıntı tarif ediliyor', "olası tutarsızlık")
-            # Yabancı dil bilmeme <-> aynı dilde metni okuyup değerlendirme (çeviri desteği yoksa)
-            for tk, te in ((ta, tb), (tb, ta)):
-                md_yok = _DIL_BILMEM_RE.search(tk)
-                md_var = _DIL_OKU_RE.search(te)
-                if md_yok and md_var and md_yok.group(1) == md_var.group(1) and not _CEVIRI_DESTEK_RE.search(te):
+            for md_yok, md_var in ((oa["m_dy"], ob["m_do"]), (ob["m_dy"], oa["m_do"])):
+                if md_yok and md_var and md_yok.group(1) == md_var.group(1):
                     ekle_yeni("kendi_ici", sa, sb, "dil_bilgisi_celiskisi", "yüksek",
                               f'örtük anlamsal çelişki ({md_yok.group(1)}): dili hiç bilmediğini/okuyamadığını söyleyip aynı dildeki içeriği okuyup değerlendiriyor', "olası tutarsızlık")
 
