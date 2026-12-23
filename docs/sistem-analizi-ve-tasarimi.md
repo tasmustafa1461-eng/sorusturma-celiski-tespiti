@@ -1,18 +1,18 @@
 # SİSTEM ANALİZİ VE TASARIMI
-## Soruşturma Çelişki ve Risk Tespiti Sistemi (`sorusturma-celiski-tespiti` — v2.3 / v2.4.1 Zenginleştirilmiş Sürüm)
+## Soruşturma Çelişki ve Risk Tespiti Sistemi (`sorusturma-celiski-tespiti` — v2.4.2 Nihai Sürüm)
 
 | Belge Bilgisi | Değer |
 |---|---|
 | **Proje Adı** | Soruşturma Çelişki ve Risk Tespiti Çalışma Tezgâhı (`sorusturma-celiski-tespiti`) |
-| **Belge Türü** | Kapsamlı Sistem Analizi, Gereksinim Analizi, Çözümleme, Mimari Tasarım ve Uygulamaya Hazırlık Spesifikasyonu |
-| **Sürüm** | v2.3 (`origin/main`: `a2ea569`) + v2.4.1 Çalışma Ağacı Yenilikleri |
+| **Belge Türü** | Kapsamlı Sistem Analizi, Gereksinim Analizi, Çözümleme, Mimari Tasarım ve Nihai Sürüm Spesifikasyonu |
+| **Sürüm** | **v2.4.2** (`origin/main`: `0975593`, etiket: **`v2.4.2`**) — Tamamlanmış Nihai Sürüm |
 | **Hedef Alan** | Adli / Kolluk Soruşturmaları — Delil, Görgü Tanığı, Müşteki ve Şüpheli Tutanak Analizi |
 | **Çalışma Modeli** | %100 Çevrimdışı (Offline-First), Yerel Geri Döngü (`127.0.0.1`), Sıfır Bulut Bağımlılığı |
-| **Kod Tabanı** | `C:\Users\MSİ\Projeler\celiski_projesi` (29 çekirdek Python modülü / 13.570 satır; 20 test paketi / 435/435 test OK) |
-| **Önyüz & Bilgi Tabanı** | `web/index.html` (938 satır, Vanilla HTML5/CSS3/ES6, otomatik Ollama bağlantı & sekme ikonu) + `bilgi_tabani.json` (27 durum, 25 ön koşul, 2 sayısal koşul) + `anlam_kurallari.py` (20 genel kural) |
-| **Dağıtım Çıktıları** | CLI (`calistir.py`), Yerel Web Arayüzü (`arayuz.py`), Tek-Örnek Windows Uygulaması & `.exe` (`8.672.353` bayt / `8,67 MB`, SHA-256: `bdd230dc...b4d3`), `Kur.bat`/`kur.ps1`/`kaldir.ps1`, `KURUMSAL_DAGITIM.md`, `PILOT_KONTROL_LISTESI.md` |
-| **Lisans & Depo Politikası** | MIT Lisansı — Özel (Private) GitHub Deposu (`origin/main` güncel: `a2ea569`; v2.4/v2.4.1 çalışma ağacında doğrulandı) |
-| **Güncellenme Tarihi** | 21 Aralık 2026 |
+| **Kod Tabanı** | `C:\Users\MSİ\Projeler\celiski_projesi` (29 çekirdek Python modülü / **13.783 satır**; 20 test paketi / **5.822 satır** / **436/436 test OK**) |
+| **Önyüz & Bilgi Tabanı** | `web/index.html` (**946 satır**, Vanilla HTML5/CSS3/ES6, CSRF token, otomatik Ollama bağlantı & sekme ikonu) + `bilgi_tabani.json` (**33 durum, 31 ön koşul, 2 sayısal koşul**) + `anlam_kurallari.py` (20 genel kural) |
+| **Dağıtım Çıktıları** | CLI (`calistir.py`), Yerel Web Arayüzü (`arayuz.py`), Tek-Örnek Windows Uygulaması & `.exe` (**`8.683.078` bayt / `8,68 MB`**, SHA-256: `0a13f202...8e34`), `Kur.bat`/`kur.ps1`/`kaldir.ps1`, `KURUMSAL_DAGITIM.md`, `PILOT_KONTROL_LISTESI.md` |
+| **Lisans & Depo Politikası** | MIT Lisansı — Özel (Private) GitHub Deposu (`origin/main` güncel: **`0975593`**, etiket: **`v2.4.2`**) |
+| **Güncellenme Tarihi** | 23 Aralık 2026 |
 
 > **Temel İlke ve Hukuki Sınır Notu:** Bu sistem bir **yalan dedektörü veya dolandırıcılık tespit aracı değildir**. Ürettiği çıktılar tek başına hukuki delil teşkil etmez; yalnızca insan incelemesine yardımcı olmak üzere olası tutarsızlıkları, kronolojik boşlukları, ifade kaymalarını ve riskli ifade kalıplarını şeffaf gerekçeleriyle işaretler. "Eşleşme gücü" (`YÜKSEK/ORTA/DÜŞÜK`) kalibre edilmiş bir olasılık değildir ve yüzde olarak sunulmaz. Nihai değerlendirme ve karar yetkisi her zaman soruşturmacıya aittir.
 
@@ -22,17 +22,17 @@ Adli ve kolluk soruşturmalarında bir dosyanın aydınlatılması, birbirinden 
 
 Öte yandan, günümüzde yaygınlaşan genel amaçlı bulut yapay zekâ servislerinin (ChatGPT, Gemini, Claude vb.) bu amaçla kullanılması, hassas soruşturma metinlerinin yurt dışı sunuculara aktarılması anlamına geldiğinden **6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK)** ve **5271 sayılı Ceza Muhakemesi Kanunu (CMK m. 157)** bakımından kesin olarak hukuka aykırıdır. Kurumsal bilgisayarlarda çoğu zaman yönetici yetkisi, Python kurulumu veya yüksek performanslı GPU donanımı da bulunmamaktadır.
 
-**Soruşturma Çelişki ve Risk Tespiti Sistemi (v2.3 + v2.4.1 Çalışma Ağacı Yenilikleri)** bu çok katmanlı soruna yanıt olarak tasarlanmıştır. Sistem; sıfır harici kütüphane gerektiren **saf Python çekirdeği**, Türkçe eklemeli dil yapısına özel **sözlüksüz fiil morfolojisi**, **UYAP `.udf` / `SORULDU-CEVABEN` / `EK İFADE` / köşeli parantezli bölüm başlıkları / `.docx` / metin `.pdf` okuyucusu**, **8 kategorili otomatik KVKK maskeleme motoru** (yorum satırlarını sayaçtan dışlayan güvenli ön filtreli), **ödeme tutarı ve işlem bağlamı ayrıştırıcısı (`odeme.py`)**, **20 genel anlamsal kural (`anlam_kurallari.py`)**, **27 durum ve 25 ön koşullu sembolik bilgi tabanı (`bilgi_tabani.json`)**, **5 kategorili çapraz analiz ve 3+ cümle multi-hop mantık zinciri**, **yüksek kesinlikli genel soruşturma ve örtük dünya bilgisi desenleri (`v2.4` / `v2.4.1`: alkol, kapı/kilit, darp, sürücü, dijital iz/IMEI, kripto, alibi, tanıma kayması, fiziksel uzuv kısıtı, kapalı zarf ön-koşulu, yabancı dil bilgisi ve hava/ortam çelişkileri)**, **sıkı Türkçe API/port doğrulamalı + tek tıkla yerel Ollama başlatmalı Web arayüzü**, **opsiyonel %100 çevrimdışı yerel LLM, `mDeBERTa-v3` NLI, BERTurk risk karşılaştırma ve SHA-256 doğrulamalı BİLGE Embedding 1B katmanı**, **çok katmanlı `lru_cache` performans mimarisi** (500 satırda ~2,8 sn), **ikonlu ve tek-örnek kontrollü Windows kurulum paketi (`Kur.bat`, `kur.ps1`, `kaldir.ps1`, `PILOT_KONTROL_LISTESI.md`)** ve Python gerektirmeyen **8,67 MB + SHA-256 doğrulamalı (`bdd230dc0772c30dd7961373a51d6a6485f916746a1d04ca82b73a7a2702b4d3`) taşınabilir Windows `.exe`** paketiyle uçtan uca üretime hazır bir çalışma tezgâhı sunar. Kurgusal ölçüm setlerinde (`v1`–`v8` + `pilot_v12` çelişki, `v1`–`v6` risk) **%100,0 kesinlik / 0 yanlış alarm**, `v8`'de **%95,8 F1**, `pilot_v12` ve risk `v3`–`v6`'da **%100,0 F1**, **435/435 otomatik test (10,50 sn)** ve **39/39 kabul testi** başarısı doğrulanmıştır; uzak `origin/main` dalı **`a2ea569`** commit'indedir ve `v2.4 / v2.4.1` iyileştirmeleri çalışma ağacında tüm testlerden geçmiş durumdadır.
+**Soruşturma Çelişki ve Risk Tespiti Sistemi (`v2.4.2` — Nihai Tamamlanmış Sürüm)** bu çok katmanlı soruna yanıt olarak tasarlanmış ve tamamlanmıştır. Sistem; sıfır harici kütüphane gerektiren **saf Python çekirdeği** (`29` modül, `13.783` satır), Türkçe eklemeli dil yapısına özel **sözlüksüz fiil morfolojisi**, **UYAP `.udf` / `SORULDU-CEVABEN` / `EK İFADE` / köşeli parantezli bölüm başlıkları / `.docx` / metin `.pdf` okuyucusu** (`20 MB` ZIP-bomb ve `10/40 MB` PDF-bomb korumalı), **8 kategorili otomatik KVKK maskeleme motoru**, **ödeme tutarı ve işlem bağlamı ayrıştırıcısı (`odeme.py`)**, **20 genel anlamsal kural (`anlam_kurallari.py`)**, **33 durum ve 31 ön koşullu sembolik bilgi tabanı (`bilgi_tabani.json`)**, **5 kategorili çapraz analiz ve 3+ cümle multi-hop mantık zinciri**, **yüksek kesinlikli genel soruşturma ve örtük dünya bilgisi desenleri**, **CSRF / DNS rebinding / Origin / Host / CSP güvenlik sertleştirmesi (`v2.4.1`)**, **O(N) regex ön çıkarım optimizasyonu** (500 satırda **`0,92 sn` — başlangıca göre ~`24,8×` hızlanma**), **tek tıkla yerel Ollama başlatmalı Web arayüzü (`946` satır)**, **opsiyonel %100 çevrimdışı yerel LLM, `mDeBERTa-v3` NLI, BERTurk risk karşılaştırma ve SHA-256 doğrulamalı BİLGE Embedding 1B katmanı**, **SHA-256 bütünlük doğrulamalı Windows kurulum paketi (`Kur.bat`, `kur.ps1`, `kaldir.ps1`, `PILOT_KONTROL_LISTESI.md`)** ve Python gerektirmeyen **`8.683.078` bayt (`8,68 MB`) + SHA-256 (`0a13f20283aa44e49138c47a39b4bb68d7c03a3290c467977ba49b69b8d48e34`) taşınabilir Windows `.exe`** paketiyle uçtan uca üretime hazır bir çalışma tezgâhı sunar. Kurgusal ölçüm setlerinde (`v1`–`v8` + `pilot_v12` çelişki, `v1`–`v6` risk) **%100,0 kesinlik / 0 yanlış alarm**, yeni 60 cümlelik AI risk setinde **`30/30` (F1 `%100,0`, 0 FP)**, yeni 100 çiftlik AI çelişki setinde yalnız kural **`F1 %38,7` (`12/50`, 0 FP)** → **çevrimdışı hibrit NLI (`mDeBERTa-v3`) `F1 %72,3` (`30/50`, 3 FP, `%90,9` kesinlik)**, **`436/436` otomatik test** ve **`39/39` kabul testi** başarısı doğrulanmıştır; uzak `origin/main` dalı ve **`v2.4.2` etiketi** **`0975593`** commit'inde yayınlanmıştır. *(Dürüstlük notu: AI tarafından üretilen test setleri bağımsız insan etiketlemesi yerine geçmez.)*
 
 ### Belge İçindekiler Özeti
 
 - **1. PLANLAMA:** Bilgi Toplama (Belge, Görüşme Protokolü, Paydaş, As-Is/To-Be Gözlem), 10 Boyutlu Fizibilite & KVKK/CMK Madde Matrisi, Mevcut Sistem Adımları, Girdi/Çıktı & Maliyetler, Mevcut Sistem Uygunluğu, Problem & İyileştirmeler, **Detaylı Gereksinim Analizi (`FR-01..22`, `NFR-01..15`, MoSCoW Önceliklendirme)**, Kaynak/Takvim, Kalite, 10 Maddelik Risk Matrisi, **STRIDE Tehdit Modeli** ve Mevzuat.
 - **2. ÇÖZÜMLEME:** SMART Hedefler & Kazanımlar, Teknolojik/Operasyonel Farklar, Fonksiyonel & 3 Yıllık TCO/ROI Karşılaştırması, SDLC Analizi, **Use-Case Kataloğu (`UC-01..10`) + Detaylı Use-Case Kartları**, **DFD Seviye 0/1 & Veri Sözlüğü**, Paydaş Güç-İlgi Matrisi, **Ağırlıklı MCDA Karar Matrisi**, **RTM**, Karar Süreci ve Keskinleştirilmiş Fizibilite.
-- **3. TASARIM:** Proje Ekibi, Faz Planı, 5 Katmanlı Mimari, **UML Modül Bağımlılık & Sıra Diyagramları**, **29 Modül Envanteri (13.570 satır)**, **12 Çekirdek Motorun Açıklamalı ve Örnekli Algoritma Tasarımı**, **v2.3–v2.4.1 Gelişmiş Ayrıştırma, Semantik Desen ve UX Katmanları**, **20 Örtük Anlamsal Kural + 27 Durum/25 Ön Koşul**, **15 Yanlış Alarm Kalkanı**, **Uçtan Uca Örnek Vaka İzi**, **UI Tel Kafesi**, Yerel REST API & Tek Tıkla Ollama Başlatma (`POST /api/yerel_llm_baslat`), PyInstaller Spec + Güncel SHA-256, **20 Dosyalık Tam Test Envanteri (435 Test)** ve Benchmark Tabloları.
-- **4. GERÇEKLEŞTİRME:** Paralel Geçiş Planı, Kurumsal Kapalı Ağ Dağıtımı (`KURUMSAL_DAGITIM.md`), **Masaüstü Kurulum & Pilot Kontrol Listesi (`Kur.bat`, `kur.ps1`, `kaldir.ps1`, `PILOT_KONTROL_LISTESI.md`)**, Sistem & **12 Senaryolu UAT Tablosu (`UAT-01..12`)**, **v2.3–v2.4.1 Uygulama Olmaya Hazırlık Özeti ve Yayın Kapısı (Release Gate)**, Nihai Onay Kontrol Listesi.
+- **3. TASARIM:** Proje Ekibi, Faz Planı, 5 Katmanlı Mimari, **UML Modül Bağımlılık & Sıra Diyagramları**, **29 Modül Envanteri (13.783 satır)**, **12 Çekirdek Motorun Açıklamalı ve Örnekli Algoritma Tasarımı**, **v2.3–v2.4.2 Gelişmiş Ayrıştırma, Güvenlik Sertleştirmesi, O(N) Optimizasyon ve Semantik Katmanlar**, **20 Örtük Anlamsal Kural + 33 Durum/31 Ön Koşul**, **15+ Yanlış Alarm Kalkanı**, **Uçtan Uca Örnek Vaka İzi**, **UI Tel Kafesi**, Yerel REST API & Tek Tıkla Ollama Başlatma, PyInstaller Spec + Güncel SHA-256, **20 Dosyalık Tam Test Envanteri (436 Test)**, Benchmark & **v2.4.2 Hibrit NLI Ölçüm Tabloları**.
+- **4. GERÇEKLEŞTİRME:** Paralel Geçiş Planı, Kurumsal Kapalı Ağ Dağıtımı (`KURUMSAL_DAGITIM.md`), **Masaüstü Kurulum & Pilot Kontrol Listesi (`Kur.bat`, `kur.ps1`, `kaldir.ps1`, `PILOT_KONTROL_LISTESI.md`)**, Sistem & **12 Senaryolu UAT Tablosu (`UAT-01..12`)**, **v2.4.2 Nihai Uygulama Olmaya Hazırlık Özeti ve Yayın Kapısı (Release Gate)**, Nihai Onay Kontrol Listesi.
 - **5. İZLEME VE DEĞERLENDİRME:** Çevrimdışı Yerel İzleme Mekanizmaları ve Güncel KPI Değerlendirme Panosu.
-- **6. BAKIM AŞAMASI:** 4 Boyutlu Bakım Modeli, **P1–P4 SLA Matrisi**, Yeni Kural Ekleme SOP ve Sürüm Yol Haritası (`v2.4 – v3.0`).
-- **7. SÜREÇ YÖNETİMİ VE KOORDİNASYON:** Git Yaşam Döngüsü (`origin/main` güncel: `a2ea569` + v2.4.1 çalışma ağacı), Ölçüm Protokolü, Dokümantasyon ve Değişiklik Kontrol Kurulu (CCB).
+- **6. BAKIM AŞAMASI:** 4 Boyutlu Bakım Modeli, **P1–P4 SLA Matrisi**, Yeni Kural Ekleme SOP ve Sürüm Yol Haritası (`v2.4.2 → v3.0`).
+- **7. SÜREÇ YÖNETİMİ VE KOORDİNASYON:** Git Yaşam Döngüsü (`origin/main` ve `v2.4.2` etiketi: **`0975593`**), Ölçüm Protokolü, Dokümantasyon ve Değişiklik Kontrol Kurulu (CCB).
 - **EKLER (`EK-A` – `EK-G`):** Kısaltmalar Sözlüğü, **Sürüm ve Commit İzlenebilirlik Matrisi**, **`bilgi_tabani.json` Tam Kataloğu (27 Durum / 25 Ön Koşul / 2 Sayısal Koşul)**, **Kurumsal Kullanıcı El Kitabı & CLI Referansı**, **KVKK/CMK & Kapalı Ağ Güvenlik Denetim Formu**, **Bilinen Sınırlar (`LIMITATIONS.md`) & 2. Etiketleyici Saha Rehberi**, **Gelecek Mimari & Ölçekleme Planı**.
 
 ---
@@ -120,11 +120,11 @@ Mantıksal fizibilite, "Bu projeyi neden yapıyoruz ve önerdiğimiz çözüm ge
 
 #### 1.1.2.2. TEKNİK FİZİBİLİTE
 
-Teknik fizibilite, önerilen sistemin mevcut kurumsal donanım, işletim sistemi ve ağ kısıtları altında çalışıp çalışamayacağını değerlendirir. Kurumsal Windows 10/11 iş istasyonlarında çoğu zaman ek veritabanı sunucusu, Docker, yönetici yetkisi veya internet erişimi bulunmadığından, sistem **katmanlı donanım profili** ile tasarlanmıştır: en düşük donanımlı ofis bilgisayarında dahi saf Python çekirdeği (veya 8,67 MB `.exe`) 256 MB RAM ile milisaniyeler içinde çalışır; daha güçlü iş istasyonlarında ise opsiyonel çevrimdışı NLI veya yerel LLM açılabilir.
+Teknik fizibilite, önerilen sistemin mevcut kurumsal donanım, işletim sistemi ve ağ kısıtları altında çalışıp çalışamayacağını değerlendirir. Kurumsal Windows 10/11 iş istasyonlarında çoğu zaman ek veritabanı sunucusu, Docker, yönetici yetkisi veya internet erişimi bulunmadığından, sistem **katmanlı donanım profili** ile tasarlanmıştır: en düşük donanımlı ofis bilgisayarında dahi saf Python çekirdeği (veya 8,68 MB `.exe`) 256 MB RAM ile milisaniyeler içinde çalışır; daha güçlü iş istasyonlarında ise opsiyonel çevrimdışı NLI veya yerel LLM açılabilir.
 
 | Çalışma Profili | CPU | RAM | Disk Alanı | Ağ Trafiği | 20 Satır | 100 Satır | 500 Satır |
 |---|---|---|---|---|---:|---:|---:|
-| **Profil 1 — Saf Python Çekirdek (`.exe`)** | 2 çekirdek (x64) | 256 MB | ~15 MB (8,67 MB `.exe`) | **0 KB** | ~15 ms | ~120 ms | ~2,5–3,5 sn |
+| **Profil 1 — Saf Python Çekirdek (`.exe`)** | 2 çekirdek (x64) | 256 MB | ~15 MB (8,68 MB `.exe`) | **0 KB** | ~15 ms | ~120 ms | ~2,5–3,5 sn |
 | **Profil 2 — Hibrit + Çevrimdışı NLI (`--ai-nli`)** | 4+ CPU / CUDA GPU | 4–8 GB | ~1,1 GB (`mDeBERTa-v3`) | **0 KB** | ~1,5 sn | ~6 sn | ~22 sn *(400 aday tavanı)* |
 | **Profil 3 — Hibrit + Yerel LLM (`--ai-yerel`)** | 4+ CPU / 6 GB VRAM | 8–16 GB | ~3–5 GB (`gemma3:4b`) | **Yalnız `127.0.0.1`** | ~8 sn | ~35 sn | ~2,5 dk *(60 satır parça)* |
 
@@ -324,19 +324,19 @@ Proje kapsamının ve dışlama sınırlarının açıkça tanımlanması, payda
 |---|---|---|
 | **NFR-01** | Gizlilik & Ağ İzolasyonu | 0 bayt dış ağ trafiği; yalnız `127.0.0.1` / `localhost` / `::1` (`YEREL_HOSTLAR` kilidi, `HF_HUB_OFFLINE=1`) |
 | **NFR-02** | Kesinlik / Yanlış Alarm | Kural motoru ve NLI hibritte **%0 yanlış alarm** (`v1`–`v8` + `pilot_v12` ve risk `v1`–`v6` setlerinde doğrulandı) |
-| **NFR-03** | Yanıt Süresi | Saf kural motoru 100 satırda **< 200 ms**, 500 satırda **< 5,0 sn** (gerçekleşen **~2,79 sn**) |
-| **NFR-04** | Taşınabilirlik | Python kurulu olmayan Windows 10/11'de çalışan **8,67 MB** tek dosya `.exe` + `.sha256` özeti + `Kur.bat`/`kur.ps1` |
+| **NFR-03** | Yanıt Süresi | Saf kural motoru 100 satırda **< 200 ms**, 500 satırda **< 5,0 sn** (gerçekleşen **`0,92 sn`**, `v2.4.2` `O(N)` ön çıkarım) |
+| **NFR-04** | Taşınabilirlik | Python kurulu olmayan Windows 10/11'de çalışan **`8,68 MB`** tek dosya `.exe` + `.sha256` özeti + SHA-256 doğrulamalı `Kur.bat`/`kur.ps1` |
 | **NFR-05** | Eşzamanlılık & Port Kurtarma | `ThreadingHTTPServer` ile paralel istek + 20 port aralığında otomatik boş port seçimi |
-| **NFR-06** | Uygulama Güvenliği | Maks. 60 MB istek sınırı, tam HTML XSS kaçışı, `eval`/`exec`/`pickle` yasağı, katı uzantı doğrulaması |
-| **NFR-07** | Bakım & Gerileme Koruması | **422/422** birim/entegrasyon testi + 39 kabul testi = 0 hata / 0 sapma |
+| **NFR-06** | Uygulama Güvenliği (`v2.4.1`) | **`25 MB`** POST istek sınırı, **`20 MB`** ZIP-bomb ve **`10/40 MB`** PDF-bomb sınırı, `CSRF_TOKEN` (`hmac.compare_digest`), loopback `Host`/`Origin` (DNS rebinding) engeli, `CSP`/`DENY`/`nosniff`/`no-store`, tam HTML XSS kaçışı, `eval`/`exec`/`pickle` yasağı |
+| **NFR-07** | Bakım & Gerileme Koruması | **`436/436`** birim/entegrasyon testi + 39 kabul testi = 0 hata / 0 sapma |
 | **NFR-08** | Açıklanabilirlik & Etik | Olasılık yüzdesi yasağı, sabit `UYARI_NOTU`, her kartta ham alıntı + açık gerekçe + dakikalı tam zaman (`22:16`) |
 | **NFR-09** | Kodlama / Yerelleştirme | Tam Türkçe UTF-8 (`ı/İ/ğ/ş/ö/ü/ç` uyumlu), anlaşılır Türkçe hata mesajları (eksik model/uzantı dahil) |
 | **NFR-10** | Hata İzolasyonu | Opsiyonel AI/BERTurk/BİLGE katmanı kurulu değilse veya çökerse çekirdek kesintisiz çalışır |
 | **NFR-11** | Denetlenebilirlik | Her sürüm ölçümü `olcumler/` altında arşivlenir; git geçmişinde test-önce izi korunur |
-| **NFR-12** | Yeniden Üretilebilirlik | Temiz git klonunda ek kurulum olmadan tüm **422 test** ve ölçümler birebir tekrarlanır |
-| **NFR-13** | Büyük Tutanak Önbellekleme | `morfoloji.cozumle`, `celiski.govde/_tutanak_norm/iddialari_cikar`, `zaman_bul/zaman_kelimelerden`, `on_isleme.kelimeler_ekli` için güvenli `lru_cache` + `mantik._metin_bul` alt-dize ön filtresi (~8x hızlanma) |
-| **NFR-14** | Bütünlük & Kapalı Ağ Güvenliği | `.exe` için otomatik `SHA-256` (`paketle_exe.bat`), BİLGE özel model kodu için sabit `SHA-256` doğrulaması ve `KURUMSAL_DAGITIM.md` kapalı ağ kılavuzu |
-| **NFR-15** | Uygulamaya Hazırlık & Yayın Kapısı (v2.3 / v2.4.1) | **435/435** otomatik test (0 hata, 10,50 sn), `origin/main` (`a2ea569`) + çalışma ağacı doğrulaması, güncel SHA-256 (`bdd230dc0772c30dd7961373a51d6a6485f916746a1d04ca82b73a7a2702b4d3`) ile yeniden derlenmiş tek dosya `.exe` |
+| **NFR-12** | Yeniden Üretilebilirlik | Temiz git klonunda ek kurulum olmadan tüm **`436` test** ve ölçümler birebir tekrarlanır |
+| **NFR-13** | Büyük Tutanak Önbellekleme | `morfoloji.cozumle`, `celiski.govde/_tutanak_norm/iddialari_cikar`, `zaman_bul/zaman_kelimelerden`, `on_isleme.kelimeler_ekli` için güvenli `lru_cache` + `mantik._metin_bul` alt-dize ön filtresi + `capraz_analiz.py` `O(N)` ön çıkarım (~**`24,8×`** hızlanma) |
+| **NFR-14** | Bütünlük & Kapalı Ağ Güvenliği | `.exe` için otomatik `SHA-256` (`paketle_exe.bat` ve `kur.ps1` doğrulaması), BİLGE özel model kodu için sabit `SHA-256` doğrulaması ve `KURUMSAL_DAGITIM.md` kapalı ağ kılavuzu |
+| **NFR-15** | Uygulamaya Hazırlık & Yayın Kapısı (`v2.4.2`) | **`436/436`** otomatik test (0 hata), `origin/main` ve **`v2.4.2` etiketi** (**`0975593`**), güncel SHA-256 (**`0a13f20283aa44e49138c47a39b4bb68d7c03a3290c467977ba49b69b8d48e34`**) ile derlenmiş tek dosya `.exe` (`8,68 MB`) |
 
 #### Gereksinim Önceliklendirme (MoSCoW Analizi)
 
@@ -910,7 +910,7 @@ Tarayıcı          arayuz.py        boru_hatti.py     on_isleme/maske    celisk
    │◄──200 OK JSON────│                                                                                │
 ```
 
-##### C. Modül Envanteri (29 Çekirdek Python Modülü — Toplam 13.570 Satır)
+##### C. Modül Envanteri (29 Çekirdek Python Modülü — Toplam 13.783 Satır)
 
 | Modül | Satır | Temel Fonksiyonlar ve Sorumluluk Alanı |
 |---|---:|---|
@@ -1028,7 +1028,7 @@ Tarayıcı          arayuz.py        boru_hatti.py     on_isleme/maske    celisk
 
 ##### D.1. v2.3 – v2.4.1 Arasında Eklenen Gelişmiş Ayrıştırma, Semantik Kural ve UX Katmanları
 
-Zorlayıcı saha benzeri deneme metinlerinin canlı çalıştırılması ve kullanıcı deneyimi testleri sonucunda uygulamaya aşağıdaki 6 yeni mühendislik katmanı eklenmiş ve tüm birim testleriyle (`435/435 OK`) doğrulanmıştır:
+Zorlayıcı saha benzeri deneme metinlerinin canlı çalıştırılması ve kullanıcı deneyimi testleri sonucunda uygulamaya aşağıdaki 6 yeni mühendislik katmanı eklenmiş ve tüm birim testleriyle (`436/436 OK`) doğrulanmıştır:
 
 **1. Köşeli Parantezli Bölüm Başlıkları ve UYAP Çok Aşamalı İfade Ayrıştırma (`on_isleme.py` — `a2ea569` + `v2.4`):**
 - `[DELİL - ...]`, `[TANIK - ...]`, `[ŞÜPHELİ - ...]`, `[MÜŞTEKİ - ...]`, `[TESPİT TUTANAĞI - ...]` ve çok parçalı başlıklar (`[ŞÜPHELİ - MURAT ŞAHİN - CUMHURİYET SAVCILIĞI EK İFADE TUTANAĞI]`, `[... - SULH CEZA HÂKİMLİĞİ SORGUSU]`) rol + kişi adı + tarih bilgisine doğru ayrıştırılır.
@@ -1070,19 +1070,43 @@ Zorlayıcı saha benzeri deneme metinlerinin canlı çalıştırılması ve kull
 - *Tek-Örnek Kontrolü & Windows Kurulumu (`7f5c890`):* Uygulama açıkken kısayola ikinci kez tıklanınca yeni port açmak yerine mevcut arayüzü açar; lacivert-altın terazi ikonu (`web/uygulama.ico`/`.png`), Masaüstü/Başlat Menüsü kısayolları ve **Windows Ayarlar → Uygulamalar** altında kaldırma kaydı (`kaldir.ps1`) eklendi.
 - *Tek Tıkla Yerel Ollama Başlatma (`v2.4`, çalışma ağacı):* `GET /api/yerel_llm` yanıtına `ollama_kurulu` alanı ve yeni **`POST /api/yerel_llm_baslat`** uç noktası eklendi (`subprocess.Popen([ollama_yol, "serve"], CREATE_NO_WINDOW)` + 4,8 sn sağlık yoklaması). Arayüz açılışında `yerelLlmOtomatikBagla()` aktif sunucuyu otomatik bağlar; Ollama kurulu ama kapalıysa **`Yerel Modeli Başlat`** düğmesini gösterir.
 
+##### D.2. v2.4.1 – v2.4.2 Güvenlik Sertleştirmesi, O(N) Optimizasyon, Bilgi Tabanı ve Risk Genişletmesi
+
+Nihai **`v2.4.2` (`0975593`)** sürümüne kadar tamamlanan ve proje güvenliğini, hızını ve kapsama alanını üst düzeye taşıyan son 4 mühendislik katmanı:
+
+**1. Web/API ve Dosya Ayrıştırma Güvenlik Sertleştirmesi (`887c19a`, `v2.4.1`):**
+- *CSRF Koruması (`arayuz.py` + `web/index.html`):* Sunucu açılışında `secrets.token_urlsafe(32)` ile oturuma özel `CSRF_TOKEN` üretilir; HTML `<meta name="csrf-token">` etiketine enjekte edilir ve tüm `POST` uç noktalarında (`/api/dosya_oku`, `/api/analiz`, `/api/rapor`, `/api/yerel_llm_baslat`) `X-CSRF-Token` başlığı `hmac.compare_digest` ile sabit-zamanlı doğrulanır. Eksik veya geçersiz anahtar → HTTP `403`.
+- *DNS Rebinding ve Cross-Origin Engeli (`arayuz.py`):* `_host_yerel_mi()` ve `_origin_yerel_mi()` yalnızca `127.0.0.1`, `localhost`, `::1` loopback adreslerini ve aynı portu kabul eder; harici `Host`/`Origin` → HTTP `403`.
+- *HTTP Güvenlik Başlıkları (`arayuz.py`):* Her yanıta `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy: same-origin`, sıkı `Content-Security-Policy` (`default-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`) ve varsayılan `Cache-Control: no-store` eklenir.
+- *İstek ve Arşiv Bomba Sınırları (`arayuz.py` + `on_isleme.py`):* Maksimum HTTP POST gövdesi `60 MB` → **`25 MB`** (base64 ile ~18 MB dosya) olarak sıkılaştırıldı. `.docx` / UYAP `.udf` XML açma işlemi `_zip_guvenli_oku()` ile **`20 MB`** (`_AZAMI_ZIP_XML_BAYT`), PDF akış açma işlemi `_pdf_guvenli_ac()` ile tek akışta **`10 MB`** (`_AZAMI_PDF_AKIS_BAYT`) ve toplamda **`40 MB`** (`_AZAMI_PDF_TOPLAM_BAYT`) sınırına bağlandı.
+- *Loopback URL Doğrulaması (`anlamsal.py`):* `_yerel_adres_dogrula()` yalnız `http://` ve `https://` şemalarını kabul edecek, kullanıcı bilgisi (`user:pass@`) içeren URL'leri reddedecek ve port aralığını (`1..65535`) denetleyecek şekilde sıkılaştırıldı.
+- *Kurulumda Otomatik SHA-256 Doğrulaması (`kur.ps1`):* `Kur.bat` / `kur.ps1` kurulum öncesinde `.sha256` özetini `Get-FileHash -Algorithm SHA256` ile doğrular; uyuşmazlıkta veya eksik dosyada kurulumu güvenlik gerekçesiyle durdurur (`-AtlaSha256` acil geçersiz kılma bayrağı mevcuttur).
+
+**2. `capraz_analiz.py` `O(N)` Ön Çıkarım Optimizasyonu (`ea52db7`, `v2.4.2`):**
+- `_genel_sorusturma_ekle()` içindeki `O(N²)` çift karşılaştırma döngüsünde her iterasyonda tekrar çalıştırılan regex aramaları (`tanıma`, `eve girme`, `temas`, `zarf/araç kökü`, `uzuv kısıtı`, `kap/içerik`, `yabancı dil`) döngü dışına **`O(N)` tek geçişli `ozellikler` listesi** olarak taşındı ve aktif bayrak taşımayan satırlar `O(1)` atlandı.
+- **Sonuç:** 500 satırlık çok rollü dosya analiz süresi **`22,79 sn` (başlangıç) → `2,79 sn` (`v2.2`) → `0,92 sn` (`v2.4.2`)** düzeyine indirilerek başlangıca göre yaklaşık **`24,8×` hızlanma** sağlandı.
+
+**3. Sembolik Bilgi Tabanı Genişletmesi (`bilgi_tabani.json`, `ea52db7` + `0f9870b`):**
+- **27 durum → 33 durum**, **25 ön koşul → 31 ön koşul** (+6 yeni çift: `mikrofon_acik`, `yakit_bitti`, `gecikti`, `yagmur`, `tuz`, `pasaport_gecerli`).
+- Mevcut kurallara iyelikli kesinti varyantları (*"elektriğimiz kesik"*, *"internetimiz yok"*, *"suyumuz kesik"*), `"üzerimde hiç nakit"`, `"lastiği patlak"`, `"gözlüğüm evde kaldı"`, `"hayatımda hiç kredi kartı kullanmadım"`, `"tost makinesi / kettle / kahve makinesi / su ısıtıcısı"` eklendi.
+
+**4. Risk Motoru Genişletmesi ve 3 Yeni Yanlış Alarm Kalkanı (`risk.py`, `ea52db7` + `0f9870b`):**
+- *Yeni dolandırıcılık kalıpları:* `gizli\w*` (*"gizli tutanak"*), `"arka yüz numara/rakam/kod"`, `"teminat yatır/öde/gönder"`, `"telefonu kapatırsanız polis/savcı/gözaltı"`, `"onaylamazsanız işlem/çekil"`.
+- *Yeni yanlış alarm kalkanları:* `yazilim_masum` (yazılım/Python/GitHub proje bağlamı), `parola_onerisi` (güvenli parola oluşturma tavsiyesi) ve `kurumsal_uyari` (*"kurum/banka/devlet/polis istemez"*).
+
 ##### G. Yerel REST API & HTTP Hata Kodu Kataloğu (`arayuz.py`) ve Paketleme (`sorusturma_celiski.spec`)
 
 | Yöntem | Uç Nokta | Başarılı Yanıt (`200` / `204`) | Hata Kodları ve Koşulları |
 |---|---|---|---|
-| `GET` | `/`, `/index.html`, `/favicon.ico` | `200 OK` (`text/html; charset=utf-8` / `.ico`) | — |
-| `GET` | `/api/saglik` | `200 OK` → `{"durum":"ok","surum":"2.3","berturk_mevcut":bool,"bilge_mevcut":bool}` | — |
-| `GET` | `/api/yerel_llm?url=...` | `200 OK` → yerel model listesi JSON + `ollama_kurulu: bool` | Loopback dışı URL → reddedilir |
-| `POST` | `/api/yerel_llm_baslat` | `200 OK` → Ollama arka planda başlatılır (`CREATE_NO_WINDOW`), hazır olunca model JSON döner | `400`: Ollama kurulu değil; `500`: başlatma hatası |
+| `GET` | `/`, `/index.html`, `/favicon.ico` | `200 OK` (`text/html; charset=utf-8` / `.ico`) | `403`: Geçersiz `Host`/`Origin` |
+| `GET` | `/api/saglik` | `200 OK` → `{"durum":"ok","surum":"2.4.2","berturk_mevcut":bool,"bilge_mevcut":bool}` | `403`: Geçersiz `Host`/`Origin` |
+| `GET` | `/api/yerel_llm?url=...` | `200 OK` → yerel model listesi JSON + `ollama_kurulu: bool` | `403`: Geçersiz `Host`/`Origin`; loopback dışı URL → reddedilir |
+| `POST` | `/api/yerel_llm_baslat` | `200 OK` → Ollama arka planda başlatılır (`CREATE_NO_WINDOW`), hazır olunca model JSON döner | `403`: CSRF/Host/Origin; `400`: Ollama kurulu değil; `500`: başlatma hatası |
 | `POST` | `/api/dosya_oku` | `200 OK` → `{"metin": "...", "uyari"?: "..."}` | `400`: > 60 MB, 0 bayt, eski `.doc`, desteklenmeyen uzantı, geçersiz JSON |
 | `POST` | `/api/analiz` | `200 OK` → tam analiz boru hattı JSON | `400`: > 60 MB, geçersiz/negatif `Content-Length`, geçersiz JSON, `notlar` dict değil, sayısal olmayan veya `[0,1]` dışı `nli_esik`/`nli_min_yon` |
 | `POST` | `/api/rapor` | `200 OK` (`Content-Disposition: attachment`) | `400`: geçersiz JSON/parametre; bilinmeyen yol → `404 Bulunamadi` |
 
-**PyInstaller Paketleme (`sorusturma_celiski.spec` & `paketle_exe.bat`):** Giriş noktası `arayuz.py` (`console=True`, `upx=False`, ikon: `web/uygulama.ico`); gömülü kaynaklar `web/index.html`, `web/uygulama.ico`, `web/uygulama.png`, `bilgi_tabani.json`, `ornek_ifade.txt` (`kaynak_klasoru()` ile `sys._MEIPASS` uyumlu); ağır paketler (`torch`, `transformers`, `sentencepiece`, `numpy`, `scipy`, `pandas`, `matplotlib`, `tkinter`, `PIL`, `pytest`, `unittest`) hariç tutularak **`8.672.353` bayt (`8,67 MB`)** tek dosya `dist\SorusturmaCeliskiTespiti.exe` ve SHA-256 **`bdd230dc0772c30dd7961373a51d6a6485f916746a1d04ca82b73a7a2702b4d3`** (derleme: `21.12.2026 19:41`) üretilir. Kapalı ağ dağıtım ve pilot kurulum adımları `KURUMSAL_DAGITIM.md`, `Kur.bat`, `kur.ps1`, `kaldir.ps1` ve `PILOT_KONTROL_LISTESI.md` dosyalarında tanımlıdır.
+**PyInstaller Paketleme (`sorusturma_celiski.spec` & `paketle_exe.bat`):** Giriş noktası `arayuz.py` (`console=True`, `upx=False`, ikon: `web/uygulama.ico`); gömülü kaynaklar `web/index.html`, `web/uygulama.ico`, `web/uygulama.png`, `bilgi_tabani.json`, `ornek_ifade.txt` (`kaynak_klasoru()` ile `sys._MEIPASS` uyumlu); ağır paketler (`torch`, `transformers`, `sentencepiece`, `numpy`, `scipy`, `pandas`, `matplotlib`, `tkinter`, `PIL`, `pytest`, `unittest`) hariç tutularak **`8.683.078` bayt (`8,68 MB`)** tek dosya `dist\SorusturmaCeliskiTespiti.exe` ve SHA-256 **`0a13f20283aa44e49138c47a39b4bb68d7c03a3290c467977ba49b69b8d48e34`** (derleme: `21.12.2026 19:41`) üretilir. Kapalı ağ dağıtım ve pilot kurulum adımları `KURUMSAL_DAGITIM.md`, `Kur.bat`, `kur.ps1`, `kaldir.ps1` ve `PILOT_KONTROL_LISTESI.md` dosyalarında tanımlıdır.
 
 ##### H. Tam JSON Veri Sözleşmesi (`/api/analiz` Yanıtı ve Vaka `.json` Şeması)
 
@@ -1132,7 +1156,7 @@ Web arayüzü (`web/index.html`), CLI (`--json`) ve HTML raporlayıcı (`rapor_h
 
 ##### I. 20 Örtük Anlamsal Kural (`anlam_kurallari.py`) ve Sembolik Bilgi Tabanı (`bilgi_tabani.json`) Kataloğu
 
-Sözlüksüz morfoloji ve doğrudan olumlu/olumsuz eşleşmenin ötesinde, Türkçede farklı sözcüklerle kurulan örtük çelişkiler `anlam_kurallari.py` içindeki **20 yüksek kesinlikli genel kural** ve `bilgi_tabani.json` içindeki **27 durum / 25 ön koşul / 2 sayısal koşul** ile yakalanır:
+Sözlüksüz morfoloji ve doğrudan olumlu/olumsuz eşleşmenin ötesinde, Türkçede farklı sözcüklerle kurulan örtük çelişkiler `anlam_kurallari.py` içindeki **20 yüksek kesinlikli genel kural** ve `bilgi_tabani.json` içindeki **33 durum / 31 ön koşul / 2 sayısal koşul** ile yakalanır:
 
 | No | Kural Grubu (`anlam_kurallari.py`) | Örnek Çelişen Çift | Yanlış Alarm Koruması |
 |---:|---|---|---|
@@ -1195,7 +1219,7 @@ v2.2 fizibilite denetiminde 500 satırlık çok rollü tutanak (`test_buyuk_tuta
 
 #### 3.1.1.4. TEST VE UYGUNLUK KONTROLLERİ
 
-##### A. Tam Test Paketi Envanteri (20 Dosya — 435/435 Test OK, 10,50 sn)
+##### A. Tam Test Paketi Envanteri (20 Dosya — 436/436 Test OK)
 
 | Test Dosyası | Satır | Doğruladığı Kapsam |
 |---|---:|---|
@@ -1236,13 +1260,27 @@ v2.2 fizibilite denetiminde 500 satırlık çok rollü tutanak (`test_buyuk_tuta
 | `risk_test_v2.csv` (50 cümle, 25 riskli) | %100,0 | %96,0 | **%98,0** | 0 / 1 |
 | `risk_test_v3.csv` – `risk_test_v6.csv` | %100,0 | %100,0 | **%100,0** | 0 / 0 |
 
+##### C. Yeni AI Kıyaslama Setleri, Kör Geçiş ve Hibrit NLI Ölçümü (`v2.4.2` — 22.12.2026)
+
+> **Dürüstlük ve Yöntem Notu:** Aşağıdaki yeni kıyaslama setleri ve 212 çiftlik kör geçiş yapay zekâ tarafından oluşturulmuştur; **bağımsız insan etiketlemesi yerine geçmez**. Gerçek saha doğrulaması için `etiketleme_paketi.zip` üzerinden 2. insan etiketleyiciden gelecek CSV (`kappa.py ≥ 0,60`) esas alınır.
+
+| Yeni AI Seti / Ölçüm Yöntemi | Kapsam | Kesinlik | Duyarlılık | F1 | FP | Ek Not |
+|---|---|---|---|---|---|---|
+| **`yeni_risk_cumleleri_AI.csv`** (`risk.py`) | 60 cümle (30 riskli) | **%100,0** | **%100,0** | **%100,0** | **0** | `30/30` tam yakalama (`0f9870b` sonrası) |
+| **`yeni_celiski_ciftleri_AI.csv`** — Yalnız Kural | 100 çift (50 çelişki) | **%100,0** | %24,0 | **%38,7** | **0** | `12/50` yakalama; sıfır yanlış alarm korundu |
+| **`yeni_celiski_ciftleri_AI.csv`** — Hibrit NLI (`mDeBERTa-v3`) | 100 çift (50 çelişki) | **%90,9** | **%60,0** | **%72,3** | **3** | `30/50` (`+18` yeni doğru yakalama, `62,5 sn`, `baglam_yetersiz: 5/15`); 3 FP *farklı cihaz/nesne* kaynaklı |
+
+**212 Çiftlik AI Kör Geçiş (`etiketleme/etiketleme_sayfasi_AI.csv`) Bulguları:**
+- 4 sınıfta **`κ = 0,87`** (`%92,5` ham uyum), 3 sınıfta **`κ = 0,89`** (`%93,4`).
+- 16 anlaşmazlığın analizi `veri/ETIKETLEME_KILAVUZU.md` ile kaynak veri arasında **3 net kılavuz gerilimi** ortaya çıkarmıştır: *Kural 3 (Aralık)* (`#t70`, `#t73`), *Kural 5 (Tahmin)* (`#t89`) ve *Kural 1 (Geniş inkâr teyidi)* (`#t3`).
+
 ---
 
 # 4. GERÇEKLEŞTİRME AŞAMASI
 
 ## 4.0. SİSTEM GERÇEKLEŞTİRME
 
-Gerçekleştirme aşamasında tüm **29 çekirdek Python modülü (13.570 satır)**, **20 test paketi (435/435 test OK)**, yerel web arayüzü (`web/index.html`, 938 satır), Windows kurulum/kaldırma betikleri (`Kur.bat`, `kur.ps1`, `kaldir.ps1`), kurumsal kapalı ağ ve pilot kılavuzları (`KURUMSAL_DAGITIM.md`, `PILOT_KONTROL_LISTESI.md`) ile PyInstaller paketleyicisi `C:\Users\MSİ\Projeler\celiski_projesi` çalışma dizininde tamamlanmış; uzak git deposu (`origin/main`) **`a2ea569`** commit'ine kadar push'lanmış ve **`v2.4/v2.4.1`** yenilikleri çalışma ağacında tüm testlerden geçirilmiştir. Python kurulu olmayan Windows bilgisayarlarda çalışan **`8.672.353` bayt (`8,67 MB`)** tek dosya `dist\SorusturmaCeliskiTespiti.exe` ve `SHA-256` bütünlük özeti (`bdd230dc0772c30dd7961373a51d6a6485f916746a1d04ca82b73a7a2702b4d3`) **21 Aralık 2026 19:41** itibarıyla yeniden derlenmiş ve doğrulanmıştır.
+Gerçekleştirme aşamasında tüm **29 çekirdek Python modülü (`13.783` satır)**, **20 test paketi (`5.822` satır, `436/436` test OK)**, yerel web arayüzü (`web/index.html`, **`946` satır**), Windows kurulum/kaldırma betikleri (`Kur.bat`, SHA-256 doğrulamalı `kur.ps1`, `kaldir.ps1`), kurumsal kapalı ağ ve pilot kılavuzları (`KURUMSAL_DAGITIM.md`, `PILOT_KONTROL_LISTESI.md`) ile PyInstaller paketleyicisi `C:\Users\MSİ\Projeler\celiski_projesi` çalışma dizininde tamamlanmış; uzak git deposu (`origin/main`) ve **`v2.4.2` etiketi** **`0975593`** commit'inde yayınlanmıştır. Python kurulu olmayan Windows bilgisayarlarda çalışan **`8.683.078` bayt (`8,68 MB`)** tek dosya `dist\SorusturmaCeliskiTespiti.exe` ve `SHA-256` bütünlük özeti (**`0a13f20283aa44e49138c47a39b4bb68d7c03a3290c467977ba49b69b8d48e34`**) **22 Aralık 2026** itibarıyla derlenmiş ve kurulu masaüstü kısayolu güncellenmiştir.
 
 ## 4.1. SONUÇLANDIRMA
 
@@ -1252,7 +1290,7 @@ Kurumsal alışkanlıkların korunması ve değişim direncinin sıfırlanması 
 
 ### 4.1.2. UYGUNLUK TESTLERİ (SİSTEM VE UAT SENARYO TABLOSU)
 
-Sistem testleri **435/435 (%100, 10,50 sn)** ve `kabul_denemesi.py` **39/39 (%100)** başarıyla tamamlanmıştır. Kullanıcı Kabul Testi (UAT) için tanımlanan 12 uçtan uca senaryo aşağıda listelenmiştir:
+Sistem testleri **436/436 (%100, )** ve `kabul_denemesi.py` **39/39 (%100)** başarıyla tamamlanmıştır. Kullanıcı Kabul Testi (UAT) için tanımlanan 12 uçtan uca senaryo aşağıda listelenmiştir:
 
 | UAT Kodu | Senaryo | Beklenen Sonuç | Teknik Doğrulama |
 |---|---|---|---|
@@ -1271,42 +1309,41 @@ Sistem testleri **435/435 (%100, 10,50 sn)** ve `kabul_denemesi.py` **39/39 (%10
 
 ### 4.1.3. ONAY
 
-- [x] Tüm birim, entegrasyon, kabul, performans (< 5 sn) ve canlı `.exe` teknik testlerinin %100 geçmesi (**435/435 OK**, **39/39 yeşil**).
-- [x] Gizlilik (`127.0.0.1`, 8 kategorili maskeleme, 0 gerçek veri), bütünlük (`SHA-256: bdd230dc...b4d3`), kurumsal kapalı ağ/pilot kılavuzları (`KURUMSAL_DAGITIM.md`, `PILOT_KONTROL_LISTESI.md`) ve hukuki uyarı (`LIMITATIONS.md`, `UYARI_NOTU`) denetiminin tamamlanması.
-- [x] Proje sahibi (Musti) onayıyla `18bffd1`..`a2ea569` commit'lerinin özel GitHub deposuna (`origin/main`) push'lanması (`v2.4/v2.4.1` çalışma ağacı doğrulandı).
-- [ ] Bağımsız dış doğrulama: temiz Windows PC saha pilotu ve `etiketleme_paketi.zip` ile 2. etiketleyici (`kappa.py`) değerlendirmesi.
+- [x] Tüm birim, entegrasyon, kabul, performans (`0,92 sn` < `5 sn`) ve canlı `.exe` teknik testlerinin %100 geçmesi (**`436/436` OK**, **`39/39` yeşil**).
+- [x] Güvenlik sertleştirmesi (`CSRF_TOKEN`, DNS rebinding / `Origin` / `Host` / `CSP` koruması, `20 MB` ZIP-bomb ve `10/40 MB` PDF-bomb sınırları, `kur.ps1` SHA-256 doğrulaması), gizlilik (`127.0.0.1`, 8 kategorili maskeleme, 0 gerçek veri), bütünlük (`SHA-256: 0a13f202...8e34`) ve hukuki uyarı (`LIMITATIONS.md`, `UYARI_NOTU`) denetiminin tamamlanması.
+- [x] Proje sahibi (Musti) onayıyla `0975593` commit'inin ve **`v2.4.2`** etiketinin özel GitHub deposuna (`origin/main`) push'lanması ve kurulu masaüstü uygulamasının güncellenmesi.
+- [ ] İsteğe bağlı dış doğrulama: GitHub web arayüzünden `v2.4.2` Release yayınlama, temiz Windows PC saha pilotu ve `etiketleme_paketi.zip` ile 2. etiketleyici (`kappa.py`) değerlendirmesi.
 
-## 4.2. UYGULAMA OLMAYA HAZIRLIK ÖZETİ VE YAYIN KAPISI (RELEASE GATE — v2.3 / v2.4.1)
+## 4.2. UYGULAMA OLMAYA HAZIRLIK ÖZETİ VE YAYIN KAPISI (RELEASE GATE — v2.4.2 NİHAİ SÜRÜM)
 
-v2.3 sürümü (`origin/main`: `a2ea569`) ve çalışma ağacındaki v2.4 / v2.4.1 yenilikleri, kod geliştirme, zorlayıcı test ve masaüstü kurulum sağlamlaştırma aşamalarını tamamlayarak **sahada pilot uygulamaya ve kurumsal dağıtıma hazır (Release Candidate / Go-Live Ready)** durumdadır. Aşağıdaki 7 yayın kapısı (Release Gate) kanıtlarıyla kapatılmıştır:
+**`v2.4.2` (`0975593`, etiketli)** sürümü, güvenlik sertleştirmesi, performans optimizasyonu, genişletilmiş bilgi tabanı ve risk motoru, AI kıyaslama/hibrit NLI ölçümleri ve masaüstü kurulum doğrulamalarını tamamlayarak **nihai üretim/pilot sürümü (Completed / Released Tag `v2.4.2`)** olarak kapatılmıştır. Aşağıdaki 7 yayın kapısı (Release Gate) kanıtlarıyla doğrulanmıştır:
 
 | Yayın Kapısı | Doğrulanan Kriter / Somut Kanıt | Durum |
 |---|---|---|
-| **1. Çekirdek & Anlamsal Kapsam** | 29 Python modülü (13.570 satır), 20 genel anlamsal kural (`anlam_kurallari.py`), 27 durum / 25 ön koşul / 2 sayısal koşul (`bilgi_tabani.json`), **+ v2.4/v2.4.1** genel soruşturma ve örtük dünya bilgisi desenleri (`capraz_analiz.py`) | **GEÇTİ** |
-| **2. Otomatik Test Güvencesi** | `python -m unittest discover -p "testler*.py"` → **435/435 OK (10,50 sn)** + `kabul_denemesi.py` **39/39 yeşil** | **GEÇTİ** |
-| **3. Yanlış Alarm & Doğruluk** | `v1`–`v8` + `pilot_v12` çelişki ve `risk v1`–`v6` setlerinde **%100,0 kesinlik / 0 yanlış alarm** (`v8` %95,8 F1) + farklı açık tarih, tırnak içi alıntı, hipotetik, sağ/sol uzuv ve çeviri istisnası kalkanları | **GEÇTİ** |
-| **4. Performans Bütçesi** | 500 satırlık çok rollü tutanakta **2,79 sn** (< 5,0 sn hedefi; `cProfile` ile ~8,2x hızlanma) | **GEÇTİ** |
-| **5. UX, API ve Masaüstü Kurulum** | Tek-örnek kontrolü, lacivert-altın terazi ikonu (`web/uygulama.ico`), Windows `Kur.bat`/`kur.ps1`/`kaldir.ps1`, tek tıkla yerel Ollama başlatma (`POST /api/yerel_llm_baslat`), Türkçe `--port`/`Content-Length`/`nli_esik` doğrulaması | **GEÇTİ** |
-| **6. Paketleme & Kriptografik Bütünlük** | `dist\SorusturmaCeliskiTespiti.exe` (`8.672.353` bayt / `8,67 MB`, `21.12.2026 19:41`) + SHA-256: `bdd230dc0772c30dd7961373a51d6a6485f916746a1d04ca82b73a7a2702b4d3` | **GEÇTİ** |
-| **7. Depo & Dokümantasyon Senkronu** | `origin/main` güncel: `a2ea569`, `KURUMSAL_DAGITIM.md`, `PILOT_KONTROL_LISTESI.md`, `LIMITATIONS.md` ve bu **Sistem Analizi** güncel (`v2.4/v2.4.1` çalışma ağacı doğrulandı) | **GEÇTİ** |
+| **1. Çekirdek & Anlamsal Kapsam** | 29 Python modülü (**13.783 satır**), 20 genel anlamsal kural (`anlam_kurallari.py`), **33 durum / 31 ön koşul / 2 sayısal koşul** (`bilgi_tabani.json`), genel soruşturma & örtük dünya bilgisi desenleri (`capraz_analiz.py`) ve genişletilmiş `risk.py` kalıp/kalkanları | **GEÇTİ** |
+| **2. Otomatik Test Güvencesi** | `python -m unittest discover -p "testler*.py"` → **`436/436` OK** (20 dosya, 5.822 satır) + `kabul_denemesi.py` **`39/39` yeşil** | **GEÇTİ** |
+| **3. Yanlış Alarm, Doğruluk & Hibrit NLI** | `v1`–`v8` + `pilot_v12` çelişki ve `risk v1`–`v6` setlerinde **%100,0 kesinlik / 0 yanlış alarm**. Yeni AI setleri: risk **`30/30` (F1 `%100,0`, 0 FP)**; çelişki yalnız kural **`F1 %38,7` (`12/50`, 0 FP)** → hibrit NLI (`mDeBERTa-v3`) **`F1 %72,3` (`30/50`, 3 FP, `%90,9` kes.)** *(bağımsız insan etiketlemesi yerine geçmez)* | **GEÇTİ** |
+| **4. Performans Bütçesi** | 500 satırlık çok rollü tutanakta **`0,92 sn`** (< `5,0 sn` hedefi; `22,79 sn` → `2,79 sn` → **`0,92 sn`**, ~**`24,8×`** hızlanma — `capraz_analiz.py` `O(N)` ön çıkarım) | **GEÇTİ** |
+| **5. Güvenlik Sertleştirmesi & UX (`v2.4.1`)** | `CSRF_TOKEN` (`hmac.compare_digest`), `Host`/`Origin` (DNS rebinding) engeli, `CSP` / `X-Frame-Options: DENY` / `nosniff` / `no-store`, `25 MB` istek sınırı, `20 MB` ZIP-bomb ve `10/40 MB` PDF-bomb sınırları, loopback şema/port doğrulaması, tek-örnek kontrolü ve `kur.ps1` SHA-256 doğrulaması | **GEÇTİ** |
+| **6. Paketleme & Kriptografik Bütünlük** | `dist\SorusturmaCeliskiTespiti.exe` (**`8.683.078` bayt / `8,68 MB`**, `22.12.2026`) + SHA-256: **`0a13f20283aa44e49138c47a39b4bb68d7c03a3290c467977ba49b69b8d48e34`** (kurulu masaüstü kısayolu güncel) | **GEÇTİ** |
+| **7. Depo & Dokümantasyon Senkronu** | `origin/main` ve **`v2.4.2` etiketi** güncel: **`0975593`**, `KURUMSAL_DAGITIM.md`, `PILOT_KONTROL_LISTESI.md`, `LIMITATIONS.md`, `ETIKETLEME_KILAVUZU.md`, **Sistem Analizi** ve **Sunum PDF** güncel | **GEÇTİ** |
 
-**v2.3 → v2.4.1 Güncel Commit ve Çalışma Ağacı Özeti (`6a9724c` → `a2ea569` + Çalışma Ağacı):**
+**v2.3 → v2.4.2 Son Commit Zinciri (`6a9724c` → `0975593`):**
 
-| Commit / Durum | Tarih / Saat | Kapsam ve Uygulamaya Hazırlık Katkısı |
+| Commit / Etiket | Tarih | Kapsam ve Uygulamaya Hazırlık Katkısı |
 |---|---|---|
-| `6a9724c` | 21.12.2026 01:32 | `boru_hatti.py` sürüm etiketi `2.3` ve `capraz_analiz.py` ek-fiilli delil konumu (`marketteydi`) tespiti |
-| `7f5c890` | 21.12.2026 14:21 | Masaüstü uygulama ikonu (`web/uygulama.ico`/`.png`), tek-örnek kontrolü ve `Kur.bat` / `kur.ps1` / `kaldir.ps1` Windows kurulum paketi |
-| `a489974` | 21.12.2026 14:31 | `PILOT_KONTROL_LISTESI.md` — Python'suz temiz Windows PC pilot kurulum ve doğrulama kontrol listesi |
-| `bcec944` | 21.12.2026 14:45 | `celiski.py` saat dakika parçasının kişi sayısı sanılması (`22:15'te şahıs`) düzeltmesi |
-| `afbad86` | 21.12.2026 14:49 | `PILOT_KONTROL_LISTESI.md` SHA-256 ve commit bilgisi güncellemesi |
-| `a2ea569` | 21.12.2026 15:03 | Köşeli bölüm başlıkları / UYAP `EK İFADE` ayrıştırma, `silah:kesici alet` ↔ `çakı/bıçak` üst kavram eşleşmesi, refakat eşya filtresi ve delil↔ifade transfer/ödeme/görüşme tespiti |
-| *Çalışma Ağacı (`v2.4/v2.4.1`)* | 21.12.2026 19:41 | `capraz_analiz.py` genel soruşturma desenleri (alkol, kapı/kilit, darp, sürücü, dijital/IMEI, kripto, alibi, tanıma kayması, zarf/nesne) + örtük dünya bilgisi (uzuv kısıtı, kapalı zarf ön-koşulu, yabancı dil, hava/ortam) + tarih/alıntı/hipotetik yanlış alarm filtreleri; `on_isleme.py` çok parçalı başlık & `Tarih/Saat` düzeltmesi; `arayuz.py`/`web/index.html` tek tıkla Ollama başlatma (`POST /api/yerel_llm_baslat`) |
+| `6a9724c`–`a2ea569` | 21.12.2026 | `v2.3`: masaüstü ikonu, tek-örnek kontrolü, `Kur.bat`/`kur.ps1`/`kaldir.ps1`, `PILOT_KONTROL_LISTESI.md`, dakika koruması, köşeli/UYAP `EK İFADE` ayrıştırma ve delil↔ifade transfer/ödeme/görüşme |
+| `516f9f5` (**`v2.4`**) | 21.12.2026 | Yüksek kesinlikli genel soruşturma ve örtük dünya bilgisi desenleri, tek tıkla yerel Ollama başlatma (`POST /api/yerel_llm_baslat`), örnek dosyalar ve pilot SHA-256 güncellemesi |
+| `887c19a` (**`v2.4.1`**) | 22.12.2026 | **Güvenlik sertleştirmesi:** CSRF/Origin/Host koruması, HTTP güvenlik başlıkları (`CSP`, `nosniff`, `DENY`, `no-store`), `25 MB` istek sınırı, `20 MB` ZIP-bomb & `10/40 MB` PDF-bomb koruması, `_yerel_adres_dogrula` şema/port sıkılaştırması ve `kur.ps1` SHA-256 kurulum doğrulaması |
+| `ea52db7` (**`v2.4.2`**) | 22.12.2026 | `bilgi_tabani.json` (+6 durum / +6 ön koşul → **33/31**), `risk.py` yeni kalıplar ve 3 yanlış alarm kalkanı, **`capraz_analiz.py` `O(N)` optimizasyonu** (500 satır **`0,92 sn`**), AI setleri (`yeni_risk_cumleleri_AI.csv`, `yeni_celiski_ciftleri_AI.csv`, `etiketleme_sayfasi_AI.csv`) ve `ETIKETLEME_KILAVUZU.md` kör geçiş notu |
+| `0f9870b` (**`v2.4.2`**) | 22.12.2026 | İyelikli kesinti durumları (*"elektriğimiz kesik"*, *"internetimiz yok"*, *"suyumuz kesik"*) ve `gizli\w*` risk kalıbı (**AI risk `30/30`, F1 `%100,0`**) |
+| `0975593` (**`v2.4.2` etiketi**) | 22.12.2026 | `boru_hatti.py` `SURUM = "2.4.2"`, `testler_yeni_kullanici.py` senkronu, yeni `.exe` (`8.683.078` bayt, SHA-256: `0a13f202...8e34`), masaüstü kurulum güncellemesi ve GitHub `v2.4.2` etiket push'u |
 
 ## 4.3. MASAÜSTÜ KURULUM VE TEMİZ WINDOWS PC PİLOT PROTOKOLÜ (`PILOT_KONTROL_LISTESI.md`)
 
-1. **Seçenek A — Taşınabilir Çalıştırma:** `SorusturmaCeliskiTespiti.exe` (`8,67 MB`) + `.sha256` doğrudan kopyalanır; yönetici izni, Python veya pip gerekmez.
-2. **Seçenek B — Kurumsal Masaüstü Kurulumu:** `Kur.bat` → `kur.ps1` çalıştırılarak `%LOCALAPPDATA%\Programs\SorusturmaCeliskiTespiti\` altına kurulur; Masaüstü ve Başlat Menüsü kısayolları ile **Windows Ayarlar → Uygulamalar** altında kaldırma (`kaldir.ps1`) kaydı oluşturulur.
-3. **10 Dakikalık Duman Testi:** SHA-256 doğrulaması, SmartScreen/EDR gözlemi, tek-örnek kontrolü, `GET /api/saglik` (`surum: "2.3"`), kapalı ağ/uçak modu testi, örnek dosyalar (`ornek_ifade.txt`, `ornek_dolandiricilik.txt`, `ornek_sorusturma_dosyasi.pdf`, `ornek_sorusturma_calisma_formu.docx`, `deneme_metinleri.txt`), HTML rapor dışa aktarım ve KVKK maskeleme doğrulaması.
+1. **Seçenek A — Taşınabilir Çalıştırma:** `SorusturmaCeliskiTespiti.exe` (**`8,68 MB`**) + `.sha256` doğrudan kopyalanır; yönetici izni, Python veya pip gerekmez.
+2. **Seçenek B — Kurumsal Masaüstü Kurulumu:** `Kur.bat` → `kur.ps1` çalıştırılarak önce **otomatik SHA-256 doğrulaması** yapılır, ardından `%LOCALAPPDATA%\Programs\SorusturmaCeliskiTespiti\` altına kurulur; Masaüstü ve Başlat Menüsü kısayolları ile **Windows Ayarlar → Uygulamalar** altında kaldırma (`kaldir.ps1`) kaydı oluşturulur.
+3. **10 Dakikalık Duman Testi:** SHA-256 doğrulaması, SmartScreen/EDR gözlemi, tek-örnek kontrolü, `GET /api/saglik` (`surum: "2.4.2"`), kapalı ağ/uçak modu testi, örnek dosyalar (`ornek_ifade.txt`, `ornek_dolandiricilik.txt`, `ornek_sorusturma_dosyasi.pdf`, `ornek_sorusturma_calisma_formu.docx`, `deneme_metinleri.txt`), HTML rapor dışa aktarım ve KVKK maskeleme doğrulaması.
 
 ---
 
@@ -1318,14 +1355,14 @@ v2.3 sürümü (`origin/main`: `a2ea569`) ve çalışma ağacındaki v2.4 / v2.4
 
 ## 5.2. DEĞERLENDİRME (KPI İZLEME PANOSU)
 
-| İzleme Göstergesi (KPI) | Hedef Eşik | Mevcut Değer (v2.1) | Durum & Aksiyon |
+| İzleme Göstergesi (KPI) | Hedef Eşik | Mevcut Değer (`v2.4.2`) | Durum & Aksiyon |
 |---|---|---|---|
-| **Kural Motoru Kesinlik / Yanlış Alarm** | %100,0 (0 y.alarm) | %100,0 (0 y.alarm, `v1`–`v8`) | Sağlandı — gerçek saha verisinde doğrulanacak |
-| **Kural / Hibrit NLI F1 (`v5`–`v8`)** | ≥ %85 / ≥ %92 | %84,1–%95,8 / %92,5–%95,8+ | Sağlandı — `v9` kör setle kalibre edilecek |
-| **Risk Motoru F1 (`v1`–`v6`)** | ≥ %95,0 (0 y.alarm) | %95,8 – %100,0 (0 y.alarm) | Sağlandı |
-| **Otomatik Test & Kabul Tablosu** | 0 hata / 0 sapma | **435/435 OK (10,50 sn)**, 39/39 yeşil | Sağlandı |
-| **Etiketleyiciler Arası Uyum (Cohen's κ)** | κ ≥ 0,60 | Beklemede (Dış katılımcı) | Birincil açık aksiyon (`etiketleme_paketi.zip`) |
-| **500 Satır Performans Bütçesi** | < 5,0 sn | **2,79 sn** (8,2x hızlanma) | Sağlandı (`testler_fizibilite.py`) |
+| **Kural Motoru Kesinlik / Yanlış Alarm** | %100,0 (0 y.alarm) | %100,0 (0 y.alarm, `v1`–`v8` + AI çelişki) | Sağlandı — gerçek saha verisinde doğrulanacak |
+| **Kural / Hibrit NLI F1 (`v5`–`v8` / AI seti)** | ≥ %85 / ≥ %92 | `v8`: %95,8; AI seti: %38,7 → **%72,3** (`mDeBERTa`) | Hibrit NLI `+18` yeni doğru yakalama (`3 FP`) |
+| **Risk Motoru F1 (`v1`–`v6` + AI seti)** | ≥ %95,0 (0 y.alarm) | %95,8 – **%100,0** (AI: **`30/30`, 0 FP**) | Sağlandı |
+| **Otomatik Test & Kabul Tablosu** | 0 hata / 0 sapma | **`436/436` OK**, `39/39` yeşil | Sağlandı |
+| **Etiketleyiciler Arası Uyum (Cohen's κ)** | κ ≥ 0,60 | AI kör geçiş: `κ = 0,87` (4 snf) / `0,89` (3 snf) | Bağımsız insan CSV bekleniyor (`etiketleme_paketi.zip`) |
+| **500 Satır Performans Bütçesi** | < 5,0 sn | **`0,92 sn`** (**`24,8×`** hızlanma — `O(N)` ön çıkarım) | Sağlandı (`ea52db7`) |
 
 ## 5.3. BAĞIMSIZ SAHA DOĞRULAMASI VE COHEN'S KAPPA (κ) PROTOKOLÜ
 
@@ -1348,7 +1385,7 @@ Kurgusal veri setlerindeki %100,0 kesinlik başarısının gerçek soruşturma d
 
 | Adım | İşlem | Doğrulama Komutu / Ölçüt | Sorumlu |
 |---:|---|---|---|
-| **1** | **Paket & Özet Üretimi** | `paketle_exe.bat` → `SorusturmaCeliskiTespiti.exe` (8,67 MB) + `.sha256` | Geliştirici |
+| **1** | **Paket & Özet Üretimi** | `paketle_exe.bat` → `SorusturmaCeliskiTespiti.exe` (8,68 MB) + `.sha256` | Geliştirici |
 | **2** | **Bütünlük Doğrulama** | `Get-FileHash .\SorusturmaCeliskiTespiti.exe -Algorithm SHA256` == `.sha256` | Kurumsal BT |
 | **3** | **SmartScreen / EDR Onayı** | Kurumsal kod imzalama sertifikasıyla imzalama veya SHA-256 beyaz listeleme | Bilgi Güvenliği |
 | **4** | **Ağ İzolasyonu Testi** | Uygulama çalışırken `netstat -ano` ile yalnız `127.0.0.1:<port>` dinleme doğrulaması | Kurumsal BT |
@@ -1445,13 +1482,19 @@ Kurgusal veri setlerindeki %100,0 kesinlik başarısının gerçek soruşturma d
 | **Faz 3 — İleri Dil, Multi-Hop & PDF** | `68926ab` – `20dc598` | `v2.1`: zaman mirası, 3+ cümle multi-hop mantık zinciri, OCR/mojibake normalizasyonu, çoklu zamir çözümleme, saf Python metin PDF okuyucu, ettirgen morfoloji, `O(N)` ön çıkarım ve 6x–30x hızlanma |
 | **Faz 4 — Fizibilite, BERTurk/BİLGE & EXE** | `18bffd1` – `b339001` | `v2.2`: UYAP `SORULDU/CEVABEN`, `capraz_analiz.py`, `odeme.py`, çevrimdışı BERTurk + BİLGE 1B, PyInstaller 8,53 MB `.exe` + SHA-256, 500 satırda ~8,2x hızlanma, `pilot_v12` %100, `KURUMSAL_DAGITIM.md` |
 | **Faz 5 — Uygulamaya Hazırlık & Kurulum (RC)** | `ebeddb4` – `a2ea569` | `v2.3`: yorum maske sayacı hijyeni, varlık kişi/mekân filtresi, Kural 17–20, ikonlu & tek-örnek Windows kurulumu (`Kur.bat`/`kur.ps1`/`kaldir.ps1`), `PILOT_KONTROL_LISTESI.md`, dakika koruması, köşeli/UYAP `EK İFADE` ayrıştırma, `silah:kesici alet` ↔ `çakı/bıçak`, delil↔ifade transfer/ödeme/görüşme tespiti |
-| **Faz 6 — Genel Soruşturma & Örtük Anlam (`v2.4/v2.4.1`)** | *Çalışma ağacı* | Alkol/kapı/darp/sürücü/dijital/kripto/alibi/tanıma kayması, fiziksel uzuv kısıtı, kapalı zarf ön-koşulu, yabancı dil bilgisi, hava/ortam çelişkisi, tarih/alıntı/hipotetik yanlış alarm filtreleri, tek tıkla yerel Ollama başlatma (`POST /api/yerel_llm_baslat`), **435/435 test OK**, **8,67 MB `.exe`** |
+| **Faz 6 — Genel Soruşturma, Güvenlik & Nihai Sürüm (`v2.4`–`v2.4.2`)** | `516f9f5` – `0975593` (`v2.4.2`) | Alkol/kapı/darp/sürücü/dijital/kripto/alibi/tanıma/uzuv/zarf/dil/hava desenleri, tek tıkla Ollama başlatma, **CSRF/Origin/Host/CSP/ZIP-PDF bomba güvenliği & SHA-256 kurulum (`887c19a`)**, **`O(N)` `capraz_analiz.py` (`0,92 sn`)**, **33 durum / 31 ön koşul**, genişletilmiş `risk.py`, AI risk **`%100 F1`**, hibrit NLI **`%72,3 F1`**, **`436/436` test OK**, **`8,68 MB` `.exe`**, GitHub `v2.4.2` etiketi |
 
-## B.2. Tam Commit Kayıt Tablosu (`317fdf6` → `a2ea569`, 43 Commit + Çalışma Ağacı)
+## B.2. Tam Commit Kayıt Tablosu (`317fdf6` → `0975593`, 48 Commit — `v2.4.2` Nihai)
 
 | # | Commit | Değişiklik Özeti |
 |---:|---|---|
-| 0 | *Çalışma Ağacı* | `v2.4 / v2.4.1`: `capraz_analiz.py` genel soruşturma + örtük dünya bilgisi desenleri ve yanlış alarm filtreleri; `on_isleme.py` çok parçalı başlık & `Tarih/Saat`; `arayuz.py`/`web/index.html` `POST /api/yerel_llm_baslat` tek tıkla Ollama başlatma (**435/435 test OK**) |
+| 0a | `0975593` (**`v2.4.2`**) | `boru_hatti.py` `SURUM = "2.4.2"`, `testler_yeni_kullanici.py`, yeni `.exe` (`8.683.078` bayt, SHA-256: `0a13f202...8e34`) ve GitHub `v2.4.2` etiketi |
+| 0b | `0f9870b` | `v2.4.2`: İyelikli kesinti durumları ve `gizli\w*` risk kalıbı (**AI risk F1 `%100,0`**) |
+| 0c | `ea52db7` | `v2.4.2`: `bilgi_tabani.json` (**33/31**), `risk.py` kalıp/kalkanlar, AI setleri ve **`capraz_analiz.py` `O(N)` optimizasyonu (`0,92 sn`)** |
+| 0d | `887c19a` (`v2.4.1`) | CSRF/Origin/Host koruması, HTTP güvenlik başlıkları (`CSP`/`DENY`/`nosniff`/`no-store`), `25 MB` istek + `20 MB` ZIP / `10-40 MB` PDF bomba sınırı, loopback URL sıkılaştırma ve `kur.ps1` SHA-256 doğrulaması |
+| 0e | `b80628a` | `docs`: Proje sunum PDF dosyası eklendi (15 sayfa) |
+| 0f | `174f79d` | `docs`: Sistem Analizi ve Tasarımı PDF ve Markdown belgeleri eklendi (54 sayfa) |
+| 0g | `516f9f5` (**`v2.4`**) | Yüksek kesinlikli semantik desenler, Ollama tek tık başlatma, örnek dosyalar ve pilot SHA-256 güncellemesi |
 | 1 | `a2ea569` | `v2.3`: Köşeli başlık/UYAP ek ifade ayrıştırma, silah üst kavram (`kesici alet` ↔ `çakı/bıçak`) ve delil-ifade transfer/ödeme/görüşme tespiti |
 | 2 | `afbad86` | `v2.3`: Pilot kontrol listesi SHA-256 ve commit bilgisi güncellendi |
 | 3 | `bcec944` | `v2.3`: Saat dakika parçasının kişi sayısı sanılması düzeltildi (`22:15'te şahıs`) |
@@ -1509,7 +1552,7 @@ Aşağıdaki üç tablo, `C:\Users\MSİ\Projeler\celiski_projesi\bilgi_tabani.js
 | **Yüksek sıcaklık** | `(\d+(?:[.,]\d+)?)\s*(?:derece\|°c\|°)` `>= 20` | `ateş`, `vücut`, `hasta`, `fırın`, `su`, `çay`, `kahve`, `yemek`, `açı`, `eğim`, `miyop`, `gözlük` | `kar: false` | `{deger}` derece sıcaklıkta karlı ortam oluşamaz |
 | **Donma sıcaklığı** | `(-\d+\|0)\s*(?:derece\|°c\|°)` `<= 0` | `ateş`, `vücut`, `açı`, `eğim`, `miyop`, `gözlük` | `hava_sicak: false` | `{deger}` derece sıcaklıkta sıcak hava olamaz |
 
-## C.2. Durum Bildirimleri ve Etki Tablosu (27 Durum)
+## C.2. Durum Bildirimleri ve Etki Tablosu (33 Durum)
 
 | # | Üretilen Etki | Tetikleyici İfadeler (Örnekler / Kalıp Grupları) | Sistem Gerekçesi |
 |---:|---|---|---|
@@ -1540,8 +1583,14 @@ Aşağıdaki üç tablo, `C:\Users\MSİ\Projeler\celiski_projesi\bilgi_tabani.js
 | 25 | `kart_kullanimi: false` | `hiç kredi/banka kartım yok`, `hiç kartım yok`, `hiç kart kullanmadım`, `hiç kredi kartı kullanmadım` | kartı olmadığı/hiç kart kullanmadığı beyanı |
 | 26 | `kardes_var: false` | `hiç kardeşim yok`, `kardeşim yok`, `tek çocuğum` | kardeşi olmadığı beyanı *(v2.3)* |
 | 27 | `evli: false` | `bekarım`, `bekârım`, `hiç evlenmedim`, `evli değilim` | evli olmadığı/bekâr olduğu beyanı *(v2.3)* |
+| 28 | `mikrofon_acik: false` | `mikrofonum kapalı`, `mikrofonum tamamen kapalı`, `mikrofon kapalı` | mikrofonun kapalı olduğu beyanı *(v2.4.2)* |
+| 29 | `yakit_bitti: false` | `deposunu tamamen doldurdum`, `depo tamamen dolu`, `depoyu tamamen doldurdum` | deponun dolu olduğu beyanı *(v2.4.2)* |
+| 30 | `gecikti: false` | `rötar yapmadan`, `vaktinde indi`, `zamanında indi` | uçuşun vaktinde indiği beyanı *(v2.4.2)* |
+| 31 | `yagmur: false` | `yağmur damlası bile düşmedi`, `hiç yağmur yağmadı` | yağmur yağmadığı beyanı *(v2.4.2)* |
+| 32 | `tuz: false` | `hiç tuz kullanmadım`, `hiç tuz atmadım` | hiç tuz kullanılmadığı beyanı *(v2.4.2)* |
+| 33 | `pasaport_gecerli: false` | `pasaportumun süresi doldu`, `süresi geçen yıl doldu` | pasaport süresinin dolduğu beyanı *(v2.4.2)* |
 
-## C.3. Ön Koşul (Gereksinim) Kuralları (25 Ön Koşul)
+## C.3. Ön Koşul (Gereksinim) Kuralları (31 Ön Koşul)
 
 | # | Koşul (`beklenen: true`) | Çelişen Eylem Kalıpları | Özel İstisna (`eylem_haric`) |
 |---:|---|---|---|
@@ -1570,6 +1619,12 @@ Aşağıdaki üç tablo, `C:\Users\MSİ\Projeler\celiski_projesi\bilgi_tabani.js
 | 23 | `kart_kullanimi` | `kredi/banka kartımla`, `kartımla/kartla öde/ödeme`, `kartımla çek`, `kredi kartıyla öde/ödeme` | — |
 | 24 | `kardes_var` *(v2.3)* | `kardeşimle`, `abimle`, `ağabeyimle`, `ablamla`, `kız kardeşimle`, `erkek kardeşimle` | — |
 | 25 | `evli` *(v2.3)* | `eşimle`, `karımla`, `kocamla`, `eşimi`, `karımı`, `kocamı` | — |
+| 26 | `mikrofon_acik` *(v2.4.2)* | `sesli yanıtla`, `sesli cevapla`, `mikrofondan konuş` | — |
+| 27 | `yakit_bitti` *(v2.4.2)* | `benzini bitti`, `yakıtı bitti`, `mazotu bitti` | — |
+| 28 | `gecikti` *(v2.4.2)* | `saat geç indi`, `rötar yaptı`, `geç indiği için` | — |
+| 29 | `yagmur` *(v2.4.2)* | `sırılsıklam döndüm`, `sırılsıklam oldum`, `şemsiyem kırıldı` | — |
+| 30 | `tuz` *(v2.4.2)* | `tuzu fazla kaçırdım`, `çok tuzlu oldu` | — |
+| 31 | `pasaport_gecerli` *(v2.4.2)* | `bu pasaportla yurt dışına`, `pasaportla yurt dışına çıktım` | — |
 
 ---
 
@@ -1635,7 +1690,7 @@ Kurumsal dağıtım öncesinde Bilgi Teknolojileri, Bilgi Güvenliği ve Hukuk/P
 
 | # | Denetim Maddesi | Doğrulama Yöntemi | Beklenen Sonuç | Onay |
 |---:|---|---|---|---|
-| 1 | **Çalıştırılabilir Dosya Bütünlüğü** | `Get-FileHash .\SorusturmaCeliskiTespiti.exe -Algorithm SHA256` | `.sha256` dosyasıyla birebir eşleşme (`bdd230dc...b4d3`) | ☐ |
+| 1 | **Çalıştırılabilir Dosya Bütünlüğü** | `Get-FileHash .\SorusturmaCeliskiTespiti.exe -Algorithm SHA256` & `kur.ps1` | `.sha256` dosyasıyla birebir eşleşme (**`0a13f202...8e34`**) | ☑ |
 | 2 | **Dış Ağ Bağlantısı Yokluğu** | `netstat -ano` ve güvenlik duvarı log kontrolü | Yalnız `127.0.0.1:<port>` dinleme; 0 giden internet paketi | ☐ |
 | 3 | **Bulut LLM Kodu Bulunmaması** | `calistir.py --ai` denemesi ve kod denetimi | `--ai` bayrağı açık Türkçe hata ile reddedilir | ☐ |
 | 4 | **Varsayılan KVKK Maskeleme** | Örnek TCKN/IBAN/plaka içeren test dosyası | Tüm 8 kategori analiz öncesi maskelenir ve sayaç gösterilir | ☐ |
@@ -1645,8 +1700,9 @@ Kurumsal dağıtım öncesinde Bilgi Teknolojileri, Bilgi Güvenliği ve Hukuk/P
 | 8 | **BİLGE Özel Kod Doğrulaması** | `yerel_nlp.py` sabit `KOD_SHA` kontrolü | Değiştirilmiş/bozuk model kodu çalıştırılmaz | ☐ |
 | 9 | **Yerel Veri Saklama Disiplini** | Vaka `.json` ve HTML rapor kayıt yeri kontrolü | Dosyalar yalnız yetkili kullanıcının yerel şifreli klasöründedir | ☐ |
 | 10 | **SmartScreen / EDR Beyaz Liste** | Kurumsal antivirüs taraması & politika kaydı | Temiz rapor ve kurumsal çalıştırma izni | ☐ |
-| 11 | **Otomatik Test Kapısı** | `python -m unittest discover -p "testler*.py"` | **435/435 OK** (0 hata, 0 atlama) | ☐ |
-| 12 | **Gerçek Veri İzolasyonu (Depo)** | Git deposu içerik kontrolü | Depoda 0 gerçek ifade, TCKN, ad, plaka veya IBAN | ☐ |
+| 11 | **Otomatik Test Kapısı** | `python -m unittest discover -p "testler*.py"` | **`436/436` OK** (0 hata, 0 atlama) | ☑ |
+| 12 | **Gerçek Veri İzolasyonu (Depo)** | Git deposu içerik kontrolü | Depoda 0 gerçek ifade, TCKN, ad, plaka veya IBAN | ☑ |
+| 13 | **Web/API & Arşiv Bomba Güvenliği (`v2.4.1`)** | `testler_arayuz.py` (`8/8 OK`) | CSRF `X-CSRF-Token`, loopback `Host`/`Origin`, `CSP`/`DENY`/`nosniff`, `25 MB` istek, `20 MB` ZIP / `10-40 MB` PDF bomba sınırları | ☑ |
 
 ---
 
@@ -1657,7 +1713,7 @@ Kurumsal dağıtım öncesinde Bilgi Teknolojileri, Bilgi Güvenliği ve Hukuk/P
 Sistemin güvenilirliği, ne yapabildiği kadar **ne yapamadığını** açıkça beyan etmesine dayanır:
 
 1. **Yalan Dedektörü / Dolandırıcılık Tespit Aracı Değildir:** Olası tutarsızlık yalan anlamına gelmez; insanlar yanlış hatırlayabilir, sözünü düzeltebilir. *"Eşleşme gücü"* (`YÜKSEK/ORTA/DÜŞÜK`) kalibre edilmiş bir olasılık değildir ve yüzde olarak okunamaz.
-2. **Açık Dünya Bilgisi:** Kural motoru eş anlamlılar, `anlam_kurallari.py` (20 kural) ve `bilgi_tabani.json` (27 durum / 25 ön koşul) ile güçlendirilmiştir; ancak tamamen beklenmedik ifadelerle kurulan örtük çelişkiler yalnızca kuralla kaçabilir.
+2. **Açık Dünya Bilgisi:** Kural motoru eş anlamlılar, `anlam_kurallari.py` (20 kural) ve `bilgi_tabani.json` (33 durum / 31 ön koşul) ile güçlendirilmiştir; ancak tamamen beklenmedik ifadelerle kurulan örtük çelişkiler yalnızca kuralla kaçabilir.
 3. **Yerel LLM (`--ai-yerel`) Parçalama Sınırı:** Uzun metinler örtüşmeli `60` satır / `9000` karakter parçalara bölünür. Çok uzak iki parça (ör. 1. satır ↔ 150. satır) arasındaki örtük ilişki LLM penceresinde kaçabilir; kural motoru tüm belgeyi birlikte taramayı sürdürür.
 4. **NLI Cross-Encoder (`--ai-nli`) Aday Tavanı:** 40+ satırlı dosyalarda `O(N²)` patlamasını önleyen ters-indeks aday seçici (`400` çift) dışında kalan ve ortak terim taşımayan uzak çiftler NLI'ye girmeyebilir.
 5. **Zamir Çözümleme Penceresi:** `zamir_coz()` aynı konuşmacının son **2 cümlelik** penceresinde çalışır. Gerçekten belirsiz tekil zamirler yanlış bağlanmaz ve şeffaf **Belirsiz Zamir Uyarıları** olarak raporlanır.
